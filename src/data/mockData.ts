@@ -57,7 +57,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "Basisqualifikation § 45a SGB XI"
     ],
     "hasDriverLicense": true,
-    "assignedVehicle": "Dienst- / Einsatzfahrzeug",
+    "assignedVehicle": "PKW / Führerschein (Kl. B)",
     "phone": "",
     "email": "",
     "address": "",
@@ -86,7 +86,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "§ 45b SGB XI"
     ],
     "hasDriverLicense": false,
-    "assignedVehicle": "Dienst- / Einsatzfahrzeug",
+    "assignedVehicle": "ÖPNV / Kein FS in Akte",
     "phone": "",
     "email": "",
     "address": "",
@@ -116,7 +116,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "Basisqualifikation § 45a SGB XI"
     ],
     "hasDriverLicense": false,
-    "assignedVehicle": "Dienst- / Einsatzfahrzeug",
+    "assignedVehicle": "ÖPNV / Kein FS in Akte",
     "phone": "",
     "email": "",
     "address": "",
@@ -145,7 +145,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "§ 45b SGB XI"
     ],
     "hasDriverLicense": false,
-    "assignedVehicle": "Dienst- / Einsatzfahrzeug",
+    "assignedVehicle": "ÖPNV / Kein FS in Akte",
     "phone": "",
     "email": "",
     "address": "",
@@ -174,7 +174,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "§ 45b SGB XI"
     ],
     "hasDriverLicense": false,
-    "assignedVehicle": "Dienst- / Einsatzfahrzeug",
+    "assignedVehicle": "ÖPNV / Kein FS in Akte",
     "phone": "",
     "email": "",
     "address": "PLZ, Ort, 35576 Wetzlar",
@@ -203,7 +203,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "§ 45b SGB XI"
     ],
     "hasDriverLicense": false,
-    "assignedVehicle": "Dienst- / Einsatzfahrzeug",
+    "assignedVehicle": "ÖPNV / Kein FS in Akte",
     "phone": "",
     "email": "",
     "address": "",
@@ -232,7 +232,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "§ 45b SGB XI"
     ],
     "hasDriverLicense": false,
-    "assignedVehicle": "Dienst- / Einsatzfahrzeug",
+    "assignedVehicle": "ÖPNV / Kein FS in Akte",
     "phone": "",
     "email": "fimawity@yhoo.com",
     "address": "",
@@ -261,7 +261,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "§ 45b SGB XI"
     ],
     "hasDriverLicense": false,
-    "assignedVehicle": "Dienst- / Einsatzfahrzeug",
+    "assignedVehicle": "ÖPNV / Kein FS in Akte",
     "phone": "",
     "email": "",
     "address": "",
@@ -291,7 +291,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "Basisqualifikation § 45a SGB XI"
     ],
     "hasDriverLicense": true,
-    "assignedVehicle": "Dienst- / Einsatzfahrzeug",
+    "assignedVehicle": "PKW / Führerschein (Kl. B)",
     "phone": "",
     "email": "innazosan2@gmail.com",
     "address": "",
@@ -320,7 +320,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "§ 45b SGB XI"
     ],
     "hasDriverLicense": false,
-    "assignedVehicle": "Dienst- / Einsatzfahrzeug",
+    "assignedVehicle": "ÖPNV / Kein FS in Akte",
     "phone": "",
     "email": "",
     "address": "",
@@ -349,7 +349,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "§ 45b SGB XI"
     ],
     "hasDriverLicense": true,
-    "assignedVehicle": "Dienst- / Einsatzfahrzeug",
+    "assignedVehicle": "PKW / Führerschein (Kl. B)",
     "phone": "",
     "email": "Team61@jobcenter-lahn-dill.de",
     "address": "„Arbeitgeberin\", 35584 genannt",
@@ -379,7 +379,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "Basisqualifikation § 45a SGB XI"
     ],
     "hasDriverLicense": false,
-    "assignedVehicle": "Dienst- / Einsatzfahrzeug",
+    "assignedVehicle": "ÖPNV / Kein FS in Akte",
     "phone": "",
     "email": "botanaserrano@yahoo.es",
     "address": "",
@@ -408,7 +408,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "§ 45b SGB XI"
     ],
     "hasDriverLicense": true,
-    "assignedVehicle": "Dienst- / Einsatzfahrzeug",
+    "assignedVehicle": "PKW / Führerschein (Kl. B)",
     "phone": "",
     "email": "",
     "address": "",
@@ -437,7 +437,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "§ 45b SGB XI"
     ],
     "hasDriverLicense": false,
-    "assignedVehicle": "Dienst- / Einsatzfahrzeug",
+    "assignedVehicle": "ÖPNV / Kein FS in Akte",
     "phone": "",
     "email": "",
     "address": "",
@@ -467,7 +467,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "Basisqualifikation § 45a SGB XI"
     ],
     "hasDriverLicense": false,
-    "assignedVehicle": "Dienst- / Einsatzfahrzeug",
+    "assignedVehicle": "ÖPNV / Kein FS in Akte",
     "phone": "",
     "email": "",
     "address": "„Arbeitgeberin\", 35584 genannt",
@@ -497,7 +497,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "Basisqualifikation § 45a SGB XI"
     ],
     "hasDriverLicense": false,
-    "assignedVehicle": "Dienst- / Einsatzfahrzeug",
+    "assignedVehicle": "ÖPNV / Kein FS in Akte",
     "phone": "",
     "email": "",
     "address": "",
@@ -526,7 +526,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "§ 45b SGB XI"
     ],
     "hasDriverLicense": false,
-    "assignedVehicle": "Dienst- / Einsatzfahrzeug",
+    "assignedVehicle": "ÖPNV / Kein FS in Akte",
     "phone": "",
     "email": "",
     "address": "„Arbeitgeberin\", 35584 genannt",
@@ -556,7 +556,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "Basisqualifikation § 45a SGB XI"
     ],
     "hasDriverLicense": false,
-    "assignedVehicle": "Dienst- / Einsatzfahrzeug",
+    "assignedVehicle": "ÖPNV / Kein FS in Akte",
     "phone": "",
     "email": "seykhr61@gmail.com",
     "address": "",
@@ -585,7 +585,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "§ 45b SGB XI"
     ],
     "hasDriverLicense": true,
-    "assignedVehicle": "Dienst- / Einsatzfahrzeug",
+    "assignedVehicle": "PKW / Führerschein (Kl. B)",
     "phone": "",
     "email": "babayanshake1970@gmail.com",
     "address": "„Arbeitgeberin\", 35584 genannt",
@@ -615,7 +615,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "Basisqualifikation § 45a SGB XI"
     ],
     "hasDriverLicense": false,
-    "assignedVehicle": "Dienst- / Einsatzfahrzeug",
+    "assignedVehicle": "ÖPNV / Kein FS in Akte",
     "phone": "",
     "email": "",
     "address": "",
@@ -644,7 +644,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "§ 45b SGB XI"
     ],
     "hasDriverLicense": false,
-    "assignedVehicle": "Dienst- / Einsatzfahrzeug",
+    "assignedVehicle": "ÖPNV / Kein FS in Akte",
     "phone": "",
     "email": "",
     "address": "",
@@ -673,7 +673,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "§ 45b SGB XI"
     ],
     "hasDriverLicense": false,
-    "assignedVehicle": "Dienst- / Einsatzfahrzeug",
+    "assignedVehicle": "ÖPNV / Kein FS in Akte",
     "phone": "",
     "email": "",
     "address": "",
@@ -703,7 +703,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "Basisqualifikation § 45a SGB XI"
     ],
     "hasDriverLicense": false,
-    "assignedVehicle": "Dienst- / Einsatzfahrzeug",
+    "assignedVehicle": "ÖPNV / Kein FS in Akte",
     "phone": "",
     "email": "",
     "address": "„Arbeitgeberin\", 35584 genannt",
@@ -732,7 +732,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "§ 45b SGB XI"
     ],
     "hasDriverLicense": false,
-    "assignedVehicle": "Dienst- / Einsatzfahrzeug",
+    "assignedVehicle": "ÖPNV / Kein FS in Akte",
     "phone": "",
     "email": "sarac@e-cura.de",
     "address": "„Arbeitgeberin\", 35584 genannt",
@@ -761,7 +761,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "§ 45b SGB XI"
     ],
     "hasDriverLicense": true,
-    "assignedVehicle": "Dienst- / Einsatzfahrzeug",
+    "assignedVehicle": "PKW / Führerschein (Kl. B)",
     "phone": "",
     "email": "",
     "address": "Katergasse 6, 35444 Biebertal",
@@ -790,7 +790,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "§ 45b SGB XI"
     ],
     "hasDriverLicense": false,
-    "assignedVehicle": "Dienst- / Einsatzfahrzeug",
+    "assignedVehicle": "ÖPNV / Kein FS in Akte",
     "phone": "",
     "email": "",
     "address": "",
@@ -819,7 +819,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "§ 45b SGB XI"
     ],
     "hasDriverLicense": false,
-    "assignedVehicle": "Dienst- / Einsatzfahrzeug",
+    "assignedVehicle": "ÖPNV / Kein FS in Akte",
     "phone": "",
     "email": "",
     "address": "",

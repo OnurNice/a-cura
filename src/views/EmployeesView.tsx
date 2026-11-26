@@ -205,14 +205,20 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
                 </span>
               </div>
 
-              {/* Vehicle Assignment */}
+              {/* Vehicle / Mobility Assignment */}
               <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex items-center justify-between text-xs">
                 <div className="flex items-center gap-1.5 text-slate-700 font-semibold">
                   <Car className="w-3.5 h-3.5 text-brand-600" />
                   <span>{emp.assignedVehicle}</span>
                 </div>
-                <span className="text-[10px] font-bold bg-white px-2 py-0.5 rounded border border-slate-200 text-slate-600">
-                  Kat. B
+                <span
+                  className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
+                    emp.hasDriverLicense
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : 'bg-white text-slate-600 border-slate-200'
+                  }`}
+                >
+                  {emp.hasDriverLicense ? 'Führerschein' : 'ÖPNV / Offen'}
                 </span>
               </div>
 
