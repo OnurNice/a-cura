@@ -13,6 +13,16 @@ export interface VitalRecord {
   notes?: string;
 }
 
+export interface EmployeeDocuments {
+  personalfragebogen: boolean;
+  arbeitsvertrag: boolean;
+  fuehrungszeugnis: boolean;
+  basisqualifikation: boolean;
+  ersteHilfe: boolean;
+  bgwUnterweisung: boolean;
+  fuehrerschein: boolean;
+}
+
 export interface Employee {
   id: string;
   name: string;
@@ -31,6 +41,7 @@ export interface Employee {
   overtimeHours: number;
   status: 'active' | 'sick' | 'vacation' | 'off';
   avatar: string;
+  documents?: EmployeeDocuments;
 }
 
 export interface Client {

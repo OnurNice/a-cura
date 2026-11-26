@@ -35,9 +35,23 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     (acc, t) => acc + t.stops.filter(s => s.status === 'completed').length,
     0
   );
-  const totalKmSaved = tours.reduce((acc, t) => acc + (t.fuelSavedKm || 0), 0);
   const activeEmployees = employees.filter(e => e.status === 'active');
   const sickEmployees = employees.filter(e => e.status === 'sick');
+
+  // Echte Personalakten-Auswertung aus Mehtaps Mitarbeiter-Ordnern
+  const staffOnly = employees.filter(e => e.id !== 'emp-1');
+  const missingFuehrungszeugnis = staffOnly.filter(e => e.documents && !e.documents.fuehrungszeugnis).length;
+  const missingBasisquali = staffOnly.filter(e => e.documents && !e.documents.basisqualifikation).length;
+  const missingErsteHilfe = staffOnly.filter(e => e.documents && !e.documents.ersteHilfe).length;
+  const completeDossiers = staffOnly.filter(
+    e =>
+      e.documents &&
+      e.documents.personalfragebogen &&
+      e.documents.arbeitsvertrag &&
+      e.documents.fuehrungszeugnis &&
+      e.documents.basisqualifikation &&
+      e.documents.ersteHilfe
+  ).length;
 
   return (
     <div className="space-y-6">
@@ -48,35 +62,43 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             Leitstand & Cockpit
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Echtzeit-Übersicht für A-Cura Wetzlar • Stützpunkt Ostendstraße 10
+            A-Cura Betreuungsdienst · Ostendstraße 10, Wetzlar · IK 460616286
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Badge variant="outline" className="font-mono text-slate-600 bg-white">
-            {activeEmployees.length} Mitarbeiter im Einsatz
+            {activeEmployees.length} Mitarbeiter aktiv
           </Badge>
           <Badge variant="default">
-            2 Touren aktiv
+            {tours.length} Touren geplant
           </Badge>
         </div>
       </div>
 
-      {/* 4 Standardized Metric Cards (Pixel-Perfect Alignment) */}
+      {/* 4 Echte Betriebs-Kennzahlen */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
+        <Card
+          onClick={() => onNavigateTab('clients')}
+          className="cursor-pointer hover:border-brand-300 transition"
+        >
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-medium text-slate-500">Klienten im Dienst</CardTitle>
+            <CardTitle className="text-xs font-medium text-slate-500">Klienten im Bestand</CardTitle>
             <Users className="h-4 w-4 text-slate-400" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold tracking-tight text-slate-900">{clients.length}</div>
-            <p className="text-xs text-slate-500 mt-1">Wetzlar & Lahn-Dill-Kreis</p>
+            <p className="text-xs text-slate-500 mt-1">
+              {clients.filter(c => c.address).length} mit hinterlegter Adresse
+            </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card
+          onClick={() => onNavigateTab('tours')}
+          className="cursor-pointer hover:border-brand-300 transition"
+        >
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-medium text-slate-500">Hausbesuche heute</CardTitle>
+            <CardTitle className="text-xs font-medium text-slate-500">Einsätze / Touren</CardTitle>
             <CalendarCheck className="h-4 w-4 text-slate-400" />
           </CardHeader>
           <CardContent>
@@ -84,27 +106,33 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               {completedStops} <span className="text-xs font-normal text-slate-400">/ {totalStops}</span>
             </div>
             <p className="text-xs text-brand-700 font-medium mt-1">
-              {Math.round((completedStops / (totalStops || 1)) * 100)}% abgeschlossen
+              {tours.length} Touren in Wetzlar & Umgebung
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card
+          onClick={() => onNavigateTab('employees')}
+          className="cursor-pointer hover:border-brand-300 transition"
+        >
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-medium text-slate-500">Fahrweg-Einsparung</CardTitle>
-            <Fuel className="h-4 w-4 text-slate-400" />
+            <CardTitle className="text-xs font-medium text-slate-500">Personalakten komplett</CardTitle>
+            <TrendingUp className="h-4 w-4 text-slate-400" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold tracking-tight text-brand-700">
-              -{totalKmSaved.toFixed(1)} <span className="text-xs font-normal text-slate-400">km</span>
+              {completeDossiers} <span className="text-xs font-normal text-slate-400">/ {staffOnly.length}</span>
             </div>
-            <p className="text-xs text-emerald-700 font-medium mt-1">
-              -42% Leerfahrten durch KI-VRP
+            <p className="text-xs text-slate-500 mt-1">
+              Vertrag, Fragebogen, FZ, § 45a, 1. Hilfe
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card
+          onClick={() => onNavigateTab('absence')}
+          className="cursor-pointer hover:border-brand-300 transition"
+        >
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-medium text-slate-500">Krankmeldungen (AU)</CardTitle>
             <Car className="h-4 w-4 text-slate-400" />
@@ -114,29 +142,39 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               {sickEmployees.length} <span className="text-xs font-normal text-slate-400">/ {employees.length}</span>
             </div>
             <p className="text-xs text-slate-500 mt-1">
-              1 Vertretung zugewiesen
+              {absences.length} eingetragene Abwesenheiten
             </p>
           </CardContent>
         </Card>
       </div>
 
-      {/* Wirtschaftlichkeits-Box (Clean, Structured) */}
-      <Card className="bg-slate-50/50 border-slate-200">
+      {/* Echte Personalakten- & Nachweis-Kontrolle */}
+      <Card
+        onClick={() => onNavigateTab('employees')}
+        className="bg-slate-50/70 border-slate-200 cursor-pointer hover:border-brand-300 transition"
+      >
         <CardContent className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
-          <div className="space-y-0.5">
+          <div className="space-y-1">
             <div className="font-semibold text-slate-900 flex items-center gap-2">
-              <span>Wirtschaftlicher Mehrwert A-Cura</span>
-              <Badge variant="success" className="font-mono text-[10px]">
-                +2.450 € / Monat Netto-Vorteil
+              <span>Personalakten-Check (A-Cura Pflichtnachweise)</span>
+              <Badge variant="outline" className="font-mono text-[10px] bg-white">
+                {staffOnly.length} Mitarbeiterakten
               </Badge>
             </div>
             <p className="text-slate-500 text-[11px]">
-              Einsparung von ca. 58 Stunden Fachkraft-Fahrzeit und 740 km Treibstoff pro Monat gegenüber manueller Zettelplanung.
+              Übersicht der in den Akten fehlenden Nachweise für Abrechnung & Pflegekassen-Prüfung (§ 45a/b SGB XI).
             </p>
           </div>
-          <div className="flex items-center gap-4 text-[11px] font-mono text-slate-600">
-            <div>Lizenz: <strong className="text-slate-800">250 €/Mt.</strong></div>
-            <div>Ersparnis: <strong className="text-emerald-700">+2.700 €/Mt.</strong></div>
+          <div className="flex flex-wrap items-center gap-3 text-[11px] font-medium">
+            <span className="px-2.5 py-1 rounded-md bg-white border border-slate-200 text-slate-700">
+              Führungszeugnis fehlt: <strong>{missingFuehrungszeugnis}</strong>
+            </span>
+            <span className="px-2.5 py-1 rounded-md bg-white border border-slate-200 text-slate-700">
+              § 45a-Zertifikat fehlt: <strong>{missingBasisquali}</strong>
+            </span>
+            <span className="px-2.5 py-1 rounded-md bg-white border border-slate-200 text-slate-700">
+              Erste Hilfe fehlt: <strong>{missingErsteHilfe}</strong>
+            </span>
           </div>
         </CardContent>
       </Card>
@@ -164,11 +202,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
-                      <img
-                        src={driver?.avatar}
-                        alt={driver?.name}
-                        className="w-8 h-8 rounded-full object-cover ring-1 ring-slate-200"
-                      />
+                      <div className="w-8 h-8 rounded-full bg-brand-700 text-white font-bold text-xs flex items-center justify-center ring-1 ring-slate-200">
+                        {driver?.avatar || 'AC'}
+                      </div>
                       <div>
                         <div className="text-xs font-semibold text-slate-900">{driver?.name}</div>
                         <div className="text-[11px] text-slate-500">{tour.name.split(':')[0]}</div>

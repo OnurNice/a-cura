@@ -37,7 +37,16 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "remainingVacationDays": 30,
     "overtimeHours": 0,
     "status": "active",
-    "avatar": "MS"
+    "avatar": "MS",
+    "documents": {
+      "personalfragebogen": true,
+      "arbeitsvertrag": true,
+      "fuehrungszeugnis": true,
+      "basisqualifikation": true,
+      "ersteHilfe": true,
+      "bgwUnterweisung": true,
+      "fuehrerschein": true
+    }
   },
   {
     "id": "emp-2",
@@ -58,7 +67,16 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "remainingVacationDays": 24,
     "overtimeHours": 0,
     "status": "active",
-    "avatar": "AS"
+    "avatar": "AS",
+    "documents": {
+      "personalfragebogen": true,
+      "arbeitsvertrag": true,
+      "fuehrungszeugnis": true,
+      "basisqualifikation": true,
+      "ersteHilfe": true,
+      "bgwUnterweisung": true,
+      "fuehrerschein": true
+    }
   },
   {
     "id": "emp-3",
@@ -67,7 +85,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "qualifications": [
       "§ 45b SGB XI"
     ],
-    "hasDriverLicense": true,
+    "hasDriverLicense": false,
     "assignedVehicle": "Dienst- / Einsatzfahrzeug",
     "phone": "",
     "email": "",
@@ -78,7 +96,16 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "remainingVacationDays": 24,
     "overtimeHours": 0,
     "status": "active",
-    "avatar": "AK"
+    "avatar": "AK",
+    "documents": {
+      "personalfragebogen": false,
+      "arbeitsvertrag": false,
+      "fuehrungszeugnis": false,
+      "basisqualifikation": false,
+      "ersteHilfe": false,
+      "bgwUnterweisung": false,
+      "fuehrerschein": false
+    }
   },
   {
     "id": "emp-4",
@@ -88,7 +115,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "§ 45b SGB XI",
       "Basisqualifikation § 45a SGB XI"
     ],
-    "hasDriverLicense": true,
+    "hasDriverLicense": false,
     "assignedVehicle": "Dienst- / Einsatzfahrzeug",
     "phone": "",
     "email": "",
@@ -99,7 +126,16 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "remainingVacationDays": 24,
     "overtimeHours": 0,
     "status": "active",
-    "avatar": "AA"
+    "avatar": "AA",
+    "documents": {
+      "personalfragebogen": true,
+      "arbeitsvertrag": true,
+      "fuehrungszeugnis": true,
+      "basisqualifikation": true,
+      "ersteHilfe": false,
+      "bgwUnterweisung": true,
+      "fuehrerschein": false
+    }
   },
   {
     "id": "emp-5",
@@ -108,7 +144,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "qualifications": [
       "§ 45b SGB XI"
     ],
-    "hasDriverLicense": true,
+    "hasDriverLicense": false,
     "assignedVehicle": "Dienst- / Einsatzfahrzeug",
     "phone": "",
     "email": "",
@@ -119,7 +155,16 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "remainingVacationDays": 24,
     "overtimeHours": 0,
     "status": "active",
-    "avatar": "AU"
+    "avatar": "AU",
+    "documents": {
+      "personalfragebogen": false,
+      "arbeitsvertrag": false,
+      "fuehrungszeugnis": false,
+      "basisqualifikation": false,
+      "ersteHilfe": false,
+      "bgwUnterweisung": false,
+      "fuehrerschein": false
+    }
   },
   {
     "id": "emp-6",
@@ -128,7 +173,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "qualifications": [
       "§ 45b SGB XI"
     ],
-    "hasDriverLicense": true,
+    "hasDriverLicense": false,
     "assignedVehicle": "Dienst- / Einsatzfahrzeug",
     "phone": "",
     "email": "",
@@ -139,7 +184,16 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "remainingVacationDays": 24,
     "overtimeHours": 0,
     "status": "active",
-    "avatar": "BS"
+    "avatar": "BS",
+    "documents": {
+      "personalfragebogen": true,
+      "arbeitsvertrag": false,
+      "fuehrungszeugnis": true,
+      "basisqualifikation": false,
+      "ersteHilfe": true,
+      "bgwUnterweisung": false,
+      "fuehrerschein": false
+    }
   },
   {
     "id": "emp-7",
@@ -148,7 +202,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "qualifications": [
       "§ 45b SGB XI"
     ],
-    "hasDriverLicense": true,
+    "hasDriverLicense": false,
     "assignedVehicle": "Dienst- / Einsatzfahrzeug",
     "phone": "",
     "email": "",
@@ -159,7 +213,16 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "remainingVacationDays": 24,
     "overtimeHours": 0,
     "status": "active",
-    "avatar": "DD"
+    "avatar": "DD",
+    "documents": {
+      "personalfragebogen": true,
+      "arbeitsvertrag": true,
+      "fuehrungszeugnis": true,
+      "basisqualifikation": false,
+      "ersteHilfe": true,
+      "bgwUnterweisung": true,
+      "fuehrerschein": false
+    }
   },
   {
     "id": "emp-8",
@@ -168,7 +231,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "qualifications": [
       "§ 45b SGB XI"
     ],
-    "hasDriverLicense": true,
+    "hasDriverLicense": false,
     "assignedVehicle": "Dienst- / Einsatzfahrzeug",
     "phone": "",
     "email": "fimawity@yhoo.com",
@@ -179,7 +242,16 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "remainingVacationDays": 24,
     "overtimeHours": 0,
     "status": "active",
-    "avatar": "FM"
+    "avatar": "FM",
+    "documents": {
+      "personalfragebogen": true,
+      "arbeitsvertrag": true,
+      "fuehrungszeugnis": false,
+      "basisqualifikation": false,
+      "ersteHilfe": false,
+      "bgwUnterweisung": true,
+      "fuehrerschein": false
+    }
   },
   {
     "id": "emp-9",
@@ -188,7 +260,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "qualifications": [
       "§ 45b SGB XI"
     ],
-    "hasDriverLicense": true,
+    "hasDriverLicense": false,
     "assignedVehicle": "Dienst- / Einsatzfahrzeug",
     "phone": "",
     "email": "",
@@ -199,7 +271,16 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "remainingVacationDays": 24,
     "overtimeHours": 0,
     "status": "active",
-    "avatar": "HH"
+    "avatar": "HH",
+    "documents": {
+      "personalfragebogen": true,
+      "arbeitsvertrag": true,
+      "fuehrungszeugnis": false,
+      "basisqualifikation": false,
+      "ersteHilfe": true,
+      "bgwUnterweisung": true,
+      "fuehrerschein": false
+    }
   },
   {
     "id": "emp-10",
@@ -220,7 +301,16 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "remainingVacationDays": 24,
     "overtimeHours": 0,
     "status": "active",
-    "avatar": "IZ"
+    "avatar": "IZ",
+    "documents": {
+      "personalfragebogen": true,
+      "arbeitsvertrag": true,
+      "fuehrungszeugnis": true,
+      "basisqualifikation": true,
+      "ersteHilfe": true,
+      "bgwUnterweisung": true,
+      "fuehrerschein": true
+    }
   },
   {
     "id": "emp-11",
@@ -229,7 +319,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "qualifications": [
       "§ 45b SGB XI"
     ],
-    "hasDriverLicense": true,
+    "hasDriverLicense": false,
     "assignedVehicle": "Dienst- / Einsatzfahrzeug",
     "phone": "",
     "email": "",
@@ -240,7 +330,16 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "remainingVacationDays": 24,
     "overtimeHours": 0,
     "status": "active",
-    "avatar": "LG"
+    "avatar": "LG",
+    "documents": {
+      "personalfragebogen": true,
+      "arbeitsvertrag": true,
+      "fuehrungszeugnis": true,
+      "basisqualifikation": true,
+      "ersteHilfe": true,
+      "bgwUnterweisung": true,
+      "fuehrerschein": false
+    }
   },
   {
     "id": "emp-12",
@@ -260,7 +359,16 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "remainingVacationDays": 24,
     "overtimeHours": 0,
     "status": "active",
-    "avatar": "LO"
+    "avatar": "LO",
+    "documents": {
+      "personalfragebogen": true,
+      "arbeitsvertrag": true,
+      "fuehrungszeugnis": true,
+      "basisqualifikation": true,
+      "ersteHilfe": true,
+      "bgwUnterweisung": true,
+      "fuehrerschein": true
+    }
   },
   {
     "id": "emp-13",
@@ -270,7 +378,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "§ 45b SGB XI",
       "Basisqualifikation § 45a SGB XI"
     ],
-    "hasDriverLicense": true,
+    "hasDriverLicense": false,
     "assignedVehicle": "Dienst- / Einsatzfahrzeug",
     "phone": "",
     "email": "botanaserrano@yahoo.es",
@@ -281,7 +389,16 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "remainingVacationDays": 24,
     "overtimeHours": 0,
     "status": "active",
-    "avatar": "MS"
+    "avatar": "MS",
+    "documents": {
+      "personalfragebogen": true,
+      "arbeitsvertrag": true,
+      "fuehrungszeugnis": true,
+      "basisqualifikation": true,
+      "ersteHilfe": true,
+      "bgwUnterweisung": true,
+      "fuehrerschein": false
+    }
   },
   {
     "id": "emp-14",
@@ -301,7 +418,16 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "remainingVacationDays": 24,
     "overtimeHours": 0,
     "status": "active",
-    "avatar": "MY"
+    "avatar": "MY",
+    "documents": {
+      "personalfragebogen": true,
+      "arbeitsvertrag": true,
+      "fuehrungszeugnis": true,
+      "basisqualifikation": false,
+      "ersteHilfe": true,
+      "bgwUnterweisung": false,
+      "fuehrerschein": true
+    }
   },
   {
     "id": "emp-15",
@@ -310,7 +436,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "qualifications": [
       "§ 45b SGB XI"
     ],
-    "hasDriverLicense": true,
+    "hasDriverLicense": false,
     "assignedVehicle": "Dienst- / Einsatzfahrzeug",
     "phone": "",
     "email": "",
@@ -321,7 +447,16 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "remainingVacationDays": 24,
     "overtimeHours": 0,
     "status": "active",
-    "avatar": "ML"
+    "avatar": "ML",
+    "documents": {
+      "personalfragebogen": false,
+      "arbeitsvertrag": false,
+      "fuehrungszeugnis": false,
+      "basisqualifikation": false,
+      "ersteHilfe": false,
+      "bgwUnterweisung": false,
+      "fuehrerschein": false
+    }
   },
   {
     "id": "emp-16",
@@ -331,7 +466,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "§ 45b SGB XI",
       "Basisqualifikation § 45a SGB XI"
     ],
-    "hasDriverLicense": true,
+    "hasDriverLicense": false,
     "assignedVehicle": "Dienst- / Einsatzfahrzeug",
     "phone": "",
     "email": "",
@@ -342,7 +477,16 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "remainingVacationDays": 24,
     "overtimeHours": 0,
     "status": "active",
-    "avatar": "OK"
+    "avatar": "OK",
+    "documents": {
+      "personalfragebogen": true,
+      "arbeitsvertrag": true,
+      "fuehrungszeugnis": true,
+      "basisqualifikation": true,
+      "ersteHilfe": true,
+      "bgwUnterweisung": false,
+      "fuehrerschein": false
+    }
   },
   {
     "id": "emp-17",
@@ -352,7 +496,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "§ 45b SGB XI",
       "Basisqualifikation § 45a SGB XI"
     ],
-    "hasDriverLicense": true,
+    "hasDriverLicense": false,
     "assignedVehicle": "Dienst- / Einsatzfahrzeug",
     "phone": "",
     "email": "",
@@ -363,7 +507,16 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "remainingVacationDays": 24,
     "overtimeHours": 0,
     "status": "active",
-    "avatar": "SL"
+    "avatar": "SL",
+    "documents": {
+      "personalfragebogen": true,
+      "arbeitsvertrag": true,
+      "fuehrungszeugnis": true,
+      "basisqualifikation": true,
+      "ersteHilfe": true,
+      "bgwUnterweisung": true,
+      "fuehrerschein": false
+    }
   },
   {
     "id": "emp-18",
@@ -372,7 +525,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "qualifications": [
       "§ 45b SGB XI"
     ],
-    "hasDriverLicense": true,
+    "hasDriverLicense": false,
     "assignedVehicle": "Dienst- / Einsatzfahrzeug",
     "phone": "",
     "email": "",
@@ -383,7 +536,16 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "remainingVacationDays": 24,
     "overtimeHours": 0,
     "status": "active",
-    "avatar": "SH"
+    "avatar": "SH",
+    "documents": {
+      "personalfragebogen": true,
+      "arbeitsvertrag": true,
+      "fuehrungszeugnis": true,
+      "basisqualifikation": false,
+      "ersteHilfe": true,
+      "bgwUnterweisung": true,
+      "fuehrerschein": false
+    }
   },
   {
     "id": "emp-19",
@@ -393,7 +555,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "§ 45b SGB XI",
       "Basisqualifikation § 45a SGB XI"
     ],
-    "hasDriverLicense": true,
+    "hasDriverLicense": false,
     "assignedVehicle": "Dienst- / Einsatzfahrzeug",
     "phone": "",
     "email": "seykhr61@gmail.com",
@@ -404,7 +566,16 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "remainingVacationDays": 24,
     "overtimeHours": 0,
     "status": "active",
-    "avatar": "SK"
+    "avatar": "SK",
+    "documents": {
+      "personalfragebogen": true,
+      "arbeitsvertrag": true,
+      "fuehrungszeugnis": true,
+      "basisqualifikation": true,
+      "ersteHilfe": true,
+      "bgwUnterweisung": true,
+      "fuehrerschein": false
+    }
   },
   {
     "id": "emp-20",
@@ -424,7 +595,16 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "remainingVacationDays": 24,
     "overtimeHours": 0,
     "status": "active",
-    "avatar": "SB"
+    "avatar": "SB",
+    "documents": {
+      "personalfragebogen": true,
+      "arbeitsvertrag": true,
+      "fuehrungszeugnis": true,
+      "basisqualifikation": true,
+      "ersteHilfe": false,
+      "bgwUnterweisung": true,
+      "fuehrerschein": true
+    }
   },
   {
     "id": "emp-21",
@@ -434,7 +614,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "§ 45b SGB XI",
       "Basisqualifikation § 45a SGB XI"
     ],
-    "hasDriverLicense": true,
+    "hasDriverLicense": false,
     "assignedVehicle": "Dienst- / Einsatzfahrzeug",
     "phone": "",
     "email": "",
@@ -445,7 +625,16 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "remainingVacationDays": 24,
     "overtimeHours": 0,
     "status": "active",
-    "avatar": "SH"
+    "avatar": "SH",
+    "documents": {
+      "personalfragebogen": false,
+      "arbeitsvertrag": false,
+      "fuehrungszeugnis": false,
+      "basisqualifikation": false,
+      "ersteHilfe": false,
+      "bgwUnterweisung": false,
+      "fuehrerschein": false
+    }
   },
   {
     "id": "emp-22",
@@ -454,7 +643,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "qualifications": [
       "§ 45b SGB XI"
     ],
-    "hasDriverLicense": true,
+    "hasDriverLicense": false,
     "assignedVehicle": "Dienst- / Einsatzfahrzeug",
     "phone": "",
     "email": "",
@@ -465,7 +654,16 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "remainingVacationDays": 24,
     "overtimeHours": 0,
     "status": "active",
-    "avatar": "SO"
+    "avatar": "SO",
+    "documents": {
+      "personalfragebogen": true,
+      "arbeitsvertrag": true,
+      "fuehrungszeugnis": true,
+      "basisqualifikation": false,
+      "ersteHilfe": true,
+      "bgwUnterweisung": true,
+      "fuehrerschein": false
+    }
   },
   {
     "id": "emp-23",
@@ -474,7 +672,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "qualifications": [
       "§ 45b SGB XI"
     ],
-    "hasDriverLicense": true,
+    "hasDriverLicense": false,
     "assignedVehicle": "Dienst- / Einsatzfahrzeug",
     "phone": "",
     "email": "",
@@ -485,7 +683,16 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "remainingVacationDays": 24,
     "overtimeHours": 0,
     "status": "active",
-    "avatar": "SU"
+    "avatar": "SU",
+    "documents": {
+      "personalfragebogen": false,
+      "arbeitsvertrag": false,
+      "fuehrungszeugnis": false,
+      "basisqualifikation": false,
+      "ersteHilfe": false,
+      "bgwUnterweisung": false,
+      "fuehrerschein": false
+    }
   },
   {
     "id": "emp-24",
@@ -495,7 +702,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
       "§ 45b SGB XI",
       "Basisqualifikation § 45a SGB XI"
     ],
-    "hasDriverLicense": true,
+    "hasDriverLicense": false,
     "assignedVehicle": "Dienst- / Einsatzfahrzeug",
     "phone": "",
     "email": "",
@@ -506,7 +713,16 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "remainingVacationDays": 24,
     "overtimeHours": 0,
     "status": "active",
-    "avatar": "UV"
+    "avatar": "UV",
+    "documents": {
+      "personalfragebogen": false,
+      "arbeitsvertrag": true,
+      "fuehrungszeugnis": true,
+      "basisqualifikation": true,
+      "ersteHilfe": true,
+      "bgwUnterweisung": true,
+      "fuehrerschein": false
+    }
   },
   {
     "id": "emp-25",
@@ -515,7 +731,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "qualifications": [
       "§ 45b SGB XI"
     ],
-    "hasDriverLicense": true,
+    "hasDriverLicense": false,
     "assignedVehicle": "Dienst- / Einsatzfahrzeug",
     "phone": "",
     "email": "sarac@e-cura.de",
@@ -526,7 +742,16 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "remainingVacationDays": 24,
     "overtimeHours": 0,
     "status": "active",
-    "avatar": "VB"
+    "avatar": "VB",
+    "documents": {
+      "personalfragebogen": true,
+      "arbeitsvertrag": true,
+      "fuehrungszeugnis": true,
+      "basisqualifikation": true,
+      "ersteHilfe": true,
+      "bgwUnterweisung": true,
+      "fuehrerschein": false
+    }
   },
   {
     "id": "emp-26",
@@ -546,7 +771,16 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "remainingVacationDays": 24,
     "overtimeHours": 0,
     "status": "active",
-    "avatar": "VS"
+    "avatar": "VS",
+    "documents": {
+      "personalfragebogen": true,
+      "arbeitsvertrag": true,
+      "fuehrungszeugnis": true,
+      "basisqualifikation": true,
+      "ersteHilfe": false,
+      "bgwUnterweisung": true,
+      "fuehrerschein": true
+    }
   },
   {
     "id": "emp-27",
@@ -555,7 +789,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "qualifications": [
       "§ 45b SGB XI"
     ],
-    "hasDriverLicense": true,
+    "hasDriverLicense": false,
     "assignedVehicle": "Dienst- / Einsatzfahrzeug",
     "phone": "",
     "email": "",
@@ -566,7 +800,16 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "remainingVacationDays": 24,
     "overtimeHours": 0,
     "status": "active",
-    "avatar": "VS"
+    "avatar": "VS",
+    "documents": {
+      "personalfragebogen": false,
+      "arbeitsvertrag": false,
+      "fuehrungszeugnis": false,
+      "basisqualifikation": false,
+      "ersteHilfe": false,
+      "bgwUnterweisung": false,
+      "fuehrerschein": false
+    }
   },
   {
     "id": "emp-28",
@@ -575,7 +818,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "qualifications": [
       "§ 45b SGB XI"
     ],
-    "hasDriverLicense": true,
+    "hasDriverLicense": false,
     "assignedVehicle": "Dienst- / Einsatzfahrzeug",
     "phone": "",
     "email": "",
@@ -586,7 +829,16 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     "remainingVacationDays": 24,
     "overtimeHours": 0,
     "status": "active",
-    "avatar": "YK"
+    "avatar": "YK",
+    "documents": {
+      "personalfragebogen": false,
+      "arbeitsvertrag": false,
+      "fuehrungszeugnis": false,
+      "basisqualifikation": false,
+      "ersteHilfe": false,
+      "bgwUnterweisung": false,
+      "fuehrerschein": false
+    }
   }
 ];
 

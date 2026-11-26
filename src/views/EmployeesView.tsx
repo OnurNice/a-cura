@@ -14,7 +14,7 @@ import {
   Search,
   UserPlus
 } from 'lucide-react';
-import { Employee, Role } from '../types';
+import { Employee, EmployeeDocuments, Role } from '../types';
 
 interface EmployeesViewProps {
   employees: Employee[];
@@ -32,13 +32,13 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
 
   // Form states
   const [name, setName] = useState('');
-  const [role, setRole] = useState<Role>('Fachkraft');
+  const [role, setRole] = useState<Role>('Betreuungskraft');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
-  const [vehicle, setVehicle] = useState('VW ID.3 (LDK-AC 108)');
-  const [contractHours, setContractHours] = useState('38.5');
-  const [hourlyWage, setHourlyWage] = useState('24.00');
-  const [qualificationsStr, setQualificationsStr] = useState('Examinierte Pflegefachkraft, B-Führerschein');
+  const [vehicle, setVehicle] = useState('Dienst- / Einsatzfahrzeug');
+  const [contractHours, setContractHours] = useState('20');
+  const [hourlyWage, setHourlyWage] = useState('14.50');
+  const [qualificationsStr, setQualificationsStr] = useState('§ 45b SGB XI, Basisqualifikation § 45a');
 
   const filteredEmployees = employees.filter(
     e =>
@@ -51,6 +51,14 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
     e.preventDefault();
     if (!name) return;
 
+    const initials = name
+      .split(' ')
+      .filter(Boolean)
+      .map(p => p[0])
+      .join('')
+      .slice(0, 2)
+      .toUpperCase();
+
     const newEmp: Employee = {
       id: `emp-${Date.now()}`,
       name,
@@ -58,16 +66,25 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
       qualifications: qualificationsStr.split(',').map(s => s.trim()),
       hasDriverLicense: true,
       assignedVehicle: vehicle,
-      phone: phone || '0171 / ' + Math.floor(1000000 + Math.random() * 9000000),
-      email: email || `${name.toLowerCase().replace(/ /g, '.')}@a-cura.de`,
-      address: 'Wetzlar & Umgebung',
-      contractHours: Number(contractHours) || 38.5,
-      hourlyWage: Number(hourlyWage) || 24.0,
-      vacationDaysPerYear: 30,
+      phone: phone || '',
+      email: email || '',
+      address: '',
+      contractHours: Number(contractHours) || 20,
+      hourlyWage: Number(hourlyWage) || 14.5,
+      vacationDaysPerYear: 24,
       remainingVacationDays: 24,
       overtimeHours: 0,
       status: 'active',
-      avatar: `https://images.unsplash.com/photo-${1530000000000 + Math.floor(Math.random() * 100000000)}?w=150&auto=format&fit=crop&q=80`
+      avatar: initials || 'MA',
+      documents: {
+        personalfragebogen: false,
+        arbeitsvertrag: false,
+        fuehrungszeugnis: false,
+        basisqualifikation: false,
+        ersteHilfe: false,
+        bgwUnterweisung: false,
+        fuehrerschein: false
+      }
     };
 
     onAddEmployee(newEmp);
@@ -118,13 +135,43 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
           />
         </div>
         <div className="text-xs font-semibold text-slate-500 hidden sm:block">
-          E-Flotte Wetzlar: 100% Elektrofahrzeuge
+          Personalakten & § 45a/b Nachweise
         </div>
       </div>
 
       {/* Employees Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredEmployees.map(emp => {
+          const docs = emp.documents || {
+            personalfragebogen: false,
+            arbeitsvertrag: false,
+            fuehrungszeugnis: false,
+            basisqualifikation: false,
+            ersteHilfe: false,
+            bgwUnterweisung: false,
+            fuehrerschein: false
+          };
+          const docItems: { key: keyof EmployeeDocuments; label: string }[] = [
+            { key: 'personalfragebogen', label: 'Personalfragebogen' },
+            { key: 'arbeitsvertrag', label: 'Arbeitsvertrag' },
+            { key: 'fuehrungszeugnis', label: 'Führungszeugnis' },
+            { key: 'basisqualifikation', label: '§ 45a/b Zertifikat' },
+            { key: 'ersteHilfe', label: 'Erste Hilfe' },
+            { key: 'bgwUnterweisung', label: 'BGW-Unterweisung' },
+            { key: 'fuehrerschein', label: 'Führerschein' }
+          ];
+          const doneCount = docItems.filter(d => docs[d.key]).length;
+
+          const toggleDoc = (key: keyof EmployeeDocuments) => {
+            onUpdateEmployee({
+              ...emp,
+              documents: {
+                ...docs,
+                [key]: !docs[key]
+              }
+            });
+          };
+
           return (
             <div
               key={emp.id}
@@ -132,11 +179,9 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
             >
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
-                  <img
-                    src={emp.avatar}
-                    alt={emp.name}
-                    className="w-12 h-12 rounded-full object-cover ring-2 ring-brand-500/20"
-                  />
+                  <div className="w-11 h-11 rounded-full bg-brand-700 text-white font-bold text-sm flex items-center justify-center ring-2 ring-brand-500/20">
+                    {emp.avatar}
+                  </div>
                   <div>
                     <h3 className="font-extrabold text-slate-900 text-sm leading-tight">
                       {emp.name}
@@ -206,13 +251,48 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
                 </div>
               </div>
 
+              {/* Personalakte Checkliste */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <span>Personalakte (Pflichtunterlagen)</span>
+                  <span className={doneCount === docItems.length ? 'text-emerald-600' : 'text-amber-600'}>
+                    {doneCount}/{docItems.length}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {docItems.map(item => {
+                    const ok = docs[item.key];
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => toggleDoc(item.key)}
+                        title={ok ? 'Vorhanden (Klicken zum Ändern)' : 'Fehlt noch (Klicken zum Abhaken)'}
+                        className={`text-[10px] font-medium px-2 py-0.5 rounded-md border flex items-center gap-1 transition ${
+                          ok
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                            : 'bg-amber-50/70 text-amber-800 border-amber-200 hover:bg-amber-100'
+                        }`}
+                      >
+                        {ok ? (
+                          <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" />
+                        ) : (
+                          <AlertTriangle className="w-2.5 h-2.5 text-amber-500" />
+                        )}
+                        {item.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               {/* Contact footer */}
               <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
                 <span className="flex items-center gap-1">
                   <Phone className="w-3 h-3 text-slate-400" />
-                  <span>{emp.phone}</span>
+                  <span>{emp.phone || '—'}</span>
                 </span>
-                <span className="truncate max-w-[140px] text-slate-400">{emp.email}</span>
+                <span className="truncate max-w-[140px] text-slate-400">{emp.email || '—'}</span>
               </div>
             </div>
           );
