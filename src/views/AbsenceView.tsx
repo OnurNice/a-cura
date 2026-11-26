@@ -180,11 +180,9 @@ export const AbsenceView: React.FC<AbsenceViewProps> = ({
                 className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-slate-50 transition"
               >
                 <div className="flex items-center gap-3">
-                  <img
-                    src={employee?.avatar}
-                    alt={employee?.name}
-                    className="w-10 h-10 rounded-full object-cover ring-2 ring-slate-100"
-                  />
+                  <div className="w-9 h-9 rounded-full bg-brand-700 text-white font-bold text-xs flex items-center justify-center ring-2 ring-slate-100">
+                    {employee?.avatar || 'AC'}
+                  </div>
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-slate-900 text-sm">

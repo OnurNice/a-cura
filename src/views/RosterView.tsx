@@ -174,19 +174,12 @@ export const RosterView: React.FC<RosterViewProps> = ({
                 return (
                   <tr key={emp.id} className="hover:bg-slate-50/80 transition">
                     <td className="p-3.5 pl-5">
-                      <div className="flex items-center gap-3">
-                        <img
-                          src={emp.avatar}
-                          alt={emp.name}
-                          className="w-8 h-8 rounded-full object-cover ring-1 ring-slate-200"
-                        />
-                        <div>
-                          <div className="font-bold text-slate-900 leading-tight">
-                            {emp.name}
-                          </div>
-                          <div className="text-[11px] text-slate-500 font-medium">
-                            {emp.role} • {emp.assignedVehicle.split(' ')[0]}
-                          </div>
+                      <div>
+                        <div className="font-bold text-slate-900 leading-tight">
+                          {emp.name}
+                        </div>
+                        <div className="text-[11px] text-slate-500 font-medium">
+                          {emp.role} · {emp.contractHours}h/Wo
                         </div>
                       </div>
                     </td>

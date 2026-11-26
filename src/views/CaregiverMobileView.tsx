@@ -142,11 +142,9 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
             {/* Header: A-Cura Corporate Blue */}
             <div className="bg-brand-700 text-white p-3.5 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <img
-                  src={driver?.avatar}
-                  alt={driver?.name}
-                  className="w-7 h-7 rounded-full object-cover ring-1 ring-white/50"
-                />
+                <div className="w-7 h-7 rounded-full bg-white/20 text-white font-bold text-[10px] flex items-center justify-center ring-1 ring-white/40">
+                  {driver?.avatar || 'AC'}
+                </div>
                 <div>
                   <div className="text-xs font-bold leading-tight">{driver?.name}</div>
                   <div className="text-[10px] text-brand-200">
