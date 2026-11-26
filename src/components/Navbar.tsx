@@ -71,22 +71,25 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="flex items-center gap-3">
             <button
               onClick={() => {
-                if (confirm('Möchten Sie die Demodaten für Wetzlar neu laden?')) {
+                if (confirm('Möchten Sie die gespeicherten A-CURA Stammdaten neu laden?')) {
                   onResetData();
                 }
               }}
-              title="Demodaten zurücksetzen"
+              title="Stammdaten neu laden"
               className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition"
             >
               <RotateCcw className="w-4 h-4" />
             </button>
 
             <div className="flex items-center gap-2.5 pl-3 border-l border-slate-200">
-              <img
-                src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80"
-                alt={authSession?.userName || 'Mehtap Sarac'}
-                className="w-8 h-8 rounded-full object-cover ring-1 ring-slate-200"
-              />
+              <div className="w-8 h-8 rounded-full bg-brand-700 text-white font-bold text-xs flex items-center justify-center ring-1 ring-brand-200">
+                {(authSession?.userName || 'Mehtap Sarac')
+                  .split(' ')
+                  .map(n => n[0])
+                  .join('')
+                  .slice(0, 2)
+                  .toUpperCase()}
+              </div>
               <div className="hidden md:block text-left">
                 <div className="text-xs font-bold text-slate-900 leading-tight">
                   {authSession?.userName || 'Mehtap Sarac'}
