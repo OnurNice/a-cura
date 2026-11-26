@@ -879,7 +879,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · Techniker Krankenkasse",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": true
+    }
   },
   {
     "id": "cl-2",
@@ -917,7 +925,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · DAK-Gesundheit",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-3",
@@ -955,7 +971,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · IKK classic",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": false,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-4",
@@ -993,7 +1017,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · AOK Hessen",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-5",
@@ -1031,7 +1063,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 3 · Barmer",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": true
+    }
   },
   {
     "id": "cl-6",
@@ -1069,7 +1109,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · Techniker Krankenkasse",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-7",
@@ -1107,7 +1155,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · AOK Hessen",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": false,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-8",
@@ -1145,7 +1201,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · DAK-Gesundheit",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": true
+    }
   },
   {
     "id": "cl-9",
@@ -1183,7 +1247,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · Techniker Krankenkasse",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-10",
@@ -1221,7 +1293,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · DAK-Gesundheit",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-11",
@@ -1259,7 +1339,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · AOK Hessen",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-12",
@@ -1297,7 +1385,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · Techniker Krankenkasse",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-13",
@@ -1335,7 +1431,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · AOK Hessen",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": false,
+      "leistungsvereinbarung": false,
+      "betreuungsvereinbarung": false,
+      "abtretungserklaerung": true,
+      "agb": false,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-14",
@@ -1373,7 +1477,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · AOK Hessen",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": false,
+      "betreuungsvereinbarung": false,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-15",
@@ -1411,7 +1523,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · AOK Hessen",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-16",
@@ -1449,7 +1569,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · AOK Hessen",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": false,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-17",
@@ -1487,7 +1615,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · DAK-Gesundheit",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": true
+    }
   },
   {
     "id": "cl-18",
@@ -1525,7 +1661,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · AOK Hessen",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": false,
+      "leistungsvereinbarung": false,
+      "betreuungsvereinbarung": false,
+      "abtretungserklaerung": false,
+      "agb": false,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-19",
@@ -1563,7 +1707,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · DAK-Gesundheit",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-20",
@@ -1601,7 +1753,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · AOK Hessen",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": false,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-21",
@@ -1639,7 +1799,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · AOK Hessen",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-22",
@@ -1677,7 +1845,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · DAK-Gesundheit",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": true
+    }
   },
   {
     "id": "cl-23",
@@ -1715,7 +1891,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · Barmer",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-24",
@@ -1753,7 +1937,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · KKH",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-25",
@@ -1791,7 +1983,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · DAK-Gesundheit",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-26",
@@ -1824,12 +2024,21 @@ export const INITIAL_CLIENTS: Client[] = [
     "preferredTime": "09:00 - 10:00",
     "durationMinutes": 60,
     "sgbXI_Services": [
-      "§ 45b Entlastungsleistungen"
+      "§ 45b Entlastungsleistungen",
+      "§ 39 Verhinderungspflege"
     ],
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · KKH",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": false,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-27",
@@ -1867,7 +2076,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 4 · AOK Hessen",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-28",
@@ -1905,7 +2122,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · Barmer",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": false,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": true
+    }
   },
   {
     "id": "cl-29",
@@ -1943,7 +2168,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · AOK Hessen",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-30",
@@ -1981,7 +2214,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 1 · DAK-Gesundheit",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": true
+    }
   },
   {
     "id": "cl-31",
@@ -2019,7 +2260,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · AOK Hessen",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-32",
@@ -2052,12 +2301,21 @@ export const INITIAL_CLIENTS: Client[] = [
     "preferredTime": "09:00 - 10:00",
     "durationMinutes": 60,
     "sgbXI_Services": [
-      "§ 45b Entlastungsleistungen"
+      "§ 45b Entlastungsleistungen",
+      "§ 39 Verhinderungspflege"
     ],
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · Barmer",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": false,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-33",
@@ -2095,7 +2353,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · AOK Hessen",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-34",
@@ -2133,7 +2399,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · AOK Hessen",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-35",
@@ -2171,7 +2445,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · DAK-Gesundheit",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-36",
@@ -2209,7 +2491,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · DAK-Gesundheit",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": true
+    }
   },
   {
     "id": "cl-37",
@@ -2247,7 +2537,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · DAK-Gesundheit",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-38",
@@ -2285,7 +2583,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · BKK",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": true
+    }
   },
   {
     "id": "cl-39",
@@ -2323,7 +2629,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · AOK Hessen",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-40",
@@ -2361,7 +2675,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · AOK Hessen",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-41",
@@ -2394,12 +2716,21 @@ export const INITIAL_CLIENTS: Client[] = [
     "preferredTime": "09:00 - 10:00",
     "durationMinutes": 60,
     "sgbXI_Services": [
-      "§ 45b Entlastungsleistungen"
+      "§ 45b Entlastungsleistungen",
+      "§ 39 Verhinderungspflege"
     ],
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · AOK Hessen",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": false,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-42",
@@ -2437,7 +2768,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · DAK-Gesundheit",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-43",
@@ -2470,12 +2809,21 @@ export const INITIAL_CLIENTS: Client[] = [
     "preferredTime": "09:00 - 10:00",
     "durationMinutes": 60,
     "sgbXI_Services": [
-      "§ 45b Entlastungsleistungen"
+      "§ 45b Entlastungsleistungen",
+      "§ 39 Verhinderungspflege"
     ],
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 3 · IKK classic",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-44",
@@ -2508,12 +2856,21 @@ export const INITIAL_CLIENTS: Client[] = [
     "preferredTime": "09:00 - 10:00",
     "durationMinutes": 60,
     "sgbXI_Services": [
-      "§ 45b Entlastungsleistungen"
+      "§ 45b Entlastungsleistungen",
+      "§ 39 Verhinderungspflege"
     ],
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · Techniker Krankenkasse",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-45",
@@ -2551,7 +2908,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · AOK Hessen",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": false,
+      "leistungsvereinbarung": false,
+      "betreuungsvereinbarung": false,
+      "abtretungserklaerung": true,
+      "agb": false,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-46",
@@ -2589,7 +2954,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · Techniker Krankenkasse",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": true
+    }
   },
   {
     "id": "cl-47",
@@ -2627,7 +3000,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · AOK Hessen",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-48",
@@ -2665,7 +3046,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · AOK Hessen",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": false,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": false,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-49",
@@ -2703,7 +3092,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 2 · AOK Hessen",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": false
+    }
   },
   {
     "id": "cl-50",
@@ -2741,7 +3138,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 4 · DAK-Gesundheit",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": true
+    }
   },
   {
     "id": "cl-51",
@@ -2779,7 +3184,15 @@ export const INITIAL_CLIENTS: Client[] = [
     "sgbV_Services": [],
     "requiresQualifiedNurse": false,
     "allergiesNotes": "Pflegegrad 1 · DAK-Gesundheit",
-    "vitalHistory": []
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": true,
+      "leistungsvereinbarung": true,
+      "betreuungsvereinbarung": true,
+      "abtretungserklaerung": true,
+      "agb": true,
+      "vollmacht": true
+    }
   }
 ];
 

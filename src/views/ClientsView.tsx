@@ -15,7 +15,7 @@ import {
   FileText,
   UserPlus
 } from 'lucide-react';
-import { Client } from '../types';
+import { Client, ClientDocuments } from '../types';
 
 interface ClientsViewProps {
   clients: Client[];
@@ -360,27 +360,94 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   <Phone className="w-3.5 h-3.5 text-blue-600" />
                   <span>Notfallkontakt & Bevollmächtigter</span>
                 </div>
-                <div className="text-xs">
-                  <div className="font-bold text-slate-800">
-                    {selectedClient.emergencyContact.name}
+                {selectedClient.emergencyContact.name ? (
+                  <div className="text-xs">
+                    <div className="font-bold text-slate-800">
+                      {selectedClient.emergencyContact.name}
+                    </div>
+                    <div className="text-[11px] text-blue-700 font-medium">
+                      {selectedClient.emergencyContact.phone}{' '}
+                      {selectedClient.emergencyContact.relation ? `(${selectedClient.emergencyContact.relation})` : ''}
+                    </div>
                   </div>
-                  <div className="text-[11px] text-blue-700 font-medium">
-                    {selectedClient.emergencyContact.phone} ({selectedClient.emergencyContact.relation})
+                ) : (
+                  <div className="text-xs text-slate-500">
+                    {selectedClient.phone ? `Klienten-Tel.: ${selectedClient.phone}` : 'Noch kein Kontakt hinterlegt'}
                   </div>
-                </div>
+                )}
               </div>
             </div>
 
-            {/* Medical Instructions & SGB services */}
+            {/* Kundenakte (Echte Unterlagen aus Google Drive) */}
+            {(() => {
+              const cDocs = selectedClient.documents || {
+                kundenfragebogen: false,
+                leistungsvereinbarung: false,
+                betreuungsvereinbarung: false,
+                abtretungserklaerung: false,
+                agb: false,
+                vollmacht: false
+              };
+              const docLabels: { key: keyof ClientDocuments; label: string }[] = [
+                { key: 'kundenfragebogen', label: 'Kundenfragebogen' },
+                { key: 'leistungsvereinbarung', label: 'Leistungsvereinbarung' },
+                { key: 'betreuungsvereinbarung', label: 'Betreuungsvereinbarung' },
+                { key: 'abtretungserklaerung', label: 'Abtretungserklärung (Kasse)' },
+                { key: 'agb', label: 'AGBs & Dokumentenerhalt' },
+                { key: 'vollmacht', label: 'Vollmacht' }
+              ];
+              const count = docLabels.filter(d => cDocs[d.key]).length;
+              const toggleClientDoc = (key: keyof ClientDocuments) => {
+                onUpdateClient({
+                  ...selectedClient,
+                  documents: { ...cDocs, [key]: !cDocs[key] }
+                });
+              };
+              return (
+                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2.5">
+                  <div className="flex items-center justify-between text-xs font-bold text-slate-800">
+                    <span className="flex items-center gap-1.5">
+                      <FileText className="w-4 h-4 text-brand-600" />
+                      Kundenakte & Vertragsunterlagen
+                    </span>
+                    <span className="text-[11px] text-slate-500 font-semibold">
+                      {count}/{docLabels.length} vorhanden
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {docLabels.map(d => {
+                      const ok = cDocs[d.key];
+                      return (
+                        <button
+                          key={d.key}
+                          type="button"
+                          onClick={() => toggleClientDoc(d.key)}
+                          className={`text-[11px] font-medium px-2.5 py-1 rounded-lg border flex items-center gap-1.5 transition ${
+                            ok
+                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                              : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'
+                          }`}
+                        >
+                          <Check className={`w-3 h-3 ${ok ? 'text-emerald-600' : 'text-slate-300'}`} />
+                          {d.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* SGB XI Betreuungsleistungen */}
             <div className="space-y-3">
               <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                Leistungskomplexe SGB XI & SGB V
+                Leistungen SGB XI (§ 45b & § 39)
               </h3>
               
               <div className="space-y-2 text-xs">
                 <div className="bg-emerald-50/60 border border-emerald-200 p-3 rounded-xl">
                   <div className="font-bold text-emerald-900 mb-1">
-                    SGB XI Grundpflege & Betreuung (Pflegekasse):
+                    Betreuungs- & Entlastungsleistungen (Pflegekasse):
                   </div>
                   <ul className="list-disc list-inside space-y-0.5 text-emerald-800">
                     {selectedClient.sgbXI_Services.map((s, idx) => (

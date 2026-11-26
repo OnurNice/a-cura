@@ -9,13 +9,13 @@ import {
 } from '../data/mockData';
 
 const STORAGE_KEYS = {
-  EMPLOYEES: 'a_cura_employees_v4',
-  CLIENTS: 'a_cura_clients_v4',
-  TOURS: 'a_cura_tours_v4',
-  SHIFTS: 'a_cura_shifts_v4',
-  ABSENCES: 'a_cura_absences_v4',
-  PAYROLL: 'a_cura_payroll_v4',
-  AUTH: 'a_cura_auth_v4'
+  EMPLOYEES: 'a_cura_employees_v5',
+  CLIENTS: 'a_cura_clients_v5',
+  TOURS: 'a_cura_tours_v5',
+  SHIFTS: 'a_cura_shifts_v5',
+  ABSENCES: 'a_cura_absences_v5',
+  PAYROLL: 'a_cura_payroll_v5',
+  AUTH: 'a_cura_auth_v5'
 };
 
 export const StorageService = {

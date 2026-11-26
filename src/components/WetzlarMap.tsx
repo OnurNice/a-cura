@@ -126,7 +126,7 @@ export const WetzlarMap: React.FC<WetzlarMapProps> = ({
           <div style="font-family: sans-serif; min-width: 200px; padding: 2px;">
             <div style="font-weight: 700; font-size: 13px; color: #0f172a;">${client.name}</div>
             <div style="font-size: 11px; color: #64748b; margin-bottom: 4px;">
-              ${client.address}, Wetzlar
+              ${client.address || client.city}${client.zip ? `, ${client.zip} ${client.city}` : ''}
             </div>
             <div style="font-size: 11px; background: #f8fafc; padding: 4px 6px; border-radius: 4px;">
               ⏰ <strong>${stop.plannedArrival} Uhr</strong> • PG ${client.careLevel}
@@ -142,13 +142,41 @@ export const WetzlarMap: React.FC<WetzlarMapProps> = ({
       // Close route back to HQ
       routeCoords.push([A_CURA_HQ.lat, A_CURA_HQ.lng]);
 
-      L.polyline(routeCoords, {
+      const fallbackLine = L.polyline(routeCoords, {
         color: color,
         weight: activeTourId === tour.id ? 4 : 2.5,
-        opacity: activeTourId && activeTourId !== tour.id ? 0.35 : 0.8,
+        opacity: activeTourId && activeTourId !== tour.id ? 0.25 : 0.45,
+        dashArray: '6, 6',
         lineCap: 'round',
         lineJoin: 'round'
       }).addTo(layerGroup);
+
+      // Fetch real road geometry from OpenStreetMap OSRM
+      if (routeCoords.length >= 2) {
+        const osrmCoords = routeCoords.map(([lat, lng]) => `${lng},${lat}`).join(';');
+        fetch(`https://router.project-osrm.org/route/v1/driving/${osrmCoords}?overview=full&geometries=geojson`)
+          .then(res => (res.ok ? res.json() : null))
+          .then(data => {
+            if (data?.routes?.[0]?.geometry?.coordinates && mapInstanceRef.current && layerGroupRef.current) {
+              const roadLatLngs = data.routes[0].geometry.coordinates.map(
+                ([lng, lat]: [number, number]) => [lat, lng] as [number, number]
+              );
+              if (layerGroup.hasLayer(fallbackLine)) {
+                layerGroup.removeLayer(fallbackLine);
+                L.polyline(roadLatLngs, {
+                  color: color,
+                  weight: activeTourId === tour.id ? 4.5 : 3,
+                  opacity: activeTourId && activeTourId !== tour.id ? 0.35 : 0.85,
+                  lineCap: 'round',
+                  lineJoin: 'round'
+                }).addTo(layerGroup);
+              }
+            }
+          })
+          .catch(() => {
+            // Keep fallback straight polyline
+          });
+      }
     });
 
     if (bounds.isValid()) {

@@ -44,6 +44,15 @@ export interface Employee {
   documents?: EmployeeDocuments;
 }
 
+export interface ClientDocuments {
+  kundenfragebogen: boolean;
+  leistungsvereinbarung: boolean;
+  betreuungsvereinbarung: boolean;
+  abtretungserklaerung: boolean;
+  agb: boolean;
+  vollmacht: boolean;
+}
+
 export interface Client {
   id: string;
   name: string;
@@ -78,6 +87,7 @@ export interface Client {
   requiresQualifiedNurse: boolean;
   allergiesNotes?: string;
   vitalHistory: VitalRecord[];
+  documents?: ClientDocuments;
 }
 
 export interface TourStop {
