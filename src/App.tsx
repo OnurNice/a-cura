@@ -13,12 +13,36 @@ import { EmployeesView } from './views/EmployeesView';
 import { PayrollView } from './views/PayrollView';
 import { BillingView } from './views/BillingView';
 import { PublicWebsiteView } from './views/PublicWebsiteView';
+import { LoginView, AuthSession } from './views/LoginView';
 import { optimizeTourRoute } from './services/routeOptimizer';
 import confetti from 'canvas-confetti';
 
 export function App() {
   const [mode, setMode] = useState<'app' | 'website'>('app');
   const [currentTab, setCurrentTab] = useState<NavTab>('dashboard');
+  const [authSession, setAuthSession] = useState<AuthSession | null>(() => {
+    try {
+      const saved = sessionStorage.getItem('a_cura_session');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  const handleLogin = (session: AuthSession) => {
+    setAuthSession(session);
+    sessionStorage.setItem('a_cura_session', JSON.stringify(session));
+    if (session.role === 'driver') {
+      setCurrentTab('caregiver');
+    } else {
+      setCurrentTab('dashboard');
+    }
+  };
+
+  const handleLogout = () => {
+    setAuthSession(null);
+    sessionStorage.removeItem('a_cura_session');
+  };
 
   // Persistent States
   const [employees, setEmployees] = useState<Employee[]>(() => StorageService.getEmployees());
@@ -78,59 +102,57 @@ export function App() {
     setTours(prev => prev.map(t => (t.id === updatedTour.id ? updatedTour : t)));
   };
 
-  // Auto assign all clients to balanced tours and optimize routes
+  // Auto assign clients geographically to balanced tours and optimize routes
   const handleAutoAssignAllTours = () => {
-    // Split 10 clients into 2 tours of 5 stops each
-    const half = Math.ceil(clients.length / 2);
-    const tour1Clients = clients.slice(0, half);
-    const tour2Clients = clients.slice(half);
+    const activeDrivers = employees.filter(e => e.id !== 'emp-1' && e.status === 'active' && e.hasDriverLicense);
+    const driversPool = activeDrivers.length >= 4 ? activeDrivers : employees;
+    const sortedClients = [...clients].sort((a, b) => a.lat - b.lat || a.lng - b.lng);
+    const tourCount = Math.min(4, Math.max(2, Math.ceil(sortedClients.length / 8)));
+    const perTour = Math.min(8, Math.ceil(sortedClients.length / tourCount));
 
-    const tour1Raw: Tour = {
-      id: 'tour-1',
-      name: 'Tour 1: Wetzlar Süd & Altstadt (Frühschicht)',
-      shift: 'Früh',
-      date: '2026-11-14',
-      driverId: 'emp-2', // Tobias Müller (Examinierte Fachkraft)
-      vehicle: 'Renault Zoe E-Tech (LDK-AC 102)',
-      totalDistanceKm: 0,
-      totalDurationMin: 0,
-      status: 'unterwegs',
-      stops: tour1Clients.map((c, idx) => ({
-        id: `stop-1-${c.id}`,
-        clientId: c.id,
-        order: idx + 1,
-        plannedArrival: '07:15',
-        plannedDeparture: '07:55',
-        status: idx === 0 ? 'completed' : idx === 1 ? 'in_progress' : 'pending',
-        completedServices: idx === 0 ? c.sgbXI_Services : []
-      }))
-    };
+    const tourNames = [
+      'Tour 1: Wetzlar Süd & Nauborn',
+      'Tour 2: Naunheim, Garbenheim & Lahnau',
+      'Tour 3: Niedergirmes, Hermannstein & Aßlar',
+      'Tour 4: Nachmittags- & Verhinderungspflege'
+    ];
 
-    const tour2Raw: Tour = {
-      id: 'tour-2',
-      name: 'Tour 2: Wetzlar West & Lahnauen (Frühschicht)',
-      shift: 'Früh',
-      date: '2026-11-14',
-      driverId: 'emp-4', // Mehmet Yilmaz
-      vehicle: 'VW e-Up! (LDK-AC 104)',
-      totalDistanceKm: 0,
-      totalDurationMin: 0,
-      status: 'unterwegs',
-      stops: tour2Clients.map((c, idx) => ({
-        id: `stop-2-${c.id}`,
-        clientId: c.id,
-        order: idx + 1,
-        plannedArrival: '07:30',
-        plannedDeparture: '08:05',
-        status: idx === 0 ? 'completed' : 'pending',
-        completedServices: idx === 0 ? c.sgbXI_Services : []
-      }))
-    };
+    const newTours: Tour[] = [];
+    for (let i = 0; i < tourCount; i++) {
+      const chunk = sortedClients.slice(i * perTour, (i + 1) * perTour);
+      if (chunk.length === 0) continue;
+      const driver = driversPool[i % driversPool.length];
+      const shiftType: 'Früh' | 'Spät' = i === 3 ? 'Spät' : 'Früh';
+      const startHour = shiftType === 'Früh' ? 8 : 14;
 
-    const opt1 = optimizeTourRoute(tour1Raw, clients, employees, 7, 15).optimizedTour;
-    const opt2 = optimizeTourRoute(tour2Raw, clients, employees, 7, 30).optimizedTour;
+      const rawTour: Tour = {
+        id: `tour-${i + 1}`,
+        name: tourNames[i] || `Tour ${i + 1}: Wetzlar`,
+        shift: shiftType,
+        date: new Date().toISOString().slice(0, 10),
+        driverId: driver.id,
+        vehicle: driver.assignedVehicle,
+        totalDistanceKm: 0,
+        totalDurationMin: 0,
+        status: shiftType === 'Früh' ? 'unterwegs' : 'geplant',
+        stops: chunk.map((c, idx) => ({
+          id: `stop-${i + 1}-${c.id}`,
+          clientId: c.id,
+          order: idx + 1,
+          plannedArrival: `${String(startHour).padStart(2, '0')}:00`,
+          plannedDeparture: `${String(startHour).padStart(2, '0')}:45`,
+          status: i === 0 && idx === 0 ? 'completed' : i === 0 && idx === 1 ? 'in_progress' : 'pending',
+          completedServices: i === 0 && idx === 0 ? c.sgbXI_Services : []
+        }))
+      };
 
-    setTours([opt1, opt2]);
+      newTours.push(optimizeTourRoute(rawTour, clients, employees, startHour, 0).optimizedTour);
+    }
+
+    if (newTours.length > 0) {
+      setTours(newTours);
+      setActiveCaregiverTourId(newTours[0].id);
+    }
     confetti({ particleCount: 100, spread: 70 });
   };
 
@@ -174,6 +196,8 @@ export function App() {
         onChangeMode={setMode}
         onResetData={handleResetData}
         activeToursCount={activeToursCount}
+        authSession={authSession}
+        onLogout={handleLogout}
       />
 
       {/* Mode 1: Public Website (a-cura.de) */}
@@ -181,8 +205,28 @@ export function App() {
         <main className="flex-1 p-6 sm:p-8">
           <PublicWebsiteView onSwitchToApp={() => setMode('app')} />
         </main>
+      ) : !authSession ? (
+        /* Mode 2a: Auth Gate (Protects real client & employee data) */
+        <LoginView
+          employees={employees}
+          onLogin={handleLogin}
+          onOpenWebsite={() => setMode('website')}
+        />
+      ) : authSession.role === 'driver' ? (
+        /* Mode 2b: Driver-Only Mobile View (No Admin / Payroll access) */
+        <main className="flex-1 p-4 sm:p-8 max-w-2xl mx-auto w-full">
+          <CaregiverMobileView
+            tours={tours}
+            clients={clients}
+            employees={employees}
+            initialTourId={
+              tours.find(t => t.driverId === authSession.employeeId)?.id || activeCaregiverTourId
+            }
+            onUpdateTour={handleUpdateTour}
+          />
+        </main>
       ) : (
-        /* Mode 2: Care Management Back-Office OS */
+        /* Mode 2c: Admin Back-Office OS */
         <div className="flex-1 flex">
           <Sidebar
             currentTab={currentTab}

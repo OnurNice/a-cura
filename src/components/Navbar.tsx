@@ -1,17 +1,22 @@
 import React from 'react';
-import { HeartHandshake, RotateCcw } from 'lucide-react';
+import { HeartHandshake, RotateCcw, LogOut } from 'lucide-react';
+import { AuthSession } from '../views/LoginView';
 
 interface NavbarProps {
   currentMode: 'app' | 'website';
   onChangeMode: (mode: 'app' | 'website') => void;
   onResetData: () => void;
   activeToursCount: number;
+  authSession?: AuthSession | null;
+  onLogout?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
   currentMode,
   onChangeMode,
-  onResetData
+  onResetData,
+  authSession,
+  onLogout
 }) => {
   return (
     <header className="sticky top-0 z-50 bg-white border-b border-slate-200/80">
@@ -79,13 +84,26 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="flex items-center gap-2.5 pl-3 border-l border-slate-200">
               <img
                 src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80"
-                alt="Mehtap Sarac"
+                alt={authSession?.userName || 'Mehtap Sarac'}
                 className="w-8 h-8 rounded-full object-cover ring-1 ring-slate-200"
               />
               <div className="hidden md:block text-left">
-                <div className="text-xs font-bold text-slate-900 leading-tight">Mehtap Sarac</div>
-                <div className="text-[10px] text-slate-500">Inhaberin & Leitung</div>
+                <div className="text-xs font-bold text-slate-900 leading-tight">
+                  {authSession?.userName || 'Mehtap Sarac'}
+                </div>
+                <div className="text-[10px] text-slate-500">
+                  {authSession?.role === 'driver' ? 'Pfleger-App (Mobil)' : 'Inhaberin & Leitung'}
+                </div>
               </div>
+              {onLogout && authSession && (
+                <button
+                  onClick={onLogout}
+                  title="Abmelden"
+                  className="p-1.5 ml-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              )}
             </div>
           </div>
 

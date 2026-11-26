@@ -63,9 +63,25 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
 
   const selectedClient = clients.find(c => c.id === selectedClientId) || clients[0];
 
-  const handleCreateClient = (e: React.FormEvent) => {
+  const handleCreateClient = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newName || !newAddress) return;
+
+    let lat = 50.555 + (Math.random() - 0.5) * 0.02;
+    let lng = 8.502 + (Math.random() - 0.5) * 0.03;
+    try {
+      const q = encodeURIComponent(`${newAddress}, Wetzlar, Germany`);
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          lat = parseFloat(data[0].lat);
+          lng = parseFloat(data[0].lon);
+        }
+      }
+    } catch {
+      // Fallback coordinates already set
+    }
 
     const newClientObj: Client = {
       id: `cl-${Date.now()}`,
@@ -76,8 +92,8 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
       address: newAddress,
       zip: '35578',
       city: 'Wetzlar',
-      lat: 50.555 + (Math.random() - 0.5) * 0.02,
-      lng: 8.502 + (Math.random() - 0.5) * 0.03,
+      lat,
+      lng,
       phone: newPhone || '06441 / ' + Math.floor(10000 + Math.random() * 90000),
       emergencyContact: {
         name: 'Angehöriger / Betreuer',
