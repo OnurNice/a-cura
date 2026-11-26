@@ -13,8 +13,14 @@ import {
   Filter,
   Check,
   FileText,
-  UserPlus
+  UserPlus,
+  Pencil,
+  Sparkles,
+  ArrowRight,
+  ArrowLeft,
+  CheckCircle2
 } from 'lucide-react';
+import confetti from 'canvas-confetti';
 import { Client, ClientDocuments } from '../types';
 
 interface ClientsViewProps {
@@ -33,17 +39,22 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
   const [filterDay, setFilterDay] = useState<string>('all');
   const [selectedClientId, setSelectedClientId] = useState<string>(clients[0]?.id || '');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [editingClientId, setEditingClientId] = useState<string | null>(null);
+  const [wizardStep, setWizardStep] = useState<1 | 2 | 3>(1);
 
-  // New client form state
+  // Client wizard form state
   const [newName, setNewName] = useState('');
-  const [newCareLevel, setNewCareLevel] = useState<1 | 2 | 3 | 4 | 5>(3);
+  const [newCareLevel, setNewCareLevel] = useState<1 | 2 | 3 | 4 | 5>(2);
   const [newInsurance, setNewInsurance] = useState('AOK Hessen');
+  const [newInsuranceNumber, setNewInsuranceNumber] = useState('');
   const [newAddress, setNewAddress] = useState('');
+  const [newZip, setNewZip] = useState('35578');
+  const [newCity, setNewCity] = useState('Wetzlar');
   const [newPhone, setNewPhone] = useState('');
   const [newKeyPin, setNewKeyPin] = useState('');
-  const [newTime, setNewTime] = useState('08:00 - 08:45');
-  const [newSgbXi, setNewSgbXi] = useState('LK 01: Große Grundpflege');
-  const [newSgbV, setNewSgbV] = useState('HKP 12: Medikamente einnehmen');
+  const [newTime, setNewTime] = useState('09:00 - 10:00');
+  const [newVisitDays, setNewVisitDays] = useState<('Mo' | 'Di' | 'Mi' | 'Do' | 'Fr' | 'Sa' | 'So')[]>(['Mo', 'Do']);
+  const [newHas39, setNewHas39] = useState(false);
 
   // Filter clients
   const filteredClients = clients.filter(c => {
@@ -63,71 +74,134 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
 
   const selectedClient = clients.find(c => c.id === selectedClientId) || clients[0];
 
-  const handleCreateClient = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newName || !newAddress) return;
-
-    let lat = 50.555 + (Math.random() - 0.5) * 0.02;
-    let lng = 8.502 + (Math.random() - 0.5) * 0.03;
-    try {
-      const q = encodeURIComponent(`${newAddress}, Wetzlar, Germany`);
-      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`);
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) {
-          lat = parseFloat(data[0].lat);
-          lng = parseFloat(data[0].lon);
-        }
-      }
-    } catch {
-      // Fallback coordinates already set
-    }
-
-    const newClientObj: Client = {
-      id: `cl-${Date.now()}`,
-      name: newName,
-      careLevel: newCareLevel,
-      healthInsurance: newInsurance,
-      insuranceNumber: `V${Math.floor(100000000 + Math.random() * 900000000)}`,
-      address: newAddress,
-      zip: '35578',
-      city: 'Wetzlar',
-      lat,
-      lng,
-      phone: newPhone || '06441 / ' + Math.floor(10000 + Math.random() * 90000),
-      emergencyContact: {
-        name: 'Angehöriger / Betreuer',
-        phone: '0171 / 1234567',
-        relation: 'Familie'
-      },
-      doctor: {
-        name: 'Hausarztpraxis Wetzlar',
-        phone: '06441 / 44210'
-      },
-      keyBox: {
-        hasKey: Boolean(newKeyPin),
-        location: newKeyPin ? 'Schlüsseltresor Haustür' : undefined,
-        pinCode: newKeyPin || undefined
-      },
-      visitDays: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'],
-      preferredTime: newTime,
-      durationMinutes: 40,
-      sgbXI_Services: [newSgbXi],
-      sgbV_Services: newSgbV ? [newSgbV] : [],
-      requiresQualifiedNurse: newCareLevel >= 4 || Boolean(newSgbV),
-      allergiesNotes: 'Neu aufgenommen. Erstanamnese durch PDL erfolgt.',
-      vitalHistory: []
-    };
-
-    onAddClient(newClientObj);
-    setIsAddModalOpen(false);
-    setSelectedClientId(newClientObj.id);
-
-    // Reset inputs
+  const openNewClientWizard = () => {
+    setEditingClientId(null);
     setNewName('');
+    setNewCareLevel(2);
+    setNewInsurance('AOK Hessen');
+    setNewInsuranceNumber('');
     setNewAddress('');
+    setNewZip('35578');
+    setNewCity('Wetzlar');
     setNewPhone('');
     setNewKeyPin('');
+    setNewTime('09:00 - 10:00');
+    setNewVisitDays(['Mo', 'Do']);
+    setNewHas39(false);
+    setWizardStep(1);
+    setIsAddModalOpen(true);
+  };
+
+  const openEditClientWizard = (client: Client) => {
+    setEditingClientId(client.id);
+    setNewName(client.name);
+    setNewCareLevel(client.careLevel);
+    setNewInsurance(client.healthInsurance || 'AOK Hessen');
+    setNewInsuranceNumber(client.insuranceNumber || '');
+    setNewAddress(client.address || '');
+    setNewZip(client.zip || '35578');
+    setNewCity(client.city || 'Wetzlar');
+    setNewPhone(client.phone || '');
+    setNewKeyPin(client.keyBox?.pinCode || '');
+    setNewTime(client.preferredTime || '09:00 - 10:00');
+    setNewVisitDays(client.visitDays || ['Mo', 'Do']);
+    setNewHas39(client.sgbXI_Services.some(s => s.includes('§ 39')));
+    setWizardStep(1);
+    setIsAddModalOpen(true);
+  };
+
+  const handleCreateClient = async () => {
+    if (!newName.trim()) return;
+
+    const existing = editingClientId ? clients.find(c => c.id === editingClientId) : null;
+    let lat = existing?.lat || 50.562;
+    let lng = existing?.lng || 8.505;
+
+    if (newAddress.trim() && newAddress.trim() !== existing?.address) {
+      try {
+        const q = encodeURIComponent(`${newAddress}, ${newZip} ${newCity}, Germany`);
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data) && data.length > 0) {
+            lat = parseFloat(data[0].lat);
+            lng = parseFloat(data[0].lon);
+          }
+        }
+      } catch {
+        // Keep existing or default coordinates
+      }
+    }
+
+    const services = ['§ 45b Entlastungsleistungen'];
+    if (newHas39) services.push('§ 39 Verhinderungspflege');
+
+    if (existing) {
+      const updated: Client = {
+        ...existing,
+        name: newName.trim(),
+        careLevel: newCareLevel,
+        healthInsurance: newInsurance,
+        insuranceNumber: newInsuranceNumber,
+        address: newAddress.trim(),
+        zip: newZip,
+        city: newCity,
+        lat,
+        lng,
+        phone: newPhone,
+        keyBox: {
+          hasKey: Boolean(newKeyPin),
+          location: newKeyPin ? 'Schlüsseltresor Haustür' : undefined,
+          pinCode: newKeyPin || undefined
+        },
+        visitDays: newVisitDays,
+        preferredTime: newTime,
+        sgbXI_Services: services
+      };
+      onUpdateClient(updated);
+    } else {
+      const newClientObj: Client = {
+        id: `cl-${Date.now()}`,
+        name: newName.trim(),
+        careLevel: newCareLevel,
+        healthInsurance: newInsurance,
+        insuranceNumber: newInsuranceNumber,
+        address: newAddress.trim(),
+        zip: newZip,
+        city: newCity,
+        lat,
+        lng,
+        phone: newPhone,
+        emergencyContact: { name: '', phone: '', relation: '' },
+        doctor: { name: '', phone: '' },
+        keyBox: {
+          hasKey: Boolean(newKeyPin),
+          location: newKeyPin ? 'Schlüsseltresor Haustür' : undefined,
+          pinCode: newKeyPin || undefined
+        },
+        visitDays: newVisitDays,
+        preferredTime: newTime,
+        durationMinutes: 60,
+        sgbXI_Services: services,
+        sgbV_Services: [],
+        requiresQualifiedNurse: false,
+        allergiesNotes: `Pflegegrad ${newCareLevel} · ${newInsurance}`,
+        vitalHistory: [],
+        documents: {
+          kundenfragebogen: true,
+          leistungsvereinbarung: false,
+          betreuungsvereinbarung: false,
+          abtretungserklaerung: false,
+          agb: false,
+          vollmacht: false
+        }
+      };
+      onAddClient(newClientObj);
+      setSelectedClientId(newClientObj.id);
+      confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
+    }
+
+    setIsAddModalOpen(false);
   };
 
   const daysOfWeek = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
@@ -146,13 +220,13 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Digitale Pflegeakten, Pflegegrade 1-5, Betreuungstage und SGB V/XI Leistungsmodule im Raum Wetzlar.
+            Digitale Klientenakten, Pflegegrade 1–5, Besuchstage und § 45b / § 39 Budgets im Raum Wetzlar.
           </p>
         </div>
 
         <button
-          onClick={() => setIsAddModalOpen(true)}
-          className="px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-xl shadow-md shadow-brand-500/20 transition flex items-center gap-2"
+          onClick={openNewClientWizard}
+          className="px-4 py-2.5 bg-brand-700 hover:bg-brand-800 text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center gap-2"
         >
           <UserPlus className="w-4 h-4" />
           <span>Neuen Klienten aufnehmen</span>
@@ -275,58 +349,106 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
         {selectedClient && (
           <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-6">
             {/* Header info */}
-            <div className="flex items-start justify-between pb-4 border-b border-slate-200">
+            <div className="flex items-start justify-between pb-4 border-b border-slate-200 gap-3">
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <h2 className="text-xl font-black text-slate-900">{selectedClient.name}</h2>
                   <span className="bg-brand-600 text-white text-xs font-black px-2.5 py-0.5 rounded-lg">
                     Pflegegrad {selectedClient.careLevel}
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 mt-1 flex items-center gap-2">
-                  <span>📍 {selectedClient.address}, {selectedClient.zip} {selectedClient.city}</span>
-                  <span>•</span>
-                  <span>Vers.-Nr: {selectedClient.insuranceNumber}</span>
+                <p className="text-xs text-slate-500 mt-1 flex items-center gap-2 flex-wrap">
+                  <span>
+                    📍 {selectedClient.address || 'Adresse noch nachtragen'}
+                    {selectedClient.zip ? `, ${selectedClient.zip} ${selectedClient.city}` : ''}
+                  </span>
+                  {selectedClient.insuranceNumber && (
+                    <>
+                      <span>•</span>
+                      <span>Vers.-Nr: {selectedClient.insuranceNumber}</span>
+                    </>
+                  )}
                 </p>
               </div>
 
-              <div className="text-right">
-                <span className="text-xs font-bold text-slate-700 block">
-                  {selectedClient.healthInsurance}
-                </span>
-                <span className="text-[11px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full inline-block mt-1">
-                  Kostenübernahme aktiv
+              <div className="text-right flex flex-col items-end gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => openEditClientWizard(selectedClient)}
+                  className="px-3 py-1.5 bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-700 border border-slate-200 hover:border-brand-300 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  Bearbeiten
+                </button>
+                <span className="text-[11px] font-bold text-slate-600">
+                  {selectedClient.healthInsurance || 'Kasse offen'}
                 </span>
               </div>
             </div>
 
-            {/* Visit Days & Time schedule */}
-            <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
-              <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <Calendar className="w-4 h-4 text-brand-600" />
-                <span>Geplante Pflegetage & Zeitfenster</span>
+            {/* § 45b Budget Progress Bar */}
+            <div className="bg-blue-50/70 border border-blue-200/80 rounded-xl p-3.5 space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-bold text-blue-950">
+                  § 45b SGB XI Entlastungsbetrag (Monatsbudget)
+                </span>
+                <span className="font-mono font-bold text-blue-800">
+                  131,00 € / Monat verfügbar
+                </span>
               </div>
+              <div className="h-2 bg-white rounded-full overflow-hidden border border-blue-200">
+                <div
+                  className="h-full bg-brand-600 rounded-full transition-all"
+                  style={{ width: selectedClient.documents?.abtretungserklaerung ? '100%' : '35%' }}
+                />
+              </div>
+              <div className="flex items-center justify-between text-[11px] text-blue-800">
+                <span>
+                  {selectedClient.documents?.abtretungserklaerung
+                    ? '✅ Direktabrechnung mit Pflegekasse aktiv (Abtretung liegt vor)'
+                    : '⚠️ Abtretungserklärung fehlt noch für Kassen-Direktabrechnung'}
+                </span>
+                {selectedClient.sgbXI_Services.some(s => s.includes('§ 39')) && (
+                  <span className="font-bold text-emerald-700">+ § 39 Verhinderungspflege</span>
+                )}
+              </div>
+            </div>
+
+            {/* Visit Days & Time schedule (Direct click toggle!) */}
+            <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5">
-                  {daysOfWeek.map(d => {
-                    const isVisit = selectedClient.visitDays.includes(d as any);
-                    return (
-                      <span
-                        key={d}
-                        className={`text-xs font-bold px-2.5 py-1 rounded-lg ${
-                          isVisit
-                            ? 'bg-brand-600 text-white shadow-xs'
-                            : 'bg-white text-slate-400 border border-slate-200'
-                        }`}
-                      >
-                        {d}
-                      </span>
-                    );
-                  })}
+                <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                  <Calendar className="w-4 h-4 text-brand-600" />
+                  <span>Geplante Besuchstage (anklicken zum Ändern)</span>
                 </div>
                 <div className="text-xs font-bold text-slate-800">
                   ⏰ {selectedClient.preferredTime} ({selectedClient.durationMinutes} Min.)
                 </div>
+              </div>
+              <div className="flex items-center gap-1.5 pt-1">
+                {daysOfWeek.map(d => {
+                  const dayKey = d as 'Mo' | 'Di' | 'Mi' | 'Do' | 'Fr' | 'Sa' | 'So';
+                  const isVisit = selectedClient.visitDays.includes(dayKey);
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => {
+                        const updatedDays = isVisit
+                          ? selectedClient.visitDays.filter(x => x !== dayKey)
+                          : [...selectedClient.visitDays, dayKey];
+                        onUpdateClient({ ...selectedClient, visitDays: updatedDays });
+                      }}
+                      className={`text-xs font-bold px-3 py-1.5 rounded-lg transition ${
+                        isVisit
+                          ? 'bg-brand-600 text-white shadow-xs hover:bg-brand-700'
+                          : 'bg-white text-slate-400 border border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      {d}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -487,129 +609,258 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
         )}
       </div>
 
-      {/* Modal: Neuer Klient aufnehmen */}
+      {/* Gamification 3-Step Client Wizard */}
       {isAddModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-fadeIn space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h2 className="text-lg font-black text-slate-900">
-                Neuen Klienten aufnehmen (Wetzlar)
-              </h2>
-              <button
-                onClick={() => setIsAddModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 font-bold"
-              >
-                ✕
-              </button>
+          <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+            {/* Wizard Header + Progress */}
+            <div className="bg-gradient-to-r from-blue-900 to-blue-700 p-5 text-white">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-blue-200" />
+                  <h2 className="text-base font-bold">
+                    {editingClientId ? `${newName} bearbeiten` : 'Neuen Klienten aufnehmen'}
+                  </h2>
+                </div>
+                <button
+                  onClick={() => setIsAddModalOpen(false)}
+                  className="text-blue-200 hover:text-white font-bold text-sm"
+                >
+                  ✕
+                </button>
+              </div>
+              <div className="mt-3 flex items-center gap-2 text-[11px] text-blue-100">
+                <span>Schritt {wizardStep} von 3</span>
+                <div className="flex-1 h-2 bg-white/20 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-emerald-400 rounded-full transition-all duration-300"
+                    style={{ width: `${(wizardStep / 3) * 100}%` }}
+                  />
+                </div>
+                <span className="font-mono font-bold">{Math.round((wizardStep / 3) * 100)}%</span>
+              </div>
             </div>
 
-            <form onSubmit={handleCreateClient} className="space-y-3 text-xs">
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Vollständiger Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={newName}
-                  onChange={e => setNewName(e.target.value)}
-                  placeholder="z.B. Hildegard Becker"
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
-                />
-              </div>
+            <div className="p-6 space-y-5 text-xs">
+              {wizardStep === 1 && (
+                <div className="space-y-4">
+                  <div className="font-bold text-sm text-slate-900">1. Person & Pflegekasse</div>
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">Vor- & Nachname *</label>
+                    <input
+                      type="text"
+                      value={newName}
+                      onChange={e => setNewName(e.target.value)}
+                      placeholder="z.B. Hildegard Becker"
+                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-brand-600"
+                      autoFocus
+                    />
+                  </div>
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1.5">Pflegegrad auswählen</label>
+                    <div className="grid grid-cols-5 gap-2">
+                      {([1, 2, 3, 4, 5] as const).map(pg => (
+                        <button
+                          key={pg}
+                          type="button"
+                          onClick={() => setNewCareLevel(pg)}
+                          className={`py-2.5 rounded-xl border font-black transition ${
+                            newCareLevel === pg
+                              ? 'bg-brand-700 text-white border-brand-700 shadow-xs'
+                              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                          }`}
+                        >
+                          PG {pg}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-[11px] text-emerald-700 font-medium mt-1.5">
+                      ✅ 131,00 €/Monat Entlastungsbetrag (§ 45b SGB XI) verfügbar
+                    </p>
+                  </div>
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1.5">Pflegekasse</label>
+                    <div className="flex flex-wrap gap-1.5 mb-2">
+                      {['AOK Hessen', 'Techniker Krankenkasse', 'Barmer', 'DAK-Gesundheit', 'IKK classic'].map(k => (
+                        <button
+                          key={k}
+                          type="button"
+                          onClick={() => setNewInsurance(k)}
+                          className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition ${
+                            newInsurance === k
+                              ? 'bg-brand-50 text-brand-800 border-brand-600'
+                              : 'bg-white text-slate-600 border-slate-200'
+                          }`}
+                        >
+                          {k}
+                        </button>
+                      ))}
+                    </div>
+                    <input
+                      type="text"
+                      value={newInsuranceNumber}
+                      onChange={e => setNewInsuranceNumber(e.target.value)}
+                      placeholder="Versichertennummer (optional, z.B. Z320311342)"
+                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono"
+                    />
+                  </div>
+                </div>
+              )}
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Pflegegrad (1-5)</label>
-                  <select
-                    value={newCareLevel}
-                    onChange={e => setNewCareLevel(Number(e.target.value) as any)}
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+              {wizardStep === 2 && (
+                <div className="space-y-4">
+                  <div className="font-bold text-sm text-slate-900">
+                    2. Adresse in Wetzlar & Zugang (automatische Karten-Ortung!)
+                  </div>
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">Straße & Hausnummer</label>
+                    <input
+                      type="text"
+                      value={newAddress}
+                      onChange={e => setNewAddress(e.target.value)}
+                      placeholder="z.B. Nauborner Straße 42"
+                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-brand-600"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">PLZ</label>
+                      <input
+                        type="text"
+                        value={newZip}
+                        onChange={e => setNewZip(e.target.value)}
+                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Ort</label>
+                      <input
+                        type="text"
+                        value={newCity}
+                        onChange={e => setNewCity(e.target.value)}
+                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Telefonnummer</label>
+                      <input
+                        type="text"
+                        value={newPhone}
+                        onChange={e => setNewPhone(e.target.value)}
+                        placeholder="06441 / ..."
+                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Schlüsseltresor PIN</label>
+                      <input
+                        type="text"
+                        value={newKeyPin}
+                        onChange={e => setNewKeyPin(e.target.value)}
+                        placeholder="Optional"
+                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {wizardStep === 3 && (
+                <div className="space-y-4">
+                  <div className="font-bold text-sm text-slate-900">3. Besuchstage & Betreuungsart</div>
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1.5">Regelmäßige Besuchstage</label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {daysOfWeek.map(d => {
+                        const dayKey = d as 'Mo' | 'Di' | 'Mi' | 'Do' | 'Fr' | 'Sa' | 'So';
+                        const active = newVisitDays.includes(dayKey);
+                        return (
+                          <button
+                            key={d}
+                            type="button"
+                            onClick={() =>
+                              setNewVisitDays(prev =>
+                                active ? prev.filter(x => x !== dayKey) : [...prev, dayKey]
+                              )
+                            }
+                            className={`px-3.5 py-2 rounded-xl font-bold border transition ${
+                              active
+                                ? 'bg-brand-700 text-white border-brand-700'
+                                : 'bg-slate-50 text-slate-600 border-slate-200'
+                            }`}
+                          >
+                            {d}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">Wunschzeitfenster</label>
+                    <input
+                      type="text"
+                      value={newTime}
+                      onChange={e => setNewTime(e.target.value)}
+                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+                    />
+                  </div>
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                    <div>
+                      <div className="font-bold text-slate-800">Auch § 39 Verhinderungspflege?</div>
+                      <div className="text-[11px] text-slate-500">Zusätzlich zum § 45b Entlastungsbetrag</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setNewHas39(!newHas39)}
+                      className={`px-3 py-1.5 rounded-lg font-bold transition ${
+                        newHas39 ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600'
+                      }`}
+                    >
+                      {newHas39 ? 'Ja, aktiv' : 'Nein'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Footer Buttons */}
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+                {wizardStep > 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => setWizardStep((wizardStep - 1) as 1 | 2)}
+                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl flex items-center gap-1.5"
                   >
-                    <option value={1}>Pflegegrad 1</option>
-                    <option value={2}>Pflegegrad 2</option>
-                    <option value={3}>Pflegegrad 3</option>
-                    <option value={4}>Pflegegrad 4</option>
-                    <option value={5}>Pflegegrad 5</option>
-                  </select>
-                </div>
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    Zurück
+                  </button>
+                ) : (
+                  <div />
+                )}
 
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Pflegekasse</label>
-                  <select
-                    value={newInsurance}
-                    onChange={e => setNewInsurance(e.target.value)}
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+                {wizardStep < 3 ? (
+                  <button
+                    type="button"
+                    disabled={wizardStep === 1 && !newName.trim()}
+                    onClick={() => setWizardStep((wizardStep + 1) as 2 | 3)}
+                    className="px-5 py-2.5 bg-brand-700 hover:bg-brand-800 disabled:opacity-40 text-white font-bold rounded-xl flex items-center gap-1.5"
                   >
-                    <option value="AOK Hessen">AOK Hessen</option>
-                    <option value="Barmer">Barmer</option>
-                    <option value="TK - Techniker Krankenkasse">TK Techniker</option>
-                    <option value="DAK Gesundheit">DAK Gesundheit</option>
-                    <option value="IKK Classic">IKK Classic</option>
-                  </select>
-                </div>
+                    Weiter
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleCreateClient}
+                    className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl flex items-center gap-1.5 shadow-sm"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    {editingClientId ? 'Änderungen speichern' : 'Klient anlegen!'}
+                  </button>
+                )}
               </div>
-
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Adresse in Wetzlar *</label>
-                <input
-                  type="text"
-                  required
-                  value={newAddress}
-                  onChange={e => setNewAddress(e.target.value)}
-                  placeholder="z.B. Karl-Kellner-Ring 18, 35576 Wetzlar"
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Telefonnummer</label>
-                  <input
-                    type="text"
-                    value={newPhone}
-                    onChange={e => setNewPhone(e.target.value)}
-                    placeholder="06441 / 12345"
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
-                  />
-                </div>
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Schlüsselsafe PIN</label>
-                  <input
-                    type="text"
-                    value={newKeyPin}
-                    onChange={e => setNewKeyPin(e.target.value)}
-                    placeholder="z.B. 4821 (optional)"
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Wunschzeitfenster</label>
-                <input
-                  type="text"
-                  value={newTime}
-                  onChange={e => setNewTime(e.target.value)}
-                  placeholder="08:00 - 08:45"
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
-                />
-              </div>
-
-              <div className="pt-2 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsAddModalOpen(false)}
-                  className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-xl font-bold"
-                >
-                  Abbrechen
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl font-bold shadow-md"
-                >
-                  Klient speichern
-                </button>
-              </div>
-            </form>
+            </div>
           </div>
         </div>
       )}

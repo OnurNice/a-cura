@@ -1,19 +1,20 @@
 import React, { useState } from 'react';
 import {
-  UserCheck,
-  Plus,
   Car,
-  Award,
   Phone,
-  Mail,
-  Clock,
-  Euro,
-  Palmtree,
   CheckCircle2,
   AlertTriangle,
   Search,
-  UserPlus
+  UserPlus,
+  Pencil,
+  Bus,
+  Bike,
+  ArrowRight,
+  ArrowLeft,
+  Sparkles,
+  FileCheck
 } from 'lucide-react';
+import confetti from 'canvas-confetti';
 import { Employee, EmployeeDocuments, Role } from '../types';
 
 interface EmployeesViewProps {
@@ -22,23 +23,49 @@ interface EmployeesViewProps {
   onUpdateEmployee: (emp: Employee) => void;
 }
 
+const DEFAULT_DOCS: EmployeeDocuments = {
+  personalfragebogen: false,
+  arbeitsvertrag: false,
+  fuehrungszeugnis: false,
+  basisqualifikation: false,
+  ersteHilfe: false,
+  bgwUnterweisung: false,
+  fuehrerschein: false
+};
+
+const DOC_ITEMS: { key: keyof EmployeeDocuments; label: string }[] = [
+  { key: 'personalfragebogen', label: 'Personalfragebogen' },
+  { key: 'arbeitsvertrag', label: 'Arbeitsvertrag' },
+  { key: 'fuehrungszeugnis', label: 'Führungszeugnis' },
+  { key: 'basisqualifikation', label: '§ 45a/b Zertifikat' },
+  { key: 'ersteHilfe', label: 'Erste Hilfe' },
+  { key: 'bgwUnterweisung', label: 'BGW-Unterweisung' },
+  { key: 'fuehrerschein', label: 'Führerschein' }
+];
+
+type MobilityChoice = 'eigenes_pkw' | 'dienstwagen' | 'oepnv' | 'fahrrad';
+
 export const EmployeesView: React.FC<EmployeesViewProps> = ({
   employees,
   onAddEmployee,
   onUpdateEmployee
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isWizardOpen, setIsWizardOpen] = useState(false);
+  const [editingEmployeeId, setEditingEmployeeId] = useState<string | null>(null);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
 
-  // Form states
+  // Wizard states
   const [name, setName] = useState('');
   const [role, setRole] = useState<Role>('Betreuungskraft');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
-  const [vehicle, setVehicle] = useState('Dienst- / Einsatzfahrzeug');
-  const [contractHours, setContractHours] = useState('20');
+  const [address, setAddress] = useState('');
+  const [hasLicense, setHasLicense] = useState(false);
+  const [mobility, setMobility] = useState<MobilityChoice>('oepnv');
+  const [contractHours, setContractHours] = useState(20);
   const [hourlyWage, setHourlyWage] = useState('14.50');
-  const [qualificationsStr, setQualificationsStr] = useState('§ 45b SGB XI, Basisqualifikation § 45a');
+  const [wizardDocs, setWizardDocs] = useState<EmployeeDocuments>({ ...DEFAULT_DOCS });
 
   const filteredEmployees = employees.filter(
     e =>
@@ -47,10 +74,50 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
       e.assignedVehicle.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const handleCreateEmployee = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name) return;
+  const openNewWizard = () => {
+    setEditingEmployeeId(null);
+    setName('');
+    setRole('Betreuungskraft');
+    setPhone('');
+    setEmail('');
+    setAddress('');
+    setHasLicense(false);
+    setMobility('oepnv');
+    setContractHours(20);
+    setHourlyWage('14.50');
+    setWizardDocs({ ...DEFAULT_DOCS });
+    setStep(1);
+    setIsWizardOpen(true);
+  };
 
+  const openEditWizard = (emp: Employee) => {
+    setEditingEmployeeId(emp.id);
+    setName(emp.name);
+    setRole(emp.role);
+    setPhone(emp.phone);
+    setEmail(emp.email);
+    setAddress(emp.address);
+    setHasLicense(emp.hasDriverLicense);
+    if (emp.assignedVehicle.toLowerCase().includes('eigen')) setMobility('eigenes_pkw');
+    else if (emp.assignedVehicle.toLowerCase().includes('dienst') || emp.hasDriverLicense) setMobility('dienstwagen');
+    else if (emp.assignedVehicle.toLowerCase().includes('fahrrad')) setMobility('fahrrad');
+    else setMobility('oepnv');
+    setContractHours(emp.contractHours);
+    setHourlyWage(emp.hourlyWage.toString());
+    setWizardDocs(emp.documents || { ...DEFAULT_DOCS });
+    setStep(1);
+    setIsWizardOpen(true);
+  };
+
+  const mobilityToLabel = (m: MobilityChoice, lic: boolean): string => {
+    if (m === 'eigenes_pkw') return 'Eigenes Auto (PKW)';
+    if (m === 'dienstwagen') return lic ? 'A-Cura Dienstwagen' : 'PKW / Mitfahrer';
+    if (m === 'fahrrad') return 'Fahrrad / Zu Fuß';
+    return 'Bus & Bahn (ÖPNV)';
+  };
+
+  const handleSaveWizard = () => {
+    if (!name.trim()) return;
     const initials = name
       .split(' ')
       .filter(Boolean)
@@ -59,41 +126,63 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
       .slice(0, 2)
       .toUpperCase();
 
-    const newEmp: Employee = {
-      id: `emp-${Date.now()}`,
-      name,
-      role,
-      qualifications: qualificationsStr.split(',').map(s => s.trim()),
-      hasDriverLicense: true,
-      assignedVehicle: vehicle,
-      phone: phone || '',
-      email: email || '',
-      address: '',
-      contractHours: Number(contractHours) || 20,
-      hourlyWage: Number(hourlyWage) || 14.5,
-      vacationDaysPerYear: 24,
-      remainingVacationDays: 24,
-      overtimeHours: 0,
-      status: 'active',
-      avatar: initials || 'MA',
-      documents: {
-        personalfragebogen: false,
-        arbeitsvertrag: false,
-        fuehrungszeugnis: false,
-        basisqualifikation: false,
-        ersteHilfe: false,
-        bgwUnterweisung: false,
-        fuehrerschein: false
-      }
+    const finalDocs: EmployeeDocuments = {
+      ...wizardDocs,
+      fuehrerschein: hasLicense || wizardDocs.fuehrerschein
     };
 
-    onAddEmployee(newEmp);
-    setIsModalOpen(false);
+    const quals = ['§ 45b SGB XI'];
+    if (finalDocs.basisqualifikation) quals.push('Basisqualifikation § 45a');
+    if (finalDocs.ersteHilfe) quals.push('Erste Hilfe');
+    if (hasLicense) quals.push('Führerschein Kl. B');
 
-    setName('');
-    setPhone('');
-    setEmail('');
+    if (editingEmployeeId) {
+      const existing = employees.find(e => e.id === editingEmployeeId);
+      if (existing) {
+        onUpdateEmployee({
+          ...existing,
+          name: name.trim(),
+          role,
+          phone,
+          email,
+          address,
+          hasDriverLicense: hasLicense,
+          assignedVehicle: mobilityToLabel(mobility, hasLicense),
+          contractHours,
+          hourlyWage: Number(hourlyWage) || 14.5,
+          qualifications: quals,
+          documents: finalDocs
+        });
+      }
+    } else {
+      const newEmp: Employee = {
+        id: `emp-${Date.now()}`,
+        name: name.trim(),
+        role,
+        qualifications: quals,
+        hasDriverLicense: hasLicense,
+        assignedVehicle: mobilityToLabel(mobility, hasLicense),
+        phone,
+        email,
+        address,
+        contractHours,
+        hourlyWage: Number(hourlyWage) || 14.5,
+        vacationDaysPerYear: contractHours >= 30 ? 28 : 24,
+        remainingVacationDays: contractHours >= 30 ? 28 : 24,
+        overtimeHours: 0,
+        status: 'active',
+        avatar: initials || 'MA',
+        documents: finalDocs
+      };
+      onAddEmployee(newEmp);
+      confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
+    }
+
+    setIsWizardOpen(false);
   };
+
+  const wizardDocsDone = DOC_ITEMS.filter(d => wizardDocs[d.key]).length;
+  const wizardScore = Math.round(((step / 3) * 0.4 + (wizardDocsDone / DOC_ITEMS.length) * 0.6) * 100);
 
   return (
     <div className="space-y-6">
@@ -102,23 +191,23 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-              Mitarbeiter- & Fuhrparkverwaltung
+              Team & Personalakten
             </h1>
-            <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-full">
-              {employees.length} Fachkräfte & Helfer
+            <span className="bg-brand-100 text-brand-800 text-xs font-bold px-2.5 py-0.5 rounded-full">
+              {employees.length} Mitarbeiter
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Qualifikationsprofile nach SGB V/XI, Fahrzeugzuordnung, Arbeitszeitkonten und Stundensätze.
+            Mobilität (Auto / ÖPNV), Führerscheine, Arbeitszeit & Pflichtunterlagen direkt bearbeiten.
           </p>
         </div>
 
         <button
-          onClick={() => setIsModalOpen(true)}
-          className="px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-xl shadow-md shadow-brand-500/20 transition flex items-center gap-2"
+          onClick={openNewWizard}
+          className="px-4 py-2.5 bg-brand-700 hover:bg-brand-800 text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center gap-2"
         >
           <UserPlus className="w-4 h-4" />
-          <span>Neuen Mitarbeiter anlegen</span>
+          <span>Neuen Mitarbeiter einrichten</span>
         </button>
       </div>
 
@@ -130,45 +219,27 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
             type="text"
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
-            placeholder="Mitarbeiter, Qualifikation, KFZ suchen..."
-            className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:ring-brand-500"
+            placeholder="Mitarbeiter, Führerschein, ÖPNV suchen..."
+            className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
         <div className="text-xs font-semibold text-slate-500 hidden sm:block">
-          Personalakten & § 45a/b Nachweise
+          {employees.filter(e => e.hasDriverLicense).length} mit Führerschein ·{' '}
+          {employees.filter(e => !e.hasDriverLicense).length} ÖPNV / Offen
         </div>
       </div>
 
       {/* Employees Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredEmployees.map(emp => {
-          const docs = emp.documents || {
-            personalfragebogen: false,
-            arbeitsvertrag: false,
-            fuehrungszeugnis: false,
-            basisqualifikation: false,
-            ersteHilfe: false,
-            bgwUnterweisung: false,
-            fuehrerschein: false
-          };
-          const docItems: { key: keyof EmployeeDocuments; label: string }[] = [
-            { key: 'personalfragebogen', label: 'Personalfragebogen' },
-            { key: 'arbeitsvertrag', label: 'Arbeitsvertrag' },
-            { key: 'fuehrungszeugnis', label: 'Führungszeugnis' },
-            { key: 'basisqualifikation', label: '§ 45a/b Zertifikat' },
-            { key: 'ersteHilfe', label: 'Erste Hilfe' },
-            { key: 'bgwUnterweisung', label: 'BGW-Unterweisung' },
-            { key: 'fuehrerschein', label: 'Führerschein' }
-          ];
-          const doneCount = docItems.filter(d => docs[d.key]).length;
+          const docs = emp.documents || DEFAULT_DOCS;
+          const doneCount = DOC_ITEMS.filter(d => docs[d.key]).length;
 
           const toggleDoc = (key: keyof EmployeeDocuments) => {
             onUpdateEmployee({
               ...emp,
-              documents: {
-                ...docs,
-                [key]: !docs[key]
-              }
+              hasDriverLicense: key === 'fuehrerschein' ? !docs[key] : emp.hasDriverLicense,
+              documents: { ...docs, [key]: !docs[key] }
             });
           };
 
@@ -186,29 +257,41 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
                     <h3 className="font-extrabold text-slate-900 text-sm leading-tight">
                       {emp.name}
                     </h3>
-                    <div className="text-xs text-brand-700 font-bold mt-0.5">
-                      {emp.role}
-                    </div>
+                    <div className="text-xs text-brand-700 font-bold mt-0.5">{emp.role}</div>
                   </div>
                 </div>
 
-                <span
-                  className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
-                    emp.status === 'active'
-                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                      : emp.status === 'sick'
-                      ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                      : 'bg-amber-50 text-amber-700 border border-amber-200'
-                  }`}
-                >
-                  {emp.status === 'active' ? 'Im Dienst' : emp.status === 'sick' ? 'Krank (AU)' : 'Urlaub'}
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => openEditWizard(emp)}
+                    title="Daten & Mobilität bearbeiten"
+                    className="p-1.5 text-slate-400 hover:text-brand-700 hover:bg-brand-50 rounded-lg transition"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                  <span
+                    className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                      emp.status === 'active'
+                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        : emp.status === 'sick'
+                        ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                        : 'bg-amber-50 text-amber-700 border border-amber-200'
+                    }`}
+                  >
+                    {emp.status === 'active' ? 'Aktiv' : emp.status === 'sick' ? 'Krank' : 'Urlaub'}
+                  </span>
+                </div>
               </div>
 
-              {/* Vehicle / Mobility Assignment */}
+              {/* Mobility Badge */}
               <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex items-center justify-between text-xs">
                 <div className="flex items-center gap-1.5 text-slate-700 font-semibold">
-                  <Car className="w-3.5 h-3.5 text-brand-600" />
+                  {emp.hasDriverLicense ? (
+                    <Car className="w-3.5 h-3.5 text-brand-600" />
+                  ) : (
+                    <Bus className="w-3.5 h-3.5 text-slate-500" />
+                  )}
                   <span>{emp.assignedVehicle}</span>
                 </div>
                 <span
@@ -222,25 +305,8 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
                 </span>
               </div>
 
-              {/* Qualifications */}
-              <div className="space-y-1">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Qualifikationen
-                </div>
-                <div className="flex flex-wrap gap-1">
-                  {emp.qualifications.map((q, idx) => (
-                    <span
-                      key={idx}
-                      className="text-[10px] font-semibold bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded-md border border-emerald-100"
-                    >
-                      {q}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Contract & Payroll overview */}
-              <div className="pt-3 border-t border-slate-100 grid grid-cols-3 gap-2 text-center text-xs">
+              {/* Contract overview */}
+              <div className="pt-2 border-t border-slate-100 grid grid-cols-3 gap-2 text-center text-xs">
                 <div>
                   <div className="text-[10px] text-slate-400 font-semibold">Wochenstd.</div>
                   <div className="font-bold text-slate-800">{emp.contractHours}h</div>
@@ -250,30 +316,27 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
                   <div className="font-bold text-slate-800">{emp.hourlyWage.toFixed(2)} €</div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-slate-400 font-semibold">Überstunden</div>
-                  <div className={`font-bold ${emp.overtimeHours > 0 ? 'text-amber-600' : 'text-slate-800'}`}>
-                    {emp.overtimeHours > 0 ? `+${emp.overtimeHours}h` : `${emp.overtimeHours}h`}
-                  </div>
+                  <div className="text-[10px] text-slate-400 font-semibold">Urlaub Rest</div>
+                  <div className="font-bold text-slate-800">{emp.remainingVacationDays} T.</div>
                 </div>
               </div>
 
               {/* Personalakte Checkliste */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  <span>Personalakte (Pflichtunterlagen)</span>
-                  <span className={doneCount === docItems.length ? 'text-emerald-600' : 'text-amber-600'}>
-                    {doneCount}/{docItems.length}
+                  <span>Personalakte</span>
+                  <span className={doneCount === DOC_ITEMS.length ? 'text-emerald-600' : 'text-amber-600'}>
+                    {doneCount}/{DOC_ITEMS.length}
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-1">
-                  {docItems.map(item => {
+                  {DOC_ITEMS.map(item => {
                     const ok = docs[item.key];
                     return (
                       <button
                         key={item.key}
                         type="button"
                         onClick={() => toggleDoc(item.key)}
-                        title={ok ? 'Vorhanden (Klicken zum Ändern)' : 'Fehlt noch (Klicken zum Abhaken)'}
                         className={`text-[10px] font-medium px-2 py-0.5 rounded-md border flex items-center gap-1 transition ${
                           ok
                             ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
@@ -305,126 +368,277 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
         })}
       </div>
 
-      {/* Modal: Add Employee */}
-      {isModalOpen && (
+      {/* Gamification 3-Step Employee Wizard Modal */}
+      {isWizardOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-fadeIn">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h2 className="text-lg font-black text-slate-900">
-                Neuen Mitarbeiter eintragen (A-Cura)
-              </h2>
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 font-bold"
-              >
-                ✕
-              </button>
+          <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+            {/* Wizard Top Header + Progress Bar */}
+            <div className="bg-gradient-to-r from-blue-900 to-blue-700 p-5 text-white">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-blue-200" />
+                  <h2 className="text-base font-bold">
+                    {editingEmployeeId ? `${name} bearbeiten` : 'Neuen Mitarbeiter einrichten'}
+                  </h2>
+                </div>
+                <button
+                  onClick={() => setIsWizardOpen(false)}
+                  className="text-blue-200 hover:text-white font-bold text-sm"
+                >
+                  ✕
+                </button>
+              </div>
+              <div className="mt-3 flex items-center gap-2 text-[11px] text-blue-100">
+                <span>Schritt {step} von 3</span>
+                <div className="flex-1 h-2 bg-white/20 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-emerald-400 rounded-full transition-all duration-300"
+                    style={{ width: `${(step / 3) * 100}%` }}
+                  />
+                </div>
+                <span className="font-mono font-bold">{wizardScore}% Score</span>
+              </div>
             </div>
 
-            <form onSubmit={handleCreateEmployee} className="space-y-3 text-xs">
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Name des Mitarbeiters *</label>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={e => setName(e.target.value)}
-                  placeholder="z.B. Sandra Becker"
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
-                />
-              </div>
+            <div className="p-6 space-y-5 text-xs">
+              {step === 1 && (
+                <div className="space-y-4">
+                  <div className="font-bold text-sm text-slate-900">1. Wer verstärkt das A-Cura Team?</div>
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">Vor- & Nachname *</label>
+                    <input
+                      type="text"
+                      value={name}
+                      onChange={e => setName(e.target.value)}
+                      placeholder="z.B. Ayse Yilmaz"
+                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-brand-600"
+                      autoFocus
+                    />
+                  </div>
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1.5">Rolle im Team</label>
+                    <div className="grid grid-cols-2 gap-2">
+                      {(['Betreuungskraft', 'Pflegehelfer', 'Fachkraft', 'PDL'] as Role[]).map(r => (
+                        <button
+                          key={r}
+                          type="button"
+                          onClick={() => setRole(r)}
+                          className={`p-2.5 rounded-xl border text-left font-bold transition ${
+                            role === r
+                              ? 'bg-brand-50 border-brand-600 text-brand-800'
+                              : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                          }`}
+                        >
+                          {r}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Handynummer</label>
+                      <input
+                        type="text"
+                        value={phone}
+                        onChange={e => setPhone(e.target.value)}
+                        placeholder="0176 / ..."
+                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">E-Mail</label>
+                      <input
+                        type="email"
+                        value={email}
+                        onChange={e => setEmail(e.target.value)}
+                        placeholder="name@beispiel.de"
+                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Position / Rolle</label>
-                  <select
-                    value={role}
-                    onChange={e => setRole(e.target.value as any)}
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+              {step === 2 && (
+                <div className="space-y-4">
+                  <div className="font-bold text-sm text-slate-900">
+                    2. Mobilität: Wie fährt {name.split(' ')[0] || 'die Person'} zu den Kunden?
+                  </div>
+
+                  {/* Driver License Toggle */}
+                  <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                    <div>
+                      <div className="font-bold text-slate-900">Führerschein Klasse B vorhanden?</div>
+                      <div className="text-[11px] text-slate-500">Wichtig für Überland-Touren (Lahnau, Hüttenberg, Aßlar)</div>
+                    </div>
+                    <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setHasLicense(true)}
+                        className={`px-3 py-1.5 rounded-lg font-bold transition ${
+                          hasLicense ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600'
+                        }`}
+                      >
+                        Ja
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setHasLicense(false)}
+                        className={`px-3 py-1.5 rounded-lg font-bold transition ${
+                          !hasLicense ? 'bg-slate-800 text-white' : 'bg-white border border-slate-200 text-slate-600'
+                        }`}
+                      >
+                        Nein
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* 4 Visual Mobility Cards */}
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {[
+                      { id: 'eigenes_pkw' as MobilityChoice, icon: Car, title: 'Eigenes Auto', sub: 'Fährt eigenen PKW' },
+                      { id: 'dienstwagen' as MobilityChoice, icon: Car, title: 'Dienstwagen', sub: 'Fährt A-Cura Auto' },
+                      { id: 'oepnv' as MobilityChoice, icon: Bus, title: 'Bus & Bahn', sub: 'ÖPNV / Monatsticket' },
+                      { id: 'fahrrad' as MobilityChoice, icon: Bike, title: 'Rad / Zu Fuß', sub: 'Wetzlar Innenstadt' }
+                    ].map(opt => {
+                      const Icon = opt.icon;
+                      const active = mobility === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            setMobility(opt.id);
+                            if (opt.id === 'eigenes_pkw' || opt.id === 'dienstwagen') setHasLicense(true);
+                          }}
+                          className={`p-3 rounded-2xl border text-left transition flex items-start gap-2.5 ${
+                            active
+                              ? 'bg-brand-50 border-brand-600 ring-1 ring-brand-600'
+                              : 'bg-white border-slate-200 hover:bg-slate-50'
+                          }`}
+                        >
+                          <div className={`p-2 rounded-xl ${active ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                            <Icon className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <div className="font-bold text-slate-900">{opt.title}</div>
+                            <div className="text-[10px] text-slate-500">{opt.sub}</div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {step === 3 && (
+                <div className="space-y-4">
+                  <div className="font-bold text-sm text-slate-900">
+                    3. Arbeitszeit & Personalakte ({wizardDocsDone}/{DOC_ITEMS.length} komplett)
+                  </div>
+
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1.5">Vertragsmodell</label>
+                    <div className="grid grid-cols-4 gap-2">
+                      {[
+                        { label: 'Minijob', h: 10 },
+                        { label: 'Teilzeit 20h', h: 20 },
+                        { label: 'Teilzeit 30h', h: 30 },
+                        { label: 'Vollzeit', h: 40 }
+                      ].map(m => (
+                        <button
+                          key={m.h}
+                          type="button"
+                          onClick={() => setContractHours(m.h)}
+                          className={`py-2 px-1 rounded-xl border font-bold text-[11px] transition ${
+                            contractHours === m.h
+                              ? 'bg-brand-700 text-white border-brand-700'
+                              : 'bg-slate-50 text-slate-700 border-slate-200'
+                          }`}
+                        >
+                          {m.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">Stundenlohn (€)</label>
+                    <input
+                      type="number"
+                      step="0.5"
+                      value={hourlyWage}
+                      onChange={e => setHourlyWage(e.target.value)}
+                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
+                      <FileCheck className="w-4 h-4 text-brand-600" />
+                      Welche Unterlagen liegen schon vor?
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {DOC_ITEMS.map(d => {
+                        const active = wizardDocs[d.key];
+                        return (
+                          <button
+                            key={d.key}
+                            type="button"
+                            onClick={() => setWizardDocs(prev => ({ ...prev, [d.key]: !prev[d.key] }))}
+                            className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold flex items-center gap-1.5 transition ${
+                              active
+                                ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                                : 'bg-white text-slate-500 border-slate-200'
+                            }`}
+                          >
+                            <CheckCircle2 className={`w-3.5 h-3.5 ${active ? 'text-emerald-600' : 'text-slate-300'}`} />
+                            {d.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Navigation Buttons */}
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+                {step > 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => setStep((step - 1) as 1 | 2)}
+                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl flex items-center gap-1.5"
                   >
-                    <option value="Fachkraft">Examinierte Pflegefachkraft</option>
-                    <option value="Pflegehelfer">Pflegehelfer (LG1/LG2)</option>
-                    <option value="PDL">Pflegedienstleitung (PDL)</option>
-                    <option value="Wundexperte">Wundexperte ICW</option>
-                    <option value="Betreuungskraft">Betreuungskraft § 43b</option>
-                  </select>
-                </div>
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    Zurück
+                  </button>
+                ) : (
+                  <div />
+                )}
 
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Dienstwagen</label>
-                  <input
-                    type="text"
-                    value={vehicle}
-                    onChange={e => setVehicle(e.target.value)}
-                    placeholder="z.B. VW ID.3 (LDK-AC 108)"
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
-                  />
-                </div>
+                {step < 3 ? (
+                  <button
+                    type="button"
+                    disabled={step === 1 && !name.trim()}
+                    onClick={() => setStep((step + 1) as 2 | 3)}
+                    className="px-5 py-2.5 bg-brand-700 hover:bg-brand-800 disabled:opacity-40 text-white font-bold rounded-xl flex items-center gap-1.5"
+                  >
+                    Weiter
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleSaveWizard}
+                    className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl flex items-center gap-1.5 shadow-sm"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    {editingEmployeeId ? 'Änderungen speichern' : 'Mitarbeiter anlegen!'}
+                  </button>
+                )}
               </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Wochenstunden (Soll)</label>
-                  <input
-                    type="number"
-                    step="0.5"
-                    value={contractHours}
-                    onChange={e => setContractHours(e.target.value)}
-                    placeholder="38.5"
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
-                  />
-                </div>
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Stundenlohn (€)</label>
-                  <input
-                    type="number"
-                    step="0.5"
-                    value={hourlyWage}
-                    onChange={e => setHourlyWage(e.target.value)}
-                    placeholder="24.50"
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Telefonnummer</label>
-                <input
-                  type="text"
-                  value={phone}
-                  onChange={e => setPhone(e.target.value)}
-                  placeholder="0171 / 9988776"
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
-                />
-              </div>
-
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Qualifikationen (Kommagetrennt)</label>
-                <input
-                  type="text"
-                  value={qualificationsStr}
-                  onChange={e => setQualificationsStr(e.target.value)}
-                  placeholder="Examinierte Pflegefachkraft, B-Führerschein"
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
-                />
-              </div>
-
-              <div className="pt-2 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-xl font-bold"
-                >
-                  Abbrechen
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl font-bold shadow-md"
-                >
-                  Mitarbeiter speichern
-                </button>
-              </div>
-            </form>
+            </div>
           </div>
         </div>
       )}
