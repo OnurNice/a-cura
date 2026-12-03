@@ -381,6 +381,48 @@ export function App() {
       );
     }
   };
+  const applyAbsenceSubstitutionsToRoster = (abs: Absence): number => {
+    const subs = abs.clientSubstitutions || {};
+    const affected = abs.affectedClientIds;
+    let movedCount = 0;
+
+    setShifts(prev =>
+      prev.map(s => {
+        if (s.employeeId !== abs.employeeId) return s;
+        if (s.date < abs.startDate || s.date > abs.endDate) return s;
+        if (s.type === 'Frei' || s.type === 'U' || s.type === 'K') return s;
+
+        const subId = (s.clientId && subs[s.clientId]) || abs.substituteId;
+        if (!subId) return s;
+        if (affected && s.clientId && !affected.includes(s.clientId)) return s;
+
+        movedCount += 1;
+        return {
+          ...s,
+          employeeId: subId,
+          notes: s.notes ? `${s.notes} (Vertretung)` : 'Vertretung'
+        };
+      })
+    );
+
+    if (movedCount > 0) {
+      const notifiedSubs = new Set<string>();
+      Object.values(subs).forEach(subId => {
+        if (subId && !notifiedSubs.has(subId)) {
+          notifiedSubs.add(subId);
+          pushNotification({
+            recipientRole: 'driver',
+            employeeId: subId,
+            type: 'shift_change',
+            title: 'Vertretung im Dienstplan',
+            message: `Du wurdest vom ${abs.startDate} bis ${abs.endDate} als Vertretung eingeteilt.`
+          });
+        }
+      });
+    }
+    return movedCount;
+  };
+
   const handleUpdateAbsence = (abs: Absence) => {
     const prevAbs = absences.find(a => a.id === abs.id);
     setAbsences(prev => prev.map(a => (a.id === abs.id ? abs : a)));
@@ -395,6 +437,9 @@ export function App() {
             : `${abs.type} abgelehnt`,
         message: `Dein Antrag (${abs.startDate} bis ${abs.endDate}) wurde von Mehtap Sarac ${abs.status}.`
       });
+      if (abs.status === 'genehmigt') {
+        applyAbsenceSubstitutionsToRoster(abs);
+      }
       if (abs.status === 'genehmigt' && abs.type === 'Urlaub') {
         const d1 = new Date(abs.startDate + 'T12:00:00');
         const d2 = new Date(abs.endDate + 'T12:00:00');
@@ -566,6 +611,7 @@ export function App() {
                 clients={clients}
                 onAddAbsence={handleAddAbsence}
                 onUpdateAbsence={handleUpdateAbsence}
+                onSyncToRoster={applyAbsenceSubstitutionsToRoster}
               />
             )}
 

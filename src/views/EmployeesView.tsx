@@ -79,6 +79,10 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
   const [entryDate, setEntryDate] = useState<string>('');
   const [exitDate, setExitDate] = useState<string>('');
   const [allergiesNotes, setAllergiesNotes] = useState<string>('');
+  const [employmentType, setEmploymentType] = useState<'Minijob' | 'Teilzeit' | 'Vollzeit'>('Teilzeit');
+  const [taxClass, setTaxClass] = useState<'I' | 'II' | 'III' | 'IV' | 'V' | 'VI'>('I');
+  const [healthInsurance, setHealthInsurance] = useState<string>('AOK Hessen');
+  const [iban, setIban] = useState<string>('');
   const [wizardDocs, setWizardDocs] = useState<EmployeeDocuments>({ ...DEFAULT_DOCS });
 
   const filteredEmployees = employees.filter(
@@ -108,6 +112,10 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
     setEntryDate(new Date().toISOString().split('T')[0]);
     setExitDate('');
     setAllergiesNotes('');
+    setEmploymentType('Teilzeit');
+    setTaxClass('I');
+    setHealthInsurance('AOK Hessen');
+    setIban('');
     setWizardDocs({ ...DEFAULT_DOCS });
     setStep(1);
     setIsWizardOpen(true);
@@ -135,6 +143,12 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
     setEntryDate(emp.entryDate || '');
     setExitDate(emp.exitDate || '');
     setAllergiesNotes(emp.allergiesNotes || '');
+    setEmploymentType(
+      emp.employmentType || (emp.contractHours <= 10 ? 'Minijob' : emp.contractHours >= 38 ? 'Vollzeit' : 'Teilzeit')
+    );
+    setTaxClass(emp.taxClass || 'I');
+    setHealthInsurance(emp.healthInsurance || 'AOK Hessen');
+    setIban(emp.iban || '');
     setWizardDocs(emp.documents || { ...DEFAULT_DOCS });
     setStep(1);
     setIsWizardOpen(true);
@@ -212,6 +226,10 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
         entryDate: entryDate || undefined,
         exitDate: exitDate || undefined,
         allergiesNotes: allergiesNotes.trim() || undefined,
+        employmentType,
+        taxClass,
+        healthInsurance: healthInsurance.trim() || undefined,
+        iban: iban.trim() || undefined,
         qualifications: quals,
         documents: finalDocs
       });
@@ -238,6 +256,10 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
         entryDate: entryDate || undefined,
         exitDate: exitDate || undefined,
         allergiesNotes: allergiesNotes.trim() || undefined,
+        employmentType,
+        taxClass,
+        healthInsurance: healthInsurance.trim() || undefined,
+        iban: iban.trim() || undefined,
         overtimeHours: 0,
         status: 'active',
         avatar: initials || 'MA',
@@ -782,6 +804,56 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
                         className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono"
                       />
                     </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Beschäftigungsart</label>
+                      <select
+                        value={employmentType}
+                        onChange={e => setEmploymentType(e.target.value as 'Minijob' | 'Teilzeit' | 'Vollzeit')}
+                        className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold"
+                      >
+                        <option value="Minijob">Minijob</option>
+                        <option value="Teilzeit">Teilzeit</option>
+                        <option value="Vollzeit">Vollzeit</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Steuerklasse</label>
+                      <select
+                        value={taxClass}
+                        onChange={e => setTaxClass(e.target.value as any)}
+                        className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold"
+                      >
+                        {(['I', 'II', 'III', 'IV', 'V', 'VI'] as const).map(c => (
+                          <option key={c} value={c}>
+                            Kl. {c}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Krankenkasse</label>
+                      <input
+                        type="text"
+                        value={healthInsurance}
+                        onChange={e => setHealthInsurance(e.target.value)}
+                        placeholder="AOK Hessen"
+                        className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">IBAN (für Lohnüberweisung)</label>
+                    <input
+                      type="text"
+                      value={iban}
+                      onChange={e => setIban(e.target.value)}
+                      placeholder="DE89 3704 0044 ..."
+                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono"
+                    />
                   </div>
 
                   <div>

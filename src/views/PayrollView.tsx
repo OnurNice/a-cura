@@ -55,11 +55,11 @@ export const PayrollView: React.FC<PayrollViewProps> = ({
   const handleExportDatevCSV = () => {
     let csvContent = 'data:text/csv;charset=utf-8,';
     csvContent +=
-      'Personalnummer;Mitarbeiter;Monat;Sollstunden;Iststunden;Grundbrutto;Gesamtbrutto;Netto_Schaetzung;Status\r\n';
+      'Personalnummer;Mitarbeiter;Monat;Beschaeftigungsart;Steuerklasse;Krankenkasse;IBAN;Sollstunden;Iststunden;Grundbrutto;Gesamtbrutto;Netto_Schaetzung;Status\r\n';
 
     payrollRecords.forEach((r, idx) => {
       const emp = employees.find(e => e.id === r.employeeId);
-      csvContent += `${1001 + idx};${emp?.name || 'Mitarbeiter'};${r.month};${r.baseHours};${r.actualHours};${r.baseGross.toFixed(2)};${r.totalGross.toFixed(2)};${r.estimatedNet.toFixed(2)};${r.status}\r\n`;
+      csvContent += `${1001 + idx};${emp?.name || 'Mitarbeiter'};${r.month};${emp?.employmentType || 'Teilzeit'};${emp?.taxClass || 'I'};${emp?.healthInsurance || 'AOK Hessen'};${emp?.iban || ''};${r.baseHours};${r.actualHours};${r.baseGross.toFixed(2)};${r.totalGross.toFixed(2)};${r.estimatedNet.toFixed(2)};${r.status}\r\n`;
     });
 
     const encodedUri = encodeURI(csvContent);
@@ -300,40 +300,67 @@ export const PayrollView: React.FC<PayrollViewProps> = ({
                 </Button>
               </CardHeader>
 
-              <CardContent className="space-y-3 pt-4 text-xs">
-                <div className="flex justify-between py-1 border-b border-slate-100">
-                  <span className="text-slate-500">Grundgehalt ({selectedRecord.actualHours}h à {selectedRecord.hourlyWage.toFixed(2)} €)</span>
-                  <span className="font-mono font-medium text-slate-900">{selectedRecord.baseGross.toFixed(2)} €</span>
-                </div>
+              {(() => {
+                const acc = calculateEmployeeMonthlyTimeAccount(
+                  selectedEmployee,
+                  clients,
+                  shifts,
+                  selectedMonth,
+                  selectedRecord.baseHours
+                );
+                const hasShifts = acc.workingDaysCount > 0;
+                const istHours = hasShifts ? acc.totalWorkedHours : selectedRecord.actualHours;
+                const saldo = hasShifts
+                  ? acc.saldoHours
+                  : Math.round((selectedRecord.actualHours - selectedRecord.baseHours) * 10) / 10;
+                const liveBaseGross = Math.round(istHours * selectedRecord.hourlyWage * 100) / 100;
+                const usesOwnCar = selectedEmployee.assignedVehicle.toLowerCase().includes('eigen');
+                const travelAllowance =
+                  usesOwnCar && acc.totalDistanceKm > 0
+                    ? Math.round(acc.totalDistanceKm * 0.3 * 100) / 100
+                    : 0;
+                const liveTotalGross =
+                  Math.round((liveBaseGross - selectedRecord.carDeduction + travelAllowance) * 100) / 100;
+                const isMinijob =
+                  selectedEmployee.employmentType === 'Minijob' ||
+                  (!selectedEmployee.employmentType && selectedEmployee.contractHours <= 10);
+                const liveEstimatedNet = isMinijob
+                  ? liveTotalGross
+                  : Math.round((liveBaseGross * 0.72 + travelAllowance) * 100) / 100;
 
-                {selectedRecord.carDeduction > 0 && (
-                  <div className="flex justify-between py-1 border-b border-slate-100 text-slate-500">
-                    <span>1%-Regelung Dienstwagen</span>
-                    <span className="font-mono text-rose-600">-{selectedRecord.carDeduction.toFixed(2)} €</span>
-                  </div>
-                )}
+                return (
+                  <CardContent className="space-y-3 pt-4 text-xs">
+                    <div className="flex justify-between py-1 border-b border-slate-100">
+                      <span className="text-slate-500">
+                        Grundgehalt ({istHours}h à {selectedRecord.hourlyWage.toFixed(2)} €)
+                      </span>
+                      <span className="font-mono font-medium text-slate-900">
+                        {liveBaseGross.toFixed(2)} €
+                      </span>
+                    </div>
 
-                <div className="flex justify-between py-2 border-t-2 border-slate-900 text-sm font-bold text-slate-900">
-                  <span>Gesamt-Brutto</span>
-                  <span className="font-mono">{selectedRecord.totalGross.toFixed(2)} €</span>
-                </div>
+                    {travelAllowance > 0 && (
+                      <div className="flex justify-between py-1 border-b border-slate-100 text-emerald-700 font-medium">
+                        <span>Fahrtkostenerstattung ({acc.totalDistanceKm} km à 0,30 €)</span>
+                        <span className="font-mono">+{travelAllowance.toFixed(2)} €</span>
+                      </div>
+                    )}
 
-                {/* Arbeitszeitkonto (Zuhause -> 1. Kunde -> ... -> Zuhause) */}
-                {(() => {
-                  const acc = calculateEmployeeMonthlyTimeAccount(
-                    selectedEmployee,
-                    clients,
-                    shifts,
-                    selectedMonth,
-                    selectedRecord.baseHours
-                  );
-                  const hasShifts = acc.workingDaysCount > 0;
-                  const istHours = hasShifts ? acc.totalWorkedHours : selectedRecord.actualHours;
-                  const saldo = hasShifts
-                    ? acc.saldoHours
-                    : Math.round((selectedRecord.actualHours - selectedRecord.baseHours) * 10) / 10;
+                    {selectedRecord.carDeduction > 0 && (
+                      <div className="flex justify-between py-1 border-b border-slate-100 text-slate-500">
+                        <span>1%-Regelung Dienstwagen</span>
+                        <span className="font-mono text-rose-600">
+                          -{selectedRecord.carDeduction.toFixed(2)} €
+                        </span>
+                      </div>
+                    )}
 
-                  return (
+                    <div className="flex justify-between py-2 border-t-2 border-slate-900 text-sm font-bold text-slate-900">
+                      <span>Gesamt-Brutto</span>
+                      <span className="font-mono">{liveTotalGross.toFixed(2)} €</span>
+                    </div>
+
+                    {/* Arbeitszeitkonto (Zuhause -> 1. Kunde -> ... -> Zuhause) */}
                     <div className="bg-blue-50/70 border border-blue-200 rounded-xl p-3 space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-blue-950 flex items-center gap-1.5">
@@ -385,32 +412,39 @@ export const PayrollView: React.FC<PayrollViewProps> = ({
                         </span>
                       </div>
                     </div>
-                  );
-                })()}
 
-                <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 flex justify-between items-center">
-                  <div>
-                    <div className="font-semibold text-slate-900 text-xs">Netto-Auszahlung (Schätzung)</div>
-                    <div className="text-[10px] text-slate-500">StKl. I / IV</div>
-                  </div>
-                  <span className="font-mono font-bold text-brand-800 text-base">
-                    {selectedRecord.estimatedNet.toFixed(2)} €
-                  </span>
-                </div>
+                    <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 flex justify-between items-center">
+                      <div>
+                        <div className="font-semibold text-slate-900 text-xs">
+                          Netto-Auszahlung ({isMinijob ? 'Minijob' : 'Schätzung'})
+                        </div>
+                        <div className="text-[10px] text-slate-500">
+                          {isMinijob
+                            ? 'Steuerfrei (Minijob)'
+                            : `StKl. ${selectedEmployee.taxClass || 'I'} · ${selectedEmployee.healthInsurance || 'AOK Hessen'}`}
+                          {selectedEmployee.iban ? ` · ${selectedEmployee.iban}` : ''}
+                        </div>
+                      </div>
+                      <span className="font-mono font-bold text-brand-800 text-base">
+                        {liveEstimatedNet.toFixed(2)} €
+                      </span>
+                    </div>
 
-                <Button
-                  onClick={approveMonth}
-                  disabled={selectedRecord.status === 'freigegeben'}
-                  className="w-full mt-2"
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>
-                    {selectedRecord.status === 'freigegeben'
-                      ? 'Bereits freigegeben ✓'
-                      : 'Abrechnung freigeben'}
-                  </span>
-                </Button>
-              </CardContent>
+                    <Button
+                      onClick={approveMonth}
+                      disabled={selectedRecord.status === 'freigegeben'}
+                      className="w-full mt-2 no-print"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>
+                        {selectedRecord.status === 'freigegeben'
+                          ? 'Bereits freigegeben ✓'
+                          : 'Abrechnung freigeben'}
+                      </span>
+                    </Button>
+                  </CardContent>
+                );
+              })()}
             </Card>
           </div>
         )}

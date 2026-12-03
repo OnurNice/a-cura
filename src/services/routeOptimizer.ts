@@ -67,6 +67,8 @@ export interface DriverSuggestion {
   assignedHours: number;
   contractHours: number;
   hasCapacity: boolean;
+  hasAllergyConflict?: boolean;
+  allergyWarning?: string;
 }
 
 export function calculateEmployeeAssignedHours(
@@ -80,13 +82,14 @@ export function calculateEmployeeAssignedHours(
   return Math.round((totalMinutes / 60) * 10) / 10;
 }
 
-// Suggest the closest / best suited caregivers for a client based on employee address, existing clients & weekly hours
+// Suggest the closest / best suited caregivers for a client based on employee address, existing clients, weekly hours & allergies
 export function suggestBestDriversForClient(
   clientCoords: { lat: number; lng: number },
   employees: Employee[],
   allClients: Client[],
   excludeClientId?: string,
-  clientWeeklyHours: number = 2
+  clientWeeklyHours: number = 2,
+  clientHasPet: boolean = false
 ): DriverSuggestion[] {
   const pool = employees.filter(e => e.status === 'active');
 
@@ -115,17 +118,27 @@ export function suggestBestDriversForClient(
     const assignedHours = calculateEmployeeAssignedHours(emp.id, allClients, excludeClientId);
     const hasCapacity = emp.contractHours <= 0 || assignedHours + clientWeeklyHours <= emp.contractHours;
 
+    const allergyText = (emp.allergiesNotes || '').toLowerCase();
+    const hasPetAllergy =
+      clientHasPet &&
+      /tier|katz|hund|fell|haar|vogel|haustier/.test(allergyText);
+
     return {
       employee: emp,
       distanceKm: Math.round(bestDist * 10) / 10,
       reason,
       assignedHours,
       contractHours: emp.contractHours,
-      hasCapacity
+      hasCapacity,
+      hasAllergyConflict: hasPetAllergy,
+      allergyWarning: hasPetAllergy ? `Allergie: ${emp.allergiesNotes}` : undefined
     };
   });
 
   return suggestions.sort((a, b) => {
+    if (Boolean(a.hasAllergyConflict) !== Boolean(b.hasAllergyConflict)) {
+      return a.hasAllergyConflict ? 1 : -1;
+    }
     if (a.hasCapacity !== b.hasCapacity) return a.hasCapacity ? -1 : 1;
     return a.distanceKm - b.distanceKm;
   });

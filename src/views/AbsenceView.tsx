@@ -17,6 +17,7 @@ interface AbsenceViewProps {
   clients: Client[];
   onAddAbsence: (absence: Absence) => void;
   onUpdateAbsence: (absence: Absence) => void;
+  onSyncToRoster?: (absence: Absence) => number;
 }
 
 export const AbsenceView: React.FC<AbsenceViewProps> = ({
@@ -24,11 +25,13 @@ export const AbsenceView: React.FC<AbsenceViewProps> = ({
   employees,
   clients,
   onAddAbsence,
-  onUpdateAbsence
+  onUpdateAbsence,
+  onSyncToRoster
 }) => {
   const [filterType, setFilterType] = useState<string>('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [expandedAbsenceIds, setExpandedAbsenceIds] = useState<Record<string, boolean>>({});
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
 
   // Form states
   const [selectedEmpId, setSelectedEmpId] = useState<string>(employees[0]?.id || '');
@@ -403,14 +406,38 @@ export const AbsenceView: React.FC<AbsenceViewProps> = ({
                 {/* Per-Client Substitution Overview */}
                 {isExpanded && (
                   <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2">
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center justify-between text-xs gap-2 flex-wrap">
                       <span className="font-bold text-slate-800">
                         Klienten-Übersicht von {employee?.name} – auswählen, wer vertreten werden soll:
                       </span>
-                      <span className="text-[11px] text-slate-500">
-                        {empClients.length} zugeteilte Klienten
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] text-slate-500">
+                          {empClients.length} zugeteilte Klienten
+                        </span>
+                        {onSyncToRoster && coveredCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const count = onSyncToRoster(absence);
+                              setSyncNotice(
+                                count > 0
+                                  ? `${count} Einsätze im Dienstplan auf Vertretung umgetragen!`
+                                  : 'Keine passenden Einsätze im Dienstplan-Zeitraum gefunden.'
+                              );
+                              setTimeout(() => setSyncNotice(null), 4000);
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold text-[11px] transition"
+                          >
+                            In Dienstplan übernehmen
+                          </button>
+                        )}
+                      </div>
                     </div>
+                    {syncNotice && (
+                      <div className="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5">
+                        ✓ {syncNotice}
+                      </div>
+                    )}
 
                     {empClients.length === 0 ? (
                       <div className="text-xs text-slate-500 py-2">

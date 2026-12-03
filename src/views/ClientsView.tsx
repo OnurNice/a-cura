@@ -81,7 +81,8 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     employees,
     clients,
     editingClientId || undefined,
-    wizardWeeklyHours
+    wizardWeeklyHours,
+    newHasPet
   ).slice(0, 3);
 
   // Filter clients
@@ -621,7 +622,8 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                 employees,
                 clients,
                 selectedClient.id,
-                clientWeeklyHours
+                clientWeeklyHours,
+                Boolean(selectedClient.pets?.hasPet)
               )[0];
               const currentAssignedHours = currentDriver
                 ? calculateEmployeeAssignedHours(currentDriver.id, clients)
@@ -1259,7 +1261,8 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                                     {s.employee.name} {idx === 0 && '★'}
                                   </div>
                                   <div className="text-[10px] text-slate-500">
-                                    {s.distanceKm.toFixed(1)} km · {s.reason} · {s.assignedHours}/{s.contractHours}h {!s.hasCapacity && '⚠️ voll'}
+                                    {s.distanceKm.toFixed(1)} km · {s.reason} · {s.assignedHours}/{s.contractHours}h {!s.hasCapacity && '⚠️ voll'}{' '}
+                                    {s.hasAllergyConflict && `· ⚠️ ${s.allergyWarning}`}
                                   </div>
                                 </div>
                               </div>

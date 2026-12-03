@@ -49,6 +49,10 @@ export interface Employee {
   status: 'active' | 'sick' | 'vacation' | 'off';
   avatar: string;
   allergiesNotes?: string;
+  employmentType?: 'Minijob' | 'Teilzeit' | 'Vollzeit';
+  taxClass?: 'I' | 'II' | 'III' | 'IV' | 'V' | 'VI';
+  healthInsurance?: string;
+  iban?: string;
   documents?: EmployeeDocuments;
 }
 
