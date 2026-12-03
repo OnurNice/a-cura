@@ -18,25 +18,33 @@ import {
   Sparkles,
   ArrowRight,
   ArrowLeft,
-  CheckCircle2
+  CheckCircle2,
+  Car,
+  Upload,
+  Camera,
+  Trash2
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { Client, ClientDocuments } from '../types';
+import { Client, ClientDocuments, Employee } from '../types';
+import { calculateEmployeeAssignedHours, suggestBestDriversForClient } from '../services/routeOptimizer';
 
 interface ClientsViewProps {
   clients: Client[];
+  employees: Employee[];
   onAddClient: (client: Client) => void;
   onUpdateClient: (client: Client) => void;
 }
 
 export const ClientsView: React.FC<ClientsViewProps> = ({
   clients,
+  employees,
   onAddClient,
   onUpdateClient
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterCareLevel, setFilterCareLevel] = useState<string>('all');
   const [filterDay, setFilterDay] = useState<string>('all');
+  const [filterDriver, setFilterDriver] = useState<string>('all');
   const [selectedClientId, setSelectedClientId] = useState<string>(clients[0]?.id || '');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingClientId, setEditingClientId] = useState<string | null>(null);
@@ -44,6 +52,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
 
   // Client wizard form state
   const [newName, setNewName] = useState('');
+  const [newBirthDate, setNewBirthDate] = useState('');
   const [newCareLevel, setNewCareLevel] = useState<1 | 2 | 3 | 4 | 5>(2);
   const [newInsurance, setNewInsurance] = useState('AOK Hessen');
   const [newInsuranceNumber, setNewInsuranceNumber] = useState('');
@@ -52,9 +61,28 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
   const [newCity, setNewCity] = useState('Wetzlar');
   const [newPhone, setNewPhone] = useState('');
   const [newKeyPin, setNewKeyPin] = useState('');
+  const [newContactName, setNewContactName] = useState('');
+  const [newContactPhone, setNewContactPhone] = useState('');
+  const [newContactRelation, setNewContactRelation] = useState('');
+  const [newHasPet, setNewHasPet] = useState(false);
+  const [newPetDetails, setNewPetDetails] = useState('');
   const [newTime, setNewTime] = useState('09:00 - 10:00');
   const [newVisitDays, setNewVisitDays] = useState<('Mo' | 'Di' | 'Mi' | 'Do' | 'Fr' | 'Sa' | 'So')[]>(['Mo', 'Do']);
   const [newHas39, setNewHas39] = useState(false);
+  const [newAssignedDriverId, setNewAssignedDriverId] = useState<string>('');
+  const [newErstgespraechDone, setNewErstgespraechDone] = useState(false);
+  const [newErstgespraechPhoto, setNewErstgespraechPhoto] = useState<string | undefined>(undefined);
+  const [wizardCoords, setWizardCoords] = useState<{ lat: number; lng: number }>({ lat: 50.562, lng: 8.505 });
+
+  const driverOptions = employees.filter(e => e.status === 'active');
+  const wizardWeeklyHours = Math.max(1, newVisitDays.length);
+  const wizardSuggestions = suggestBestDriversForClient(
+    wizardCoords,
+    employees,
+    clients,
+    editingClientId || undefined,
+    wizardWeeklyHours
+  ).slice(0, 3);
 
   // Filter clients
   const filteredClients = clients.filter(c => {
@@ -69,7 +97,14 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     const matchesDay =
       filterDay === 'all' || c.visitDays.includes(filterDay as any);
 
-    return matchesSearch && matchesLevel && matchesDay;
+    const matchesDriver =
+      filterDriver === 'all'
+        ? true
+        : filterDriver === 'unassigned'
+          ? !c.assignedDriverId
+          : c.assignedDriverId === filterDriver;
+
+    return matchesSearch && matchesLevel && matchesDay && matchesDriver;
   });
 
   const selectedClient = clients.find(c => c.id === selectedClientId) || clients[0];
@@ -77,6 +112,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
   const openNewClientWizard = () => {
     setEditingClientId(null);
     setNewName('');
+    setNewBirthDate('');
     setNewCareLevel(2);
     setNewInsurance('AOK Hessen');
     setNewInsuranceNumber('');
@@ -85,9 +121,18 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     setNewCity('Wetzlar');
     setNewPhone('');
     setNewKeyPin('');
+    setNewContactName('');
+    setNewContactPhone('');
+    setNewContactRelation('');
+    setNewHasPet(false);
+    setNewPetDetails('');
     setNewTime('09:00 - 10:00');
     setNewVisitDays(['Mo', 'Do']);
     setNewHas39(false);
+    setNewAssignedDriverId('');
+    setNewErstgespraechDone(false);
+    setNewErstgespraechPhoto(undefined);
+    setWizardCoords({ lat: 50.562, lng: 8.505 });
     setWizardStep(1);
     setIsAddModalOpen(true);
   };
@@ -95,6 +140,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
   const openEditClientWizard = (client: Client) => {
     setEditingClientId(client.id);
     setNewName(client.name);
+    setNewBirthDate(client.birthDate || '');
     setNewCareLevel(client.careLevel);
     setNewInsurance(client.healthInsurance || 'AOK Hessen');
     setNewInsuranceNumber(client.insuranceNumber || '');
@@ -103,11 +149,59 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     setNewCity(client.city || 'Wetzlar');
     setNewPhone(client.phone || '');
     setNewKeyPin(client.keyBox?.pinCode || '');
+    setNewContactName(client.emergencyContact?.name || '');
+    setNewContactPhone(client.emergencyContact?.phone || '');
+    setNewContactRelation(client.emergencyContact?.relation || '');
+    setNewHasPet(Boolean(client.pets?.hasPet));
+    setNewPetDetails(client.pets?.details || '');
     setNewTime(client.preferredTime || '09:00 - 10:00');
     setNewVisitDays(client.visitDays || ['Mo', 'Do']);
     setNewHas39(client.sgbXI_Services.some(s => s.includes('§ 39')));
+    setNewAssignedDriverId(client.assignedDriverId || '');
+    setNewErstgespraechDone(Boolean(client.erstgespraechDone));
+    setNewErstgespraechPhoto(client.erstgespraechPhoto);
+    setWizardCoords({ lat: client.lat || 50.562, lng: client.lng || 8.505 });
     setWizardStep(1);
     setIsAddModalOpen(true);
+  };
+
+  const readImageAsDataUrl = (file: File, onDone: (dataUrl: string) => void) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        onDone(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleWizardNext = async () => {
+    if (wizardStep === 2) {
+      let nextCoords = wizardCoords;
+      const existing = editingClientId ? clients.find(c => c.id === editingClientId) : null;
+      if (newAddress.trim() && newAddress.trim() !== existing?.address) {
+        try {
+          const q = encodeURIComponent(`${newAddress}, ${newZip} ${newCity}, Germany`);
+          const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data) && data.length > 0) {
+              nextCoords = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+              setWizardCoords(nextCoords);
+            }
+          }
+        } catch {
+          // Keep existing or default coordinates
+        }
+      }
+      if (!newAssignedDriverId) {
+        const top = suggestBestDriversForClient(nextCoords, employees, clients, editingClientId || undefined)[0];
+        if (top) {
+          setNewAssignedDriverId(top.employee.id);
+        }
+      }
+    }
+    setWizardStep((wizardStep + 1) as 2 | 3);
   };
 
   const handleCreateClient = async () => {
@@ -140,6 +234,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
       const updated: Client = {
         ...existing,
         name: newName.trim(),
+        birthDate: newBirthDate || undefined,
         careLevel: newCareLevel,
         healthInsurance: newInsurance,
         insuranceNumber: newInsuranceNumber,
@@ -149,6 +244,11 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
         lat,
         lng,
         phone: newPhone,
+        emergencyContact: {
+          name: newContactName.trim(),
+          phone: newContactPhone.trim(),
+          relation: newContactRelation.trim()
+        },
         keyBox: {
           hasKey: Boolean(newKeyPin),
           location: newKeyPin ? 'Schlüsseltresor Haustür' : undefined,
@@ -156,6 +256,13 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
         },
         visitDays: newVisitDays,
         preferredTime: newTime,
+        assignedDriverId: newAssignedDriverId || undefined,
+        erstgespraechDone: newErstgespraechDone,
+        erstgespraechPhoto: newErstgespraechPhoto,
+        pets: {
+          hasPet: newHasPet,
+          details: newHasPet ? newPetDetails.trim() || undefined : undefined
+        },
         sgbXI_Services: services
       };
       onUpdateClient(updated);
@@ -163,6 +270,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
       const newClientObj: Client = {
         id: `cl-${Date.now()}`,
         name: newName.trim(),
+        birthDate: newBirthDate || undefined,
         careLevel: newCareLevel,
         healthInsurance: newInsurance,
         insuranceNumber: newInsuranceNumber,
@@ -172,7 +280,11 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
         lat,
         lng,
         phone: newPhone,
-        emergencyContact: { name: '', phone: '', relation: '' },
+        emergencyContact: {
+          name: newContactName.trim(),
+          phone: newContactPhone.trim(),
+          relation: newContactRelation.trim()
+        },
         doctor: { name: '', phone: '' },
         keyBox: {
           hasKey: Boolean(newKeyPin),
@@ -182,6 +294,13 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
         visitDays: newVisitDays,
         preferredTime: newTime,
         durationMinutes: 60,
+        assignedDriverId: newAssignedDriverId || undefined,
+        erstgespraechDone: newErstgespraechDone,
+        erstgespraechPhoto: newErstgespraechPhoto,
+        pets: {
+          hasPet: newHasPet,
+          details: newHasPet ? newPetDetails.trim() || undefined : undefined
+        },
         sgbXI_Services: services,
         sgbV_Services: [],
         requiresQualifiedNurse: false,
@@ -279,6 +398,24 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
             ))}
           </select>
         </div>
+
+        {/* Filter Driver */}
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-bold text-slate-500">Fahrer:</span>
+          <select
+            value={filterDriver}
+            onChange={e => setFilterDriver(e.target.value)}
+            className="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-slate-700"
+          >
+            <option value="all">Alle Fahrer</option>
+            <option value="unassigned">Ohne Fahrer</option>
+            {driverOptions.map(emp => (
+              <option key={emp.id} value={emp.id}>
+                {emp.name}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {/* Main Grid: Client List on Left, Active Client Dossier on Right */}
@@ -287,6 +424,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
         <div className="lg:col-span-5 space-y-2.5 max-h-[720px] overflow-y-auto pr-1">
           {filteredClients.map(client => {
             const isSelected = client.id === selectedClientId;
+            const assignedDriver = employees.find(e => e.id === client.assignedDriverId);
             return (
               <div
                 key={client.id}
@@ -322,23 +460,35 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   </div>
                 </div>
 
-                {/* Days tags */}
-                <div className="flex items-center gap-1">
-                  {daysOfWeek.map(d => {
-                    const isActive = client.visitDays.includes(d as any);
-                    return (
-                      <span
-                        key={d}
-                        className={`text-[9px] font-bold px-1.5 py-0.2 rounded ${
-                          isActive
-                            ? 'bg-brand-600 text-white'
-                            : 'bg-slate-100 text-slate-300'
-                        }`}
-                      >
-                        {d}
-                      </span>
-                    );
-                  })}
+                {/* Days tags & Driver badge */}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1">
+                    {daysOfWeek.map(d => {
+                      const isActive = client.visitDays.includes(d as any);
+                      return (
+                        <span
+                          key={d}
+                          className={`text-[9px] font-bold px-1.5 py-0.2 rounded ${
+                            isActive
+                              ? 'bg-brand-600 text-white'
+                              : 'bg-slate-100 text-slate-300'
+                          }`}
+                        >
+                          {d}
+                        </span>
+                      );
+                    })}
+                  </div>
+                  <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded-md inline-flex items-center gap-1 truncate max-w-[140px] ${
+                      assignedDriver
+                        ? 'bg-blue-50 text-brand-700 border border-blue-200/70'
+                        : 'bg-amber-50 text-amber-700 border border-amber-200/70'
+                    }`}
+                  >
+                    <Car className="w-2.5 h-2.5 shrink-0" />
+                    <span className="truncate">{assignedDriver ? assignedDriver.name : 'Kein Fahrer'}</span>
+                  </span>
                 </div>
               </div>
             );
@@ -366,6 +516,14 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                     <>
                       <span>•</span>
                       <span>Vers.-Nr: {selectedClient.insuranceNumber}</span>
+                    </>
+                  )}
+                  {selectedClient.birthDate && (
+                    <>
+                      <span>•</span>
+                      <span>
+                        Geb.: {new Date(selectedClient.birthDate + 'T12:00:00').toLocaleDateString('de-DE')}
+                      </span>
                     </>
                   )}
                 </p>
@@ -452,6 +610,100 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
               </div>
             </div>
 
+            {/* Assigned Driver / Stammkraft */}
+            {(() => {
+              const currentDriver = employees.find(e => e.id === selectedClient.assignedDriverId);
+              const clientWeeklyHours = Math.round(
+                ((selectedClient.visitDays.length * (selectedClient.durationMinutes || 60)) / 60) * 10
+              ) / 10;
+              const topSuggestion = suggestBestDriversForClient(
+                { lat: selectedClient.lat, lng: selectedClient.lng },
+                employees,
+                clients,
+                selectedClient.id,
+                clientWeeklyHours
+              )[0];
+              const currentAssignedHours = currentDriver
+                ? calculateEmployeeAssignedHours(currentDriver.id, clients)
+                : 0;
+              return (
+                <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2.5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center text-xs font-black shrink-0 ${
+                          currentDriver
+                            ? 'bg-brand-600 text-white shadow-xs'
+                            : 'bg-amber-100 text-amber-700 border border-amber-200'
+                        }`}
+                      >
+                        {currentDriver ? currentDriver.avatar : <Car className="w-4 h-4" />}
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                          <Car className="w-3.5 h-3.5 text-brand-600" />
+                          <span>Zugeteilter Fahrer (Stammkraft)</span>
+                        </div>
+                        <div className="text-[11px] text-slate-500 mt-0.5">
+                          {currentDriver
+                            ? `${currentDriver.role} · ${currentDriver.assignedVehicle}`
+                            : 'Noch kein fester Fahrer zugeteilt'}
+                        </div>
+                      </div>
+                    </div>
+
+                    <select
+                      value={selectedClient.assignedDriverId || ''}
+                      onChange={e =>
+                        onUpdateClient({
+                          ...selectedClient,
+                          assignedDriverId: e.target.value || undefined
+                        })
+                      }
+                      className={`text-xs font-bold rounded-xl px-3 py-2 border transition min-w-[210px] ${
+                        currentDriver
+                          ? 'bg-white border-brand-200 text-slate-800 focus:ring-brand-500'
+                          : 'bg-amber-50 border-amber-300 text-amber-900 focus:ring-amber-500'
+                      }`}
+                    >
+                      <option value="">— Fahrer auswählen —</option>
+                      {driverOptions.map(emp => {
+                        const hrs = calculateEmployeeAssignedHours(emp.id, clients);
+                        return (
+                          <option key={emp.id} value={emp.id}>
+                            {emp.name} ({hrs}/{emp.contractHours}h · {emp.hasDriverLicense ? 'PKW' : 'ÖPNV'})
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+
+                  {topSuggestion && topSuggestion.employee.id !== selectedClient.assignedDriverId && (
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/80 text-[11px]">
+                      <span className="text-slate-600 flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-brand-600 shrink-0" />
+                        <span>
+                          Vorschlag: <strong className="text-slate-800">{topSuggestion.employee.name}</strong> ({topSuggestion.distanceKm.toFixed(1)} km · {topSuggestion.reason})
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateClient({
+                            ...selectedClient,
+                            assignedDriverId: topSuggestion.employee.id
+                          })
+                        }
+                        className="px-2.5 py-1 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold border border-brand-200 transition shrink-0"
+                      >
+                        Übernehmen
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
             {/* Access & Key Safe & Contacts */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Box 1: Key Safe */}
@@ -498,6 +750,110 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   </div>
                 )}
               </div>
+            </div>
+
+            {/* Haustier-Hinweis */}
+            <div
+              className={`px-4 py-2.5 rounded-xl border text-xs flex items-center justify-between ${
+                selectedClient.pets?.hasPet
+                  ? 'bg-amber-50 border-amber-200 text-amber-950'
+                  : 'bg-slate-50 border-slate-200 text-slate-600'
+              }`}
+            >
+              <span className="font-bold">
+                🐾 Haustier im Haushalt:{' '}
+                {selectedClient.pets?.hasPet
+                  ? selectedClient.pets.details || 'Ja (ohne nähere Angabe)'
+                  : 'Nein / keine Angabe'}
+              </span>
+              <button
+                type="button"
+                onClick={() => openEditClientWizard(selectedClient)}
+                className="text-[11px] font-bold text-brand-700 hover:underline"
+              >
+                Ändern
+              </button>
+            </div>
+
+            {/* Erstgespräch & Foto-Upload + Häkchen */}
+            <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/80 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                  <Camera className="w-4 h-4 text-brand-600" />
+                  <span>Bild nach Erstgespräch</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateClient({
+                        ...selectedClient,
+                        erstgespraechDone: !selectedClient.erstgespraechDone
+                      })
+                    }
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border inline-flex items-center gap-1.5 transition ${
+                      selectedClient.erstgespraechDone
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    <CheckCircle2
+                      className={`w-3.5 h-3.5 ${
+                        selectedClient.erstgespraechDone ? 'text-emerald-600' : 'text-slate-400'
+                      }`}
+                    />
+                    <span>{selectedClient.erstgespraechDone ? 'Erstgespräch abgehakt' : 'Abhaken'}</span>
+                  </button>
+
+                  <label className="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition shadow-xs">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>{selectedClient.erstgespraechPhoto ? 'Foto ersetzen' : 'Foto hochladen'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={e => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        readImageAsDataUrl(file, dataUrl => {
+                          onUpdateClient({
+                            ...selectedClient,
+                            erstgespraechPhoto: dataUrl,
+                            erstgespraechDone: true
+                          });
+                        });
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+
+              {selectedClient.erstgespraechPhoto ? (
+                <div className="relative inline-block">
+                  <img
+                    src={selectedClient.erstgespraechPhoto}
+                    alt={`Erstgespräch ${selectedClient.name}`}
+                    className="max-h-48 rounded-xl border border-slate-200 object-cover shadow-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateClient({
+                        ...selectedClient,
+                        erstgespraechPhoto: undefined
+                      })
+                    }
+                    className="absolute top-2 right-2 p-1.5 rounded-lg bg-white/90 hover:bg-rose-50 text-rose-600 border border-slate-200 shadow-xs"
+                    title="Foto entfernen"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <div className="text-[11px] text-slate-500">
+                  Noch kein Foto nach dem Erstgespräch hochgeladen.
+                </div>
+              )}
             </div>
 
             {/* Kundenakte (Echte Unterlagen aus Google Drive) */}
@@ -645,16 +1001,27 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
               {wizardStep === 1 && (
                 <div className="space-y-4">
                   <div className="font-bold text-sm text-slate-900">1. Person & Pflegekasse</div>
-                  <div>
-                    <label className="font-bold text-slate-700 block mb-1">Vor- & Nachname *</label>
-                    <input
-                      type="text"
-                      value={newName}
-                      onChange={e => setNewName(e.target.value)}
-                      placeholder="z.B. Hildegard Becker"
-                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-brand-600"
-                      autoFocus
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Vor- & Nachname *</label>
+                      <input
+                        type="text"
+                        value={newName}
+                        onChange={e => setNewName(e.target.value)}
+                        placeholder="z.B. Hildegard Becker"
+                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-brand-600"
+                        autoFocus
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Geburtsdatum</label>
+                      <input
+                        type="date"
+                        value={newBirthDate}
+                        onChange={e => setNewBirthDate(e.target.value)}
+                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-brand-600"
+                      />
+                    </div>
                   </div>
                   <div>
                     <label className="font-bold text-slate-700 block mb-1.5">Pflegegrad auswählen</label>
@@ -764,6 +1131,59 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                       />
                     </div>
                   </div>
+
+                  <div className="pt-2 border-t border-slate-100 space-y-2.5">
+                    <label className="font-bold text-slate-800 block">Ansprechpartner / Angehörige</label>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <input
+                        type="text"
+                        value={newContactName}
+                        onChange={e => setNewContactName(e.target.value)}
+                        placeholder="Name (z.B. Maria Becker)"
+                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+                      />
+                      <input
+                        type="text"
+                        value={newContactPhone}
+                        onChange={e => setNewContactPhone(e.target.value)}
+                        placeholder="Telefon (0176 / ...)"
+                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+                      />
+                      <input
+                        type="text"
+                        value={newContactRelation}
+                        onChange={e => setNewContactRelation(e.target.value)}
+                        placeholder="Beziehung (z.B. Tochter)"
+                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-100 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label className="font-bold text-slate-800">🐾 Haustier vorhanden?</label>
+                      <button
+                        type="button"
+                        onClick={() => setNewHasPet(!newHasPet)}
+                        className={`px-3 py-1 rounded-lg font-bold border transition ${
+                          newHasPet
+                            ? 'bg-amber-500 text-white border-amber-500'
+                            : 'bg-white text-slate-600 border-slate-200'
+                        }`}
+                      >
+                        {newHasPet ? 'Ja, Haustier vorhanden' : 'Nein'}
+                      </button>
+                    </div>
+                    {newHasPet && (
+                      <input
+                        type="text"
+                        value={newPetDetails}
+                        onChange={e => setNewPetDetails(e.target.value)}
+                        placeholder="Welche? (z.B. 1 Katze, kleiner Hund...)"
+                        className="w-full p-2.5 bg-amber-50/60 border border-amber-200 rounded-xl"
+                      />
+                    )}
+                  </div>
                 </div>
               )}
 
@@ -806,6 +1226,67 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                       className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
                     />
                   </div>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label className="font-bold text-slate-700">Pfleger / Fahrer (Vorschlag oder manuell)</label>
+                      {wizardSuggestions[0] && (
+                        <span className="text-[10px] font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-md border border-brand-200">
+                          Empfohlen: {wizardSuggestions[0].employee.name}
+                        </span>
+                      )}
+                    </div>
+                    {wizardSuggestions.length > 0 && (
+                      <div className="grid grid-cols-1 gap-1.5">
+                        {wizardSuggestions.map((s, idx) => {
+                          const isChosen = newAssignedDriverId === s.employee.id;
+                          return (
+                            <button
+                              key={s.employee.id}
+                              type="button"
+                              onClick={() => setNewAssignedDriverId(s.employee.id)}
+                              className={`p-2 rounded-xl border text-left flex items-center justify-between transition ${
+                                isChosen
+                                  ? 'bg-brand-50 border-brand-500 text-brand-900'
+                                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2">
+                                <span className="w-6 h-6 rounded-lg bg-brand-600 text-white text-[10px] font-black flex items-center justify-center">
+                                  {s.employee.avatar}
+                                </span>
+                                <div>
+                                  <div className="font-bold text-xs">
+                                    {s.employee.name} {idx === 0 && '★'}
+                                  </div>
+                                  <div className="text-[10px] text-slate-500">
+                                    {s.distanceKm.toFixed(1)} km · {s.reason} · {s.assignedHours}/{s.contractHours}h {!s.hasCapacity && '⚠️ voll'}
+                                  </div>
+                                </div>
+                              </div>
+                              <span className="text-[10px] font-bold text-brand-700">
+                                {isChosen ? 'Ausgewählt ✓' : 'Wählen'}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                    <select
+                      value={newAssignedDriverId}
+                      onChange={e => setNewAssignedDriverId(e.target.value)}
+                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium"
+                    >
+                      <option value="">— Manuell auswählen / Offen lassen —</option>
+                      {driverOptions.map(emp => {
+                        const hrs = calculateEmployeeAssignedHours(emp.id, clients, editingClientId || undefined);
+                        return (
+                          <option key={emp.id} value={emp.id}>
+                            {emp.name} ({hrs}/{emp.contractHours}h · {emp.hasDriverLicense ? 'PKW' : 'ÖPNV'})
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
                     <div>
                       <div className="font-bold text-slate-800">Auch § 39 Verhinderungspflege?</div>
@@ -820,6 +1301,62 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                     >
                       {newHas39 ? 'Ja, aktiv' : 'Nein'}
                     </button>
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="font-bold text-slate-800 flex items-center gap-1.5">
+                        <Camera className="w-3.5 h-3.5 text-brand-600" />
+                        <span>Bild nach Erstgespräch</span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setNewErstgespraechDone(!newErstgespraechDone)}
+                          className={`px-2.5 py-1 rounded-lg font-bold border inline-flex items-center gap-1 transition ${
+                            newErstgespraechDone
+                              ? 'bg-emerald-600 text-white border-emerald-600'
+                              : 'bg-white text-slate-600 border-slate-200'
+                          }`}
+                        >
+                          <CheckCircle2 className="w-3 h-3" />
+                          <span>{newErstgespraechDone ? 'Abgehakt' : 'Abhaken'}</span>
+                        </button>
+                        <label className="px-2.5 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold inline-flex items-center gap-1 cursor-pointer">
+                          <Upload className="w-3 h-3" />
+                          <span>{newErstgespraechPhoto ? 'Ersetzen' : 'Upload'}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={e => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              readImageAsDataUrl(file, dataUrl => {
+                                setNewErstgespraechPhoto(dataUrl);
+                                setNewErstgespraechDone(true);
+                              });
+                            }}
+                          />
+                        </label>
+                      </div>
+                    </div>
+                    {newErstgespraechPhoto && (
+                      <div className="relative inline-block">
+                        <img
+                          src={newErstgespraechPhoto}
+                          alt="Erstgespräch Vorschau"
+                          className="max-h-28 rounded-lg border border-slate-200 object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setNewErstgespraechPhoto(undefined)}
+                          className="absolute top-1 right-1 p-1 rounded bg-white/90 text-rose-600 border border-slate-200"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -843,7 +1380,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   <button
                     type="button"
                     disabled={wizardStep === 1 && !newName.trim()}
-                    onClick={() => setWizardStep((wizardStep + 1) as 2 | 3)}
+                    onClick={handleWizardNext}
                     className="px-5 py-2.5 bg-brand-700 hover:bg-brand-800 disabled:opacity-40 text-white font-bold rounded-xl flex items-center gap-1.5"
                   >
                     Weiter

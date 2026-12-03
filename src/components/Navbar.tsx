@@ -1,6 +1,7 @@
-import React from 'react';
-import { HeartHandshake, RotateCcw, LogOut } from 'lucide-react';
+import React, { useState } from 'react';
+import { HeartHandshake, RotateCcw, LogOut, Bell } from 'lucide-react';
 import { AuthSession } from '../views/LoginView';
+import { AppNotification } from '../types';
 
 interface NavbarProps {
   currentMode: 'app' | 'website';
@@ -9,6 +10,9 @@ interface NavbarProps {
   activeToursCount: number;
   authSession?: AuthSession | null;
   onLogout?: () => void;
+  notifications?: AppNotification[];
+  onMarkNotificationRead?: (id: string) => void;
+  onOpenAbsenceTab?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -16,8 +20,14 @@ export const Navbar: React.FC<NavbarProps> = ({
   onChangeMode,
   onResetData,
   authSession,
-  onLogout
+  onLogout,
+  notifications = [],
+  onMarkNotificationRead,
+  onOpenAbsenceTab
 }) => {
+  const [notifOpen, setNotifOpen] = useState(false);
+  const adminNotifs = notifications.filter(n => n.recipientRole === 'admin');
+  const unreadAdminCount = adminNotifs.filter(n => !n.read).length;
   return (
     <header className="sticky top-0 z-50 bg-white border-b border-slate-200/80">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -38,7 +48,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 font-medium hidden sm:block">
-                Ambulanter Betreuungs- & Pflegedienst
+                Ambulanter Betreuungsdienst
               </p>
             </div>
           </div>
@@ -67,8 +77,73 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
           </nav>
 
-          {/* Profile & Quiet Reset */}
+          {/* Profile & Notifications */}
           <div className="flex items-center gap-3">
+            {authSession?.role === 'admin' && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setNotifOpen(prev => !prev)}
+                  title="Benachrichtigungen"
+                  className="relative p-2 text-slate-500 hover:text-brand-700 hover:bg-slate-100 rounded-lg transition"
+                >
+                  <Bell className="w-4 h-4" />
+                  {unreadAdminCount > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-rose-600 text-white text-[10px] font-black flex items-center justify-center">
+                      {unreadAdminCount}
+                    </span>
+                  )}
+                </button>
+
+                {notifOpen && (
+                  <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-slate-200 z-50 overflow-hidden">
+                    <div className="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+                      <span className="text-xs font-bold text-slate-900">
+                        Benachrichtigungen ({unreadAdminCount} neu)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setNotifOpen(false)}
+                        className="text-[11px] text-slate-400 hover:text-slate-700"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                    <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                      {adminNotifs.length === 0 ? (
+                        <div className="p-4 text-xs text-slate-500 text-center">
+                          Keine neuen Anträge oder Meldungen.
+                        </div>
+                      ) : (
+                        adminNotifs.slice(0, 10).map(n => (
+                          <button
+                            key={n.id}
+                            type="button"
+                            onClick={() => {
+                              onMarkNotificationRead?.(n.id);
+                              setNotifOpen(false);
+                              onOpenAbsenceTab?.();
+                            }}
+                            className={`w-full text-left p-3 hover:bg-slate-50 transition ${
+                              !n.read ? 'bg-amber-50/60' : ''
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs font-bold text-slate-900">{n.title}</span>
+                              {!n.read && (
+                                <span className="w-2 h-2 rounded-full bg-rose-600 shrink-0" />
+                              )}
+                            </div>
+                            <div className="text-[11px] text-slate-600 mt-0.5">{n.message}</div>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             <button
               onClick={() => {
                 if (confirm('Möchten Sie die gespeicherten A-CURA Stammdaten neu laden?')) {

@@ -1,4 +1,4 @@
-import { Client, Employee, Tour, TourStop } from '../types';
+import { Client, Employee, Shift, Tour, TourStop } from '../types';
 import { A_CURA_HQ } from '../data/mockData';
 
 // Haversine formula to calculate distance between two coordinates in km
@@ -35,6 +35,229 @@ export function minutesToTime(minutes: number): string {
 export function timeToMinutes(timeStr: string): number {
   const [h, m] = timeStr.split(':').map(Number);
   return (h || 0) * 60 + (m || 0);
+}
+
+// Start/end point for a driver's route: employee's home address if geocoded, otherwise A-CURA HQ
+export function getDriverStartPoint(driver?: Employee): {
+  lat: number;
+  lng: number;
+  label: string;
+  isEmployeeHome: boolean;
+} {
+  if (driver && typeof driver.lat === 'number' && typeof driver.lng === 'number') {
+    return {
+      lat: driver.lat,
+      lng: driver.lng,
+      label: driver.address || `${driver.name} (Start)`,
+      isEmployeeHome: true
+    };
+  }
+  return {
+    lat: A_CURA_HQ.lat,
+    lng: A_CURA_HQ.lng,
+    label: A_CURA_HQ.name,
+    isEmployeeHome: false
+  };
+}
+
+export interface DriverSuggestion {
+  employee: Employee;
+  distanceKm: number;
+  reason: string;
+  assignedHours: number;
+  contractHours: number;
+  hasCapacity: boolean;
+}
+
+export function calculateEmployeeAssignedHours(
+  employeeId: string,
+  allClients: Client[],
+  excludeClientId?: string
+): number {
+  const totalMinutes = allClients
+    .filter(c => c.assignedDriverId === employeeId && c.id !== excludeClientId)
+    .reduce((sum, c) => sum + c.visitDays.length * (c.durationMinutes || 60), 0);
+  return Math.round((totalMinutes / 60) * 10) / 10;
+}
+
+// Suggest the closest / best suited caregivers for a client based on employee address, existing clients & weekly hours
+export function suggestBestDriversForClient(
+  clientCoords: { lat: number; lng: number },
+  employees: Employee[],
+  allClients: Client[],
+  excludeClientId?: string,
+  clientWeeklyHours: number = 2
+): DriverSuggestion[] {
+  const pool = employees.filter(e => e.status === 'active');
+
+  const suggestions: DriverSuggestion[] = pool.map(emp => {
+    let bestDist = Infinity;
+    let reason = 'über Büro-Standort';
+
+    if (typeof emp.lat === 'number' && typeof emp.lng === 'number') {
+      bestDist = calculateDistanceKm(emp.lat, emp.lng, clientCoords.lat, clientCoords.lng);
+      reason = 'ab Wohnadresse';
+    } else {
+      bestDist = calculateDistanceKm(A_CURA_HQ.lat, A_CURA_HQ.lng, clientCoords.lat, clientCoords.lng);
+    }
+
+    const empClients = allClients.filter(
+      c => c.assignedDriverId === emp.id && c.id !== excludeClientId && c.lat && c.lng
+    );
+    for (const ec of empClients) {
+      const distToClient = calculateDistanceKm(ec.lat, ec.lng, clientCoords.lat, clientCoords.lng);
+      if (distToClient < bestDist) {
+        bestDist = distToClient;
+        reason = `nahe ${ec.name}`;
+      }
+    }
+
+    const assignedHours = calculateEmployeeAssignedHours(emp.id, allClients, excludeClientId);
+    const hasCapacity = emp.contractHours <= 0 || assignedHours + clientWeeklyHours <= emp.contractHours;
+
+    return {
+      employee: emp,
+      distanceKm: Math.round(bestDist * 10) / 10,
+      reason,
+      assignedHours,
+      contractHours: emp.contractHours,
+      hasCapacity
+    };
+  });
+
+  return suggestions.sort((a, b) => {
+    if (a.hasCapacity !== b.hasCapacity) return a.hasCapacity ? -1 : 1;
+    return a.distanceKm - b.distanceKm;
+  });
+}
+
+export interface MonthlyTimeAccount {
+  careHours: number;
+  travelHours: number;
+  anfahrtHours: number;
+  rueckfahrtHours: number;
+  totalWorkedHours: number;
+  sollHours: number;
+  saldoHours: number;
+  workingDaysCount: number;
+  totalDistanceKm: number;
+}
+
+function calcShiftMinutesSimple(startTime: string, endTime: string, unpaidBreakMin = 0): number {
+  if (!startTime || !endTime) return 0;
+  const [sh, sm] = startTime.split(':').map(Number);
+  const [eh, em] = endTime.split(':').map(Number);
+  if (Number.isNaN(sh) || Number.isNaN(sm) || Number.isNaN(eh) || Number.isNaN(em)) return 0;
+  const startMin = sh * 60 + sm;
+  let endMin = eh * 60 + em;
+  if (endMin <= startMin) endMin += 24 * 60;
+  return Math.max(0, endMin - startMin - (unpaidBreakMin || 0));
+}
+
+// Compute working time account for an employee in a month (YYYY-MM):
+// Home -> 1st client + between clients (shortest path) + last client -> Home
+export function calculateEmployeeMonthlyTimeAccount(
+  employee: Employee,
+  allClients: Client[],
+  allShifts: Shift[],
+  month: string,
+  fallbackSollHours?: number
+): MonthlyTimeAccount {
+  const startPoint = getDriverStartPoint(employee);
+  const monthShifts = allShifts.filter(
+    s =>
+      s.employeeId === employee.id &&
+      s.date.startsWith(month) &&
+      s.type !== 'Frei' &&
+      s.type !== 'U' &&
+      s.type !== 'K'
+  );
+
+  const byDate = new Map<string, Shift[]>();
+  for (const s of monthShifts) {
+    const list = byDate.get(s.date) || [];
+    list.push(s);
+    byDate.set(s.date, list);
+  }
+
+  let careMin = 0;
+  let anfahrtMin = 0;
+  let betweenMin = 0;
+  let rueckfahrtMin = 0;
+  let totalDistanceKm = 0;
+
+  for (const dayShifts of byDate.values()) {
+    const dayCareMin = dayShifts.reduce(
+      (sum, s) => sum + calcShiftMinutesSimple(s.startTime, s.endTime, s.unpaidBreakMin),
+      0
+    );
+    careMin += dayCareMin;
+
+    const dayClients = dayShifts
+      .map(s => allClients.find(c => c.id === s.clientId))
+      .filter((c): c is Client => Boolean(c && c.lat && c.lng));
+
+    if (dayClients.length > 0) {
+      // Shortest path from home through all day's clients and back home
+      const unvisited = [...dayClients];
+      let curLat = startPoint.lat;
+      let curLng = startPoint.lng;
+      let isFirst = true;
+
+      while (unvisited.length > 0) {
+        let nearestIdx = 0;
+        let shortestDist = Infinity;
+        for (let i = 0; i < unvisited.length; i++) {
+          const d = calculateDistanceKm(curLat, curLng, unvisited[i].lat, unvisited[i].lng);
+          if (d < shortestDist) {
+            shortestDist = d;
+            nearestIdx = i;
+          }
+        }
+        const next = unvisited.splice(nearestIdx, 1)[0];
+        const legMin = estimateTravelMinutes(shortestDist);
+        totalDistanceKm += shortestDist;
+        if (isFirst) {
+          anfahrtMin += legMin;
+          isFirst = false;
+        } else {
+          betweenMin += legMin;
+        }
+        curLat = next.lat;
+        curLng = next.lng;
+      }
+
+      // Shortest way from last client back home
+      const returnDist = calculateDistanceKm(curLat, curLng, startPoint.lat, startPoint.lng);
+      totalDistanceKm += returnDist;
+      rueckfahrtMin += estimateTravelMinutes(returnDist);
+    } else {
+      // If shifts have no linked client coordinates yet, estimate 15 min Anfahrt + 15 min Rückfahrt
+      anfahrtMin += 15;
+      rueckfahrtMin += 15;
+    }
+  }
+
+  const careHours = Math.round((careMin / 60) * 10) / 10;
+  const anfahrtHours = Math.round((anfahrtMin / 60) * 10) / 10;
+  const rueckfahrtHours = Math.round((rueckfahrtMin / 60) * 10) / 10;
+  const travelHours = Math.round(((anfahrtMin + betweenMin + rueckfahrtMin) / 60) * 10) / 10;
+  const totalWorkedHours = Math.round((careHours + travelHours) * 10) / 10;
+  const sollHours =
+    fallbackSollHours ?? Math.round(employee.contractHours * 4.33 * 10) / 10;
+  const saldoHours = Math.round((totalWorkedHours - sollHours) * 10) / 10;
+
+  return {
+    careHours,
+    travelHours,
+    anfahrtHours,
+    rueckfahrtHours,
+    totalWorkedHours,
+    sollHours,
+    saldoHours,
+    workingDaysCount: byDate.size,
+    totalDistanceKm: Math.round(totalDistanceKm * 10) / 10
+  };
 }
 
 // 2-Opt and Nearest Neighbor Algorithm for Route Optimization
@@ -83,24 +306,26 @@ export function optimizeTourRoute(
     }
   }
 
+  const startPoint = getDriverStartPoint(assignedDriver);
+
   // Calculate unoptimized initial distance
   let unoptimizedDistance = 0;
-  let currentLat = A_CURA_HQ.lat;
-  let currentLng = A_CURA_HQ.lng;
+  let currentLat = startPoint.lat;
+  let currentLng = startPoint.lng;
   for (const client of clientsInTour) {
     unoptimizedDistance += calculateDistanceKm(currentLat, currentLng, client.lat, client.lng);
     currentLat = client.lat;
     currentLng = client.lng;
   }
-  // Return to HQ
-  unoptimizedDistance += calculateDistanceKm(currentLat, currentLng, A_CURA_HQ.lat, A_CURA_HQ.lng);
+  // Return to start point
+  unoptimizedDistance += calculateDistanceKm(currentLat, currentLng, startPoint.lat, startPoint.lng);
   unoptimizedDistance = Math.round(unoptimizedDistance * 10) / 10;
 
-  // Nearest Neighbor Optimization from HQ
+  // Nearest Neighbor Optimization from start point
   const unvisited = [...clientsInTour];
   const orderedClients: Client[] = [];
-  let curLat = A_CURA_HQ.lat;
-  let curLng = A_CURA_HQ.lng;
+  let curLat = startPoint.lat;
+  let curLng = startPoint.lng;
 
   while (unvisited.length > 0) {
     let nearestIdx = 0;
@@ -127,10 +352,10 @@ export function optimizeTourRoute(
     for (let i = 0; i < orderedClients.length - 1; i++) {
       for (let k = i + 1; k < orderedClients.length; k++) {
         // Calculate distance delta if we reverse segment i..k
-        const prevA = i === 0 ? A_CURA_HQ : orderedClients[i - 1];
+        const prevA = i === 0 ? startPoint : orderedClients[i - 1];
         const nodeA = orderedClients[i];
         const nodeB = orderedClients[k];
-        const nextB = k === orderedClients.length - 1 ? A_CURA_HQ : orderedClients[k + 1];
+        const nextB = k === orderedClients.length - 1 ? startPoint : orderedClients[k + 1];
 
         const currentDist =
           calculateDistanceKm(prevA.lat, prevA.lng, nodeA.lat, nodeA.lng) +
@@ -153,8 +378,8 @@ export function optimizeTourRoute(
   // Calculate final optimized distance & timeline schedule
   let optimizedDistance = 0;
   let currentMinute = startHour * 60 + startMinute;
-  curLat = A_CURA_HQ.lat;
-  curLng = A_CURA_HQ.lng;
+  curLat = startPoint.lat;
+  curLng = startPoint.lng;
 
   const newStops: TourStop[] = [];
 
@@ -193,8 +418,8 @@ export function optimizeTourRoute(
     curLng = c.lng;
   }
 
-  // Add return distance to HQ
-  const returnKm = calculateDistanceKm(curLat, curLng, A_CURA_HQ.lat, A_CURA_HQ.lng);
+  // Add return distance to start point
+  const returnKm = calculateDistanceKm(curLat, curLng, startPoint.lat, startPoint.lng);
   optimizedDistance = Math.round((optimizedDistance + returnKm) * 10) / 10;
 
   const distanceSaved = Math.max(0, Math.round((unoptimizedDistance - optimizedDistance) * 10) / 10);

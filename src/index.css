@@ -34,3 +34,25 @@
   border-radius: 0.75rem;
   z-index: 10;
 }
+
+@media print {
+  body.print-payslip-only * {
+    visibility: hidden;
+  }
+  body.print-payslip-only #payslip-printable,
+  body.print-payslip-only #payslip-printable * {
+    visibility: visible;
+  }
+  body.print-payslip-only #payslip-printable {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    max-width: 680px;
+    border: none;
+    box-shadow: none;
+  }
+  body.print-payslip-only .no-print {
+    display: none !important;
+  }
+}

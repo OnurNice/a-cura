@@ -245,7 +245,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </span>
           </div>
           <Card className="overflow-hidden h-[380px] p-0">
-            <WetzlarMap tours={tours} clients={clients} />
+            <WetzlarMap tours={tours} clients={clients} employees={employees} />
           </Card>
         </div>
       </div>

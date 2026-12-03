@@ -1,11 +1,13 @@
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
-import { Tour, Client } from '../types';
+import { Tour, Client, Employee } from '../types';
 import { A_CURA_HQ } from '../data/mockData';
+import { getDriverStartPoint } from '../services/routeOptimizer';
 
 interface WetzlarMapProps {
   tours: Tour[];
   clients: Client[];
+  employees?: Employee[];
   activeTourId?: string;
   onSelectStop?: (clientId: string) => void;
 }
@@ -13,6 +15,7 @@ interface WetzlarMapProps {
 export const WetzlarMap: React.FC<WetzlarMapProps> = ({
   tours,
   clients,
+  employees = [],
   activeTourId,
   onSelectStop
 }) => {
@@ -81,7 +84,22 @@ export const WetzlarMap: React.FC<WetzlarMapProps> = ({
 
     displayedTours.forEach((tour, tIndex) => {
       const color = tourColors[tIndex % tourColors.length];
-      const routeCoords: [number, number][] = [[A_CURA_HQ.lat, A_CURA_HQ.lng]];
+      const driver = employees.find(e => e.id === tour.driverId);
+      const startPoint = getDriverStartPoint(driver);
+      const routeCoords: [number, number][] = [[startPoint.lat, startPoint.lng]];
+      bounds.extend([startPoint.lat, startPoint.lng]);
+
+      if (startPoint.isEmployeeHome && driver) {
+        const homeIcon = L.divIcon({
+          className: 'custom-driver-home-marker',
+          html: `<div style="background:${color};color:white;padding:3px 7px;border-radius:999px;font-weight:700;font-size:10px;border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.25);white-space:nowrap;">🏠 ${driver.avatar}</div>`,
+          iconSize: [44, 24],
+          iconAnchor: [22, 12]
+        });
+        L.marker([startPoint.lat, startPoint.lng], { icon: homeIcon })
+          .addTo(layerGroup)
+          .bindPopup(`<div style="font-family:sans-serif;font-size:12px;"><strong>${driver.name} (Start)</strong><br/>${driver.address}</div>`);
+      }
 
       tour.stops.forEach(stop => {
         const client = clients.find(c => c.id === stop.clientId);
@@ -139,8 +157,8 @@ export const WetzlarMap: React.FC<WetzlarMapProps> = ({
         });
       });
 
-      // Close route back to HQ
-      routeCoords.push([A_CURA_HQ.lat, A_CURA_HQ.lng]);
+      // Close route back to start point
+      routeCoords.push([startPoint.lat, startPoint.lng]);
 
       const fallbackLine = L.polyline(routeCoords, {
         color: color,

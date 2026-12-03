@@ -222,6 +222,7 @@ export const TourPlanningView: React.FC<TourPlanningViewProps> = ({
             <WetzlarMap
               tours={tours}
               clients={clients}
+              employees={employees}
               activeTourId={selectedTourId}
             />
           </Card>

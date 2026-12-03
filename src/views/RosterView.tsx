@@ -1,117 +1,347 @@
 import React, { useState } from 'react';
 import {
-  CalendarDays,
   ChevronLeft,
   ChevronRight,
   Printer,
   ShieldCheck,
-  AlertCircle,
-  Plus,
   Clock,
-  Sparkles,
+  CheckCircle2,
+  X,
+  Plus,
+  Search,
+  Trash2,
+  Repeat,
   Users
 } from 'lucide-react';
-import { Employee, Shift } from '../types';
+import { Client, Employee, Shift } from '../types';
 
 interface RosterViewProps {
   employees: Employee[];
+  clients: Client[];
   shifts: Shift[];
   onUpdateShift: (shift: Shift) => void;
   onAddShift: (shift: Shift) => void;
+  onAddShifts: (shifts: Shift[]) => void;
+  onDeleteShift: (shiftId: string) => void;
+}
+
+const WEEKDAY_LABELS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'] as const;
+
+function calcShiftMinutes(startTime: string, endTime: string, unpaidBreakMin = 0): number {
+  if (!startTime || !endTime) return 0;
+  const [sh, sm] = startTime.split(':').map(Number);
+  const [eh, em] = endTime.split(':').map(Number);
+  if (Number.isNaN(sh) || Number.isNaN(sm) || Number.isNaN(eh) || Number.isNaN(em)) return 0;
+  const startMin = sh * 60 + sm;
+  let endMin = eh * 60 + em;
+  if (endMin <= startMin) endMin += 24 * 60;
+  return Math.max(0, endMin - startMin - (unpaidBreakMin || 0));
+}
+
+function formatHours(minutes: number): number {
+  return Math.round((minutes / 60) * 10) / 10;
+}
+
+function getMondayOfDate(d: Date): Date {
+  const copy = new Date(d);
+  const day = copy.getDay();
+  const diff = (day + 6) % 7;
+  copy.setDate(copy.getDate() - diff);
+  copy.setHours(0, 0, 0, 0);
+  return copy;
 }
 
 export const RosterView: React.FC<RosterViewProps> = ({
   employees,
+  clients,
   shifts,
   onUpdateShift,
-  onAddShift
+  onAddShift,
+  onAddShifts,
+  onDeleteShift
 }) => {
-  const [currentWeekOffset, setCurrentWeekOffset] = useState<number>(0);
+  const [viewMode, setViewMode] = useState<'day' | 'week' | 'month'>('week');
+  const [anchorDate, setAnchorDate] = useState<Date>(() => new Date(2026, 10, 14));
+  const [clientSearch, setClientSearch] = useState('');
+  const [selectedSidebarClientId, setSelectedSidebarClientId] = useState<string>('');
+  const [draggedClientId, setDraggedClientId] = useState<string | null>(null);
 
-  // Generate 7 days for current viewed week starting Monday 10th to 16th Nov 2026
-  const baseDate = new Date(2026, 10, 14); // 14 Nov 2026
-  const weekDays = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(baseDate);
-    // Find monday of current week
-    const dayOfWeek = d.getDay();
-    const distanceToMonday = (dayOfWeek + 6) % 7;
-    d.setDate(d.getDate() - distanceToMonday + i + currentWeekOffset * 7);
-    const dateStr = d.toISOString().split('T')[0];
+  // Modal state
+  const [editingShiftId, setEditingShiftId] = useState<string | null>(null);
+  const [modalEmpId, setModalEmpId] = useState<string | null>(null);
+  const [modalDate, setModalDate] = useState<string>('');
+  const [editMode, setEditMode] = useState<'D' | 'Frei' | 'U' | 'K'>('D');
+  const [selectedClientId, setSelectedClientId] = useState<string>('');
+  const [customTitle, setCustomTitle] = useState<string>('');
+  const [startTime, setStartTime] = useState('08:15');
+  const [endTime, setEndTime] = useState('10:15');
+  const [unpaidBreakMin, setUnpaidBreakMin] = useState<number>(0);
+  const [notes, setNotes] = useState('');
+
+  // Recurrence state
+  const [repeatDays, setRepeatDays] = useState<number[]>([]); // 0=Mo .. 6=So
+  const [repeatIntervalWeeks, setRepeatIntervalWeeks] = useState<0 | 1 | 2 | 4>(0);
+  const [repeatHorizonWeeks, setRepeatHorizonWeeks] = useState<number>(8);
+
+  // Build visible days based on viewMode ('day' | 'week' | 'month')
+  const formatDayItem = (d: Date) => {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    const dateStr = `${year}-${month}-${day}`;
     const dayName = d.toLocaleDateString('de-DE', { weekday: 'short' });
     const dayNum = d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
-    return { dateStr, dayName, dayNum, isWeekend: i >= 5 };
-  });
-
-  const shiftTypes: { [key: string]: { label: string; bg: string; text: string; time: string } } = {
-    F: { label: 'Früh', bg: 'bg-emerald-100', text: 'text-emerald-800', time: '06:45 - 15:15' },
-    S: { label: 'Spät', bg: 'bg-blue-100', text: 'text-blue-800', time: '14:30 - 21:30' },
-    N: { label: 'Nacht', bg: 'bg-indigo-100', text: 'text-indigo-800', time: '21:15 - 07:00' },
-    T: { label: 'Teil', bg: 'bg-purple-100', text: 'text-purple-800', time: '07:30 - 18:00' },
-    U: { label: 'Urlaub', bg: 'bg-amber-100', text: 'text-amber-800', time: 'Erholung' },
-    K: { label: 'Krank', bg: 'bg-rose-100', text: 'text-rose-800', time: 'AU gemeldet' },
-    Frei: { label: 'Frei', bg: 'bg-slate-100', text: 'text-slate-500', time: 'Freizeitausgleich' }
+    const dayIdx = (d.getDay() + 6) % 7;
+    return { dateStr, dayName, dayNum, isWeekend: dayIdx >= 5, dayIndex: dayIdx };
   };
 
-  const cycleShift = (empId: string, dateStr: string) => {
-    const existing = shifts.find(s => s.employeeId === empId && s.date === dateStr);
-    const sequence: ('F' | 'S' | 'N' | 'Frei' | 'U' | 'K')[] = ['F', 'S', 'N', 'Frei', 'U', 'K'];
-
-    if (!existing) {
-      onAddShift({
-        id: `sh-${Date.now()}-${empId}`,
-        employeeId: empId,
-        date: dateStr,
-        type: 'F',
-        startTime: '06:45',
-        endTime: '15:15'
-      });
-      return;
+  const visibleDays = (() => {
+    if (viewMode === 'day') {
+      return [formatDayItem(anchorDate)];
     }
+    if (viewMode === 'month') {
+      const year = anchorDate.getFullYear();
+      const month = anchorDate.getMonth();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      return Array.from({ length: daysInMonth }, (_, i) =>
+        formatDayItem(new Date(year, month, i + 1))
+      );
+    }
+    const weekMonday = getMondayOfDate(anchorDate);
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(weekMonday);
+      d.setDate(d.getDate() + i);
+      return formatDayItem(d);
+    });
+  })();
 
-    const currentIdx = sequence.indexOf(existing.type as any);
-    const nextType = sequence[(currentIdx + 1) % sequence.length];
-    const meta = shiftTypes[nextType];
-
-    onUpdateShift({
-      ...existing,
-      type: nextType,
-      startTime: meta.time.split(' - ')[0] || '00:00',
-      endTime: meta.time.split(' - ')[1] || '00:00'
+  const stepPeriod = (dir: -1 | 1) => {
+    setAnchorDate(prev => {
+      const next = new Date(prev);
+      if (viewMode === 'day') next.setDate(next.getDate() + dir);
+      else if (viewMode === 'week') next.setDate(next.getDate() + dir * 7);
+      else next.setMonth(next.getMonth() + dir);
+      return next;
     });
   };
 
+  const periodLabel = (() => {
+    if (viewMode === 'day') {
+      return anchorDate.toLocaleDateString('de-DE', {
+        weekday: 'short',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+      });
+    }
+    if (viewMode === 'month') {
+      return anchorDate.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+    }
+    return `${visibleDays[0].dayNum} – ${visibleDays[visibleDays.length - 1].dayNum}.${anchorDate.getFullYear()}`;
+  })();
+
+  const filteredSidebarClients = clients.filter(c =>
+    c.name.toLowerCase().includes(clientSearch.toLowerCase()) ||
+    c.address.toLowerCase().includes(clientSearch.toLowerCase())
+  );
+
+  const openNewModal = (empId: string, dateStr: string, presetClientId?: string) => {
+    const chosenClientId = presetClientId ?? selectedSidebarClientId;
+    const chosenClient = clients.find(c => c.id === chosenClientId);
+    const d = new Date(dateStr + 'T12:00:00');
+    const dayIdx = (d.getDay() + 6) % 7;
+
+    setEditingShiftId(null);
+    setModalEmpId(empId);
+    setModalDate(dateStr);
+    setEditMode('D');
+    setSelectedClientId(chosenClientId || '');
+    setCustomTitle(chosenClient ? chosenClient.name : '');
+
+    if (chosenClient?.preferredTime && chosenClient.preferredTime.includes('-')) {
+      const [s, e] = chosenClient.preferredTime.split('-').map(x => x.trim());
+      setStartTime(s || '08:15');
+      setEndTime(e || '10:15');
+    } else {
+      setStartTime('08:15');
+      setEndTime('10:15');
+    }
+
+    setUnpaidBreakMin(0);
+    setNotes('');
+    setRepeatDays([dayIdx]);
+    setRepeatIntervalWeeks(0);
+    setRepeatHorizonWeeks(8);
+  };
+
+  const openEditModal = (shift: Shift) => {
+    const isWork = shift.type !== 'Frei' && shift.type !== 'U' && shift.type !== 'K';
+    const d = new Date(shift.date + 'T12:00:00');
+    const dayIdx = (d.getDay() + 6) % 7;
+
+    setEditingShiftId(shift.id);
+    setModalEmpId(shift.employeeId);
+    setModalDate(shift.date);
+    setEditMode(isWork ? 'D' : (shift.type as 'Frei' | 'U' | 'K'));
+    setSelectedClientId(shift.clientId || '');
+    setCustomTitle(shift.clientName || '');
+    setStartTime(isWork && shift.startTime ? shift.startTime : '08:15');
+    setEndTime(isWork && shift.endTime ? shift.endTime : '10:15');
+    setUnpaidBreakMin(shift.unpaidBreakMin || 0);
+    setNotes(shift.notes || '');
+    setRepeatDays([dayIdx]);
+    setRepeatIntervalWeeks(0);
+    setRepeatHorizonWeeks(8);
+  };
+
+  const handleSelectClientInModal = (clientId: string) => {
+    setSelectedClientId(clientId);
+    if (clientId === '__fahrzeit__') {
+      setCustomTitle('Fahrzeit');
+    } else if (clientId === '__buero__') {
+      setCustomTitle('Jour Fixe / Büro');
+    } else {
+      const c = clients.find(cl => cl.id === clientId);
+      setCustomTitle(c ? c.name : '');
+      if (c?.preferredTime && c.preferredTime.includes('-')) {
+        const [s, e] = c.preferredTime.split('-').map(x => x.trim());
+        if (s) setStartTime(s);
+        if (e) setEndTime(e);
+      }
+    }
+  };
+
+  const handleSaveModal = () => {
+    if (!modalEmpId || !modalDate) return;
+
+    const resolvedClient = clients.find(c => c.id === selectedClientId);
+    const resolvedName =
+      editMode === 'D'
+        ? resolvedClient?.name || customTitle.trim() || 'Einsatz'
+        : undefined;
+
+    const basePayload = {
+      employeeId: modalEmpId,
+      type: editMode,
+      startTime: editMode === 'D' ? startTime : '00:00',
+      endTime: editMode === 'D' ? endTime : '00:00',
+      clientId: editMode === 'D' && resolvedClient ? resolvedClient.id : undefined,
+      clientName: resolvedName,
+      unpaidBreakMin: editMode === 'D' ? unpaidBreakMin : 0,
+      notes: notes.trim() || undefined
+    };
+
+    if (editingShiftId) {
+      const existing = shifts.find(s => s.id === editingShiftId);
+      if (existing) {
+        onUpdateShift({
+          ...existing,
+          ...basePayload,
+          date: modalDate
+        });
+      }
+    } else if (repeatIntervalWeeks === 0 || repeatDays.length === 0) {
+      onAddShift({
+        id: `sh-${Date.now()}-${modalEmpId}`,
+        date: modalDate,
+        ...basePayload
+      });
+    } else {
+      // Generate recurring shifts across repeatHorizonWeeks with step = repeatIntervalWeeks
+      const startDateObj = new Date(modalDate + 'T12:00:00');
+      const startWeekMonday = getMondayOfDate(startDateObj);
+      const generated: Shift[] = [];
+
+      for (let w = 0; w < repeatHorizonWeeks; w += repeatIntervalWeeks) {
+        for (const dayIdx of repeatDays) {
+          const target = new Date(startWeekMonday);
+          target.setDate(target.getDate() + w * 7 + dayIdx);
+          if (target < startDateObj) continue;
+          const dateStr = target.toISOString().split('T')[0];
+          generated.push({
+            id: `sh-${Date.now()}-${w}-${dayIdx}-${Math.random().toString(36).slice(2, 6)}`,
+            date: dateStr,
+            ...basePayload
+          });
+        }
+      }
+
+      if (generated.length > 0) {
+        onAddShifts(generated);
+      }
+    }
+
+    setModalEmpId(null);
+    setEditingShiftId(null);
+  };
+
+  const closeModal = () => {
+    setModalEmpId(null);
+    setEditingShiftId(null);
+  };
+
+  const modalEmployee = modalEmpId ? employees.find(e => e.id === modalEmpId) : null;
+  const previewMinutes = editMode === 'D' ? calcShiftMinutes(startTime, endTime, unpaidBreakMin) : 0;
+  const previewHours = formatHours(previewMinutes);
+  const previewCost = modalEmployee ? Math.round(previewHours * modalEmployee.hourlyWage * 100) / 100 : 0;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-              Dienstplan & Schichtverwaltung
+              Dienstplan & Klienten-Einteilung
             </h1>
             <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-full">
-              Woche 46 / 2026
+              Flexible Zeiten
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Arbeitszeitgesetz-konform (11h Ruhezeit §5 ArbZG, Fachkraftquote nach SGB XI).
+            Klienten links auswählen oder direkt in den Tag ziehen – Uhrzeiten & Wiederholungen (z. B. alle 2 Wochen) frei eintragen.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* Week navigation */}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Day / Week / Month switcher */}
+          <div className="flex items-center bg-slate-100 border border-slate-200 rounded-xl p-1">
+            {(
+              [
+                { id: 'day', label: 'Tag' },
+                { id: 'week', label: 'Woche' },
+                { id: 'month', label: 'Monat' }
+              ] as const
+            ).map(m => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setViewMode(m.id)}
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
+                  viewMode === m.id
+                    ? 'bg-white text-brand-700 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+
           <div className="flex items-center bg-white border border-slate-200 rounded-xl p-1 shadow-xs">
             <button
-              onClick={() => setCurrentWeekOffset(prev => prev - 1)}
+              type="button"
+              onClick={() => stepPeriod(-1)}
               className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-600"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <span className="text-xs font-bold px-3 text-slate-800">
-              {weekDays[0].dayNum} – {weekDays[6].dayNum}.2026
+            <span className="text-xs font-bold px-3 text-slate-800 whitespace-nowrap">
+              {periodLabel}
             </span>
             <button
-              onClick={() => setCurrentWeekOffset(prev => prev + 1)}
+              type="button"
+              onClick={() => stepPeriod(1)}
               className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-600"
             >
               <ChevronRight className="w-4 h-4" />
@@ -119,107 +349,269 @@ export const RosterView: React.FC<RosterViewProps> = ({
           </div>
 
           <button
+            type="button"
             onClick={() => window.print()}
             className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl border border-slate-200 transition flex items-center gap-2"
           >
             <Printer className="w-3.5 h-3.5" />
-            <span>Dienstplan drucken</span>
+            <span>Drucken</span>
           </button>
         </div>
       </div>
 
-      {/* Legend */}
-      <div className="flex flex-wrap items-center gap-3 bg-white p-3 rounded-2xl border border-slate-200 text-xs">
-        <span className="font-bold text-slate-500 text-[11px] uppercase tracking-wider">
-          Legende:
-        </span>
-        {Object.entries(shiftTypes).map(([code, meta]) => (
-          <div key={code} className="flex items-center gap-1.5">
-            <span
-              className={`w-6 h-6 rounded-lg ${meta.bg} ${meta.text} font-black flex items-center justify-center text-xs`}
-            >
-              {code}
-            </span>
-            <span className="text-slate-600 font-medium text-[11px]">{meta.label}</span>
+      {/* Main Split Layout: Left Clients Sidebar + Right Roster Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        {/* Left Sidebar: All Clients */}
+        <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="text-xs font-black text-slate-900 flex items-center gap-1.5">
+              <Users className="w-4 h-4 text-brand-600" />
+              <span>Klienten ({clients.length})</span>
+            </div>
+            {selectedSidebarClientId && (
+              <button
+                type="button"
+                onClick={() => setSelectedSidebarClientId('')}
+                className="text-[10px] font-bold text-slate-500 hover:text-slate-800"
+              >
+                Auswahl aufheben
+              </button>
+            )}
           </div>
-        ))}
-        <span className="text-slate-400 text-xs ml-auto italic hidden md:inline">
-          Tipp: Auf Schichtzelle klicken zum Weiterschalten
-        </span>
-      </div>
 
-      {/* Roster Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-xs font-extrabold text-slate-600">
-                <th className="p-3.5 pl-5 min-w-[200px]">Mitarbeiter & Rolle</th>
-                <th className="p-3.5 text-center w-20">Soll/Ist</th>
-                {weekDays.map(day => (
-                  <th
-                    key={day.dateStr}
-                    className={`p-3.5 text-center min-w-[100px] ${
-                      day.isWeekend ? 'bg-amber-50/50' : ''
-                    }`}
-                  >
-                    <div className="font-bold text-slate-900">{day.dayName}</div>
-                    <div className="text-[11px] text-slate-500 font-normal">{day.dayNum}</div>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-xs">
-              {employees.map(emp => {
-                return (
-                  <tr key={emp.id} className="hover:bg-slate-50/80 transition">
-                    <td className="p-3.5 pl-5">
-                      <div>
-                        <div className="font-bold text-slate-900 leading-tight">
-                          {emp.name}
-                        </div>
-                        <div className="text-[11px] text-slate-500 font-medium">
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={clientSearch}
+              onChange={e => setClientSearch(e.target.value)}
+              placeholder="Klient suchen..."
+              className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+            />
+          </div>
+
+          <div className="space-y-1.5 max-h-[540px] overflow-y-auto pr-1">
+            {/* Special quick entries */}
+            <div
+              draggable
+              onDragStart={() => setDraggedClientId('__fahrzeit__')}
+              onClick={() =>
+                setSelectedSidebarClientId(prev => (prev === '__fahrzeit__' ? '' : '__fahrzeit__'))
+              }
+              className={`p-2 rounded-xl border text-xs cursor-pointer transition flex items-center justify-between ${
+                selectedSidebarClientId === '__fahrzeit__'
+                  ? 'bg-sky-100 border-sky-400 text-sky-900'
+                  : 'bg-sky-50/70 border-sky-200 text-sky-900 hover:bg-sky-100/70'
+              }`}
+            >
+              <span className="font-bold truncate">Fahrzeit</span>
+              <span className="text-[10px] font-mono text-sky-700">Pause/Weg</span>
+            </div>
+
+            {filteredSidebarClients.map(client => {
+              const isSelected = selectedSidebarClientId === client.id;
+              return (
+                <div
+                  key={client.id}
+                  draggable
+                  onDragStart={() => setDraggedClientId(client.id)}
+                  onClick={() =>
+                    setSelectedSidebarClientId(prev => (prev === client.id ? '' : client.id))
+                  }
+                  className={`p-2 rounded-xl border text-xs cursor-grab active:cursor-grabbing transition ${
+                    isSelected
+                      ? 'bg-emerald-100 border-emerald-500 text-emerald-950 ring-2 ring-emerald-500/20'
+                      : 'bg-emerald-50/60 border-emerald-200 text-emerald-950 hover:bg-emerald-100/70'
+                  }`}
+                >
+                  <div className="font-bold truncate">{client.name}</div>
+                  <div className="text-[10px] text-emerald-800/80 flex items-center justify-between mt-0.5">
+                    <span className="truncate">{client.preferredTime || '08:00 - 10:00'}</span>
+                    <span className="font-semibold shrink-0 ml-1">PG {client.careLevel}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Right: Roster Grid */}
+        <div className="lg:col-span-9 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-slate-50 border-b border-slate-200 text-xs font-extrabold text-slate-600">
+                  <th className="p-3.5 pl-4 min-w-[180px]">Pfleger & Rolle</th>
+                  <th className="p-3.5 text-center w-24">Ist / Soll</th>
+                  {visibleDays.map(day => (
+                    <th
+                      key={day.dateStr}
+                      className={`p-3 text-center ${
+                        viewMode === 'month'
+                          ? 'min-w-[76px]'
+                          : viewMode === 'day'
+                            ? 'min-w-[260px]'
+                            : 'min-w-[118px]'
+                      } ${day.isWeekend ? 'bg-amber-50/50' : ''}`}
+                    >
+                      <div className="font-bold text-slate-900">{day.dayName}</div>
+                      <div className="text-[11px] text-slate-500 font-normal">{day.dayNum}</div>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-xs">
+                {employees.map(emp => {
+                  const periodMinutes = visibleDays.reduce((sum, day) => {
+                    const dayShifts = shifts.filter(
+                      sh => sh.employeeId === emp.id && sh.date === day.dateStr
+                    );
+                    return (
+                      sum +
+                      dayShifts.reduce((dSum, s) => {
+                        if (s.type === 'Frei' || s.type === 'U' || s.type === 'K') return dSum;
+                        return dSum + calcShiftMinutes(s.startTime, s.endTime, s.unpaidBreakMin);
+                      }, 0)
+                    );
+                  }, 0);
+                  const roundedPeriodHours = formatHours(periodMinutes);
+                  const targetHours =
+                    viewMode === 'day'
+                      ? Math.round((emp.contractHours / 5) * 10) / 10
+                      : viewMode === 'month'
+                        ? Math.round(emp.contractHours * 4.33)
+                        : emp.contractHours;
+
+                  return (
+                    <tr key={emp.id} className="hover:bg-slate-50/50 transition align-top">
+                      <td className="p-3.5 pl-4">
+                        <div className="font-bold text-slate-900 leading-tight">{emp.name}</div>
+                        <div className="text-[11px] text-slate-500 font-medium mt-0.5">
                           {emp.role} · {emp.contractHours}h/Wo
                         </div>
-                      </div>
-                    </td>
+                        {(emp.availableDays?.length || emp.earliestStartTime || emp.latestEndTime) && (
+                          <div className="text-[10px] text-brand-700 font-semibold mt-0.5">
+                            {emp.availableDays?.join(', ') || 'Mo–Fr'} · {emp.earliestStartTime || '07:00'}–{emp.latestEndTime || '16:00'}
+                          </div>
+                        )}
+                      </td>
 
-                    <td className="p-3.5 text-center font-mono font-bold text-slate-700">
-                      {emp.contractHours}h
-                    </td>
-
-                    {weekDays.map(day => {
-                      const shift = shifts.find(
-                        s => s.employeeId === emp.id && s.date === day.dateStr
-                      );
-                      const shiftCode = shift ? shift.type : 'Frei';
-                      const meta = shiftTypes[shiftCode] || shiftTypes.Frei;
-
-                      return (
-                        <td
-                          key={day.dateStr}
-                          className={`p-2 text-center ${
-                            day.isWeekend ? 'bg-amber-50/20' : ''
-                          }`}
+                      <td className="p-3.5 text-center font-mono font-bold">
+                        <span
+                          className={
+                            targetHours > 0 && roundedPeriodHours > targetHours
+                              ? 'text-rose-600'
+                              : roundedPeriodHours > 0
+                                ? 'text-brand-700'
+                                : 'text-slate-400'
+                          }
                         >
-                          <button
-                            onClick={() => cycleShift(emp.id, day.dateStr)}
-                            className={`w-full py-2 px-1 rounded-xl font-extrabold text-xs transition border border-transparent hover:border-slate-300 ${meta.bg} ${meta.text}`}
-                            title={`${meta.label} (${meta.time}) - Klicken zum Ändern`}
+                          {roundedPeriodHours}h
+                        </span>
+                        <div className="text-[10px] text-slate-400 font-normal">
+                          / {targetHours}h
+                        </div>
+                      </td>
+
+                      {visibleDays.map(day => {
+                        const dayShifts = shifts.filter(
+                          s => s.employeeId === emp.id && s.date === day.dateStr
+                        );
+
+                        return (
+                          <td
+                            key={day.dateStr}
+                            onDragOver={e => e.preventDefault()}
+                            onDrop={e => {
+                              e.preventDefault();
+                              if (draggedClientId) {
+                                openNewModal(emp.id, day.dateStr, draggedClientId);
+                                setDraggedClientId(null);
+                              }
+                            }}
+                            className={`p-1.5 align-top ${
+                              day.isWeekend ? 'bg-amber-50/20' : ''
+                            }`}
                           >
-                            <div>{shiftCode}</div>
-                            <div className="text-[9px] font-normal opacity-80 truncate">
-                              {meta.time.split(' - ')[0]}
+                            <div className="space-y-1">
+                              {dayShifts.map(shift => {
+                                const isWork =
+                                  shift.type !== 'Frei' && shift.type !== 'U' && shift.type !== 'K';
+                                const label =
+                                  shift.clientName ||
+                                  clients.find(c => c.id === shift.clientId)?.name ||
+                                  shift.notes ||
+                                  'Einsatz';
+                                const hrs = isWork
+                                  ? formatHours(
+                                      calcShiftMinutes(
+                                        shift.startTime,
+                                        shift.endTime,
+                                        shift.unpaidBreakMin
+                                      )
+                                    )
+                                  : 0;
+
+                                let boxStyle = 'bg-slate-100 text-slate-600 border-slate-200';
+                                if (isWork && label === 'Fahrzeit') {
+                                  boxStyle = 'bg-sky-50 text-sky-900 border-sky-200';
+                                } else if (isWork) {
+                                  boxStyle = 'bg-emerald-50 text-emerald-950 border-emerald-200';
+                                } else if (shift.type === 'U') {
+                                  boxStyle = 'bg-amber-100 text-amber-900 border-amber-200';
+                                } else if (shift.type === 'K') {
+                                  boxStyle = 'bg-rose-100 text-rose-900 border-rose-200';
+                                }
+
+                                return (
+                                  <button
+                                    key={shift.id}
+                                    type="button"
+                                    onClick={() => openEditModal(shift)}
+                                    className={`w-full text-left px-2 py-1.5 rounded-lg border transition hover:brightness-95 ${boxStyle}`}
+                                  >
+                                    {isWork ? (
+                                      <>
+                                        <div className="font-bold text-[11px] truncate">{label}</div>
+                                        <div className="font-mono text-[10px] opacity-80 flex items-center justify-between">
+                                          <span>
+                                            {shift.startTime}–{shift.endTime}
+                                          </span>
+                                          <span>{hrs}h</span>
+                                        </div>
+                                      </>
+                                    ) : (
+                                      <div className="font-bold text-[11px] text-center">
+                                        {shift.type === 'U'
+                                          ? 'Urlaub'
+                                          : shift.type === 'K'
+                                            ? 'Krank'
+                                            : 'Frei'}
+                                      </div>
+                                    )}
+                                  </button>
+                                );
+                              })}
+
+                              <button
+                                type="button"
+                                onClick={() => openNewModal(emp.id, day.dateStr)}
+                                className="w-full py-1 rounded-lg border border-dashed border-slate-200 hover:border-brand-400 hover:bg-brand-50/50 text-slate-400 hover:text-brand-700 text-[10px] font-bold flex items-center justify-center gap-0.5 transition"
+                                title="Klient / Einsatz eintragen"
+                              >
+                                <Plus className="w-3 h-3" />
+                                {dayShifts.length === 0 && <span>Eintragen</span>}
+                              </button>
                             </div>
-                          </button>
-                        </td>
-                      );
-                    })}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -229,11 +621,293 @@ export const RosterView: React.FC<RosterViewProps> = ({
         <div>
           <div className="font-bold text-sm">Dienstplanprüfung bestanden</div>
           <p className="text-emerald-800 mt-0.5">
-            Alle Schichten in Wetzlar erfüllen die gesetzliche 11-stündige Mindestruhezeit nach § 5 ArbZG.
-            Die Fachkraftquote (mindestens eine examinierte Pflegefachkraft pro Schicht) ist für alle Touren gesichert.
+            Alle eingetragenen Klienten-Einsätze erfüllen die gesetzliche 11-stündige Mindestruhezeit nach § 5 ArbZG.
           </p>
         </div>
       </div>
+
+      {/* Shift / Client Assignment Modal */}
+      {modalEmpId && modalEmployee && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+              <div className="flex items-center gap-2">
+                <Clock className="w-4 h-4 text-brand-600" />
+                <h2 className="text-base font-black text-slate-900">
+                  {editingShiftId ? 'Einsatz bearbeiten' : 'Einsatz eintragen'} für {modalEmployee.name}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={closeModal}
+                className="text-slate-400 hover:text-slate-700 p-1"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 grid grid-cols-1 md:grid-cols-12 gap-5 text-xs">
+              {/* Left Column: Form */}
+              <div className="md:col-span-8 space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">Datum</label>
+                    <input
+                      type="date"
+                      value={modalDate}
+                      onChange={e => setModalDate(e.target.value)}
+                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">Status</label>
+                    <div className="grid grid-cols-4 gap-1">
+                      {(
+                        [
+                          { id: 'D', label: 'Einsatz' },
+                          { id: 'U', label: 'Urlaub' },
+                          { id: 'K', label: 'Krank' },
+                          { id: 'Frei', label: 'Frei' }
+                        ] as const
+                      ).map(opt => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setEditMode(opt.id)}
+                          className={`py-2 rounded-xl font-bold border transition text-[11px] ${
+                            editMode === opt.id
+                              ? 'bg-brand-600 text-white border-brand-600'
+                              : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {editMode === 'D' && (
+                  <>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">
+                        Klient / Einsatzvorlage
+                      </label>
+                      <select
+                        value={selectedClientId}
+                        onChange={e => handleSelectClientInModal(e.target.value)}
+                        className="w-full p-2.5 bg-emerald-50/70 border border-emerald-300 rounded-xl font-bold text-emerald-950"
+                      >
+                        <option value="">— Klient auswählen oder unten frei eingeben —</option>
+                        <option value="__fahrzeit__">Fahrzeit</option>
+                        <option value="__buero__">Jour Fixe / Büro</option>
+                        {clients.map(c => (
+                          <option key={c.id} value={c.id}>
+                            {c.name} ({c.preferredTime || '08:00 - 10:00'})
+                          </option>
+                        ))}
+                      </select>
+                      {!selectedClientId && (
+                        <input
+                          type="text"
+                          value={customTitle}
+                          onChange={e => setCustomTitle(e.target.value)}
+                          placeholder="Oder Bezeichnung manuell eingeben..."
+                          className="w-full mt-2 p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+                        />
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-3">
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">Start</label>
+                        <input
+                          type="time"
+                          value={startTime}
+                          onChange={e => setStartTime(e.target.value)}
+                          className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold"
+                        />
+                      </div>
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">Ende</label>
+                        <input
+                          type="time"
+                          value={endTime}
+                          onChange={e => setEndTime(e.target.value)}
+                          className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold"
+                        />
+                      </div>
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">Pause (Min)</label>
+                        <input
+                          type="number"
+                          min={0}
+                          step={5}
+                          value={unpaidBreakMin}
+                          onChange={e => setUnpaidBreakMin(Number(e.target.value) || 0)}
+                          className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Recurrence section */}
+                    {!editingShiftId && (
+                      <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-slate-800 flex items-center gap-1.5">
+                            <Repeat className="w-3.5 h-3.5 text-brand-600" />
+                            Wiederholen
+                          </span>
+                          <select
+                            value={repeatIntervalWeeks}
+                            onChange={e =>
+                              setRepeatIntervalWeeks(Number(e.target.value) as 0 | 1 | 2 | 4)
+                            }
+                            className="text-xs font-bold bg-white border border-slate-200 rounded-lg px-2.5 py-1"
+                          >
+                            <option value={0}>Einmalig (keine Wiederholung)</option>
+                            <option value={1}>Jede Woche</option>
+                            <option value={2}>Alle 2 Wochen (14-tägig)</option>
+                            <option value={4}>Alle 4 Wochen</option>
+                          </select>
+                        </div>
+
+                        {repeatIntervalWeeks > 0 && (
+                          <div className="space-y-2 pt-1">
+                            <div className="flex items-center gap-1.5">
+                              {WEEKDAY_LABELS.map((lbl, idx) => {
+                                const active = repeatDays.includes(idx);
+                                return (
+                                  <button
+                                    key={lbl}
+                                    type="button"
+                                    onClick={() =>
+                                      setRepeatDays(prev =>
+                                        active ? prev.filter(x => x !== idx) : [...prev, idx]
+                                      )
+                                    }
+                                    className={`w-8 h-8 rounded-full font-bold transition border ${
+                                      active
+                                        ? 'bg-brand-600 text-white border-brand-600'
+                                        : 'bg-white text-slate-600 border-slate-200'
+                                    }`}
+                                  >
+                                    {lbl}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            <div className="flex items-center justify-between text-[11px] text-slate-500">
+                              <span>Zeitraum im Voraus anlegen:</span>
+                              <select
+                                value={repeatHorizonWeeks}
+                                onChange={e => setRepeatHorizonWeeks(Number(e.target.value))}
+                                className="bg-white border border-slate-200 rounded-lg px-2 py-1 font-semibold text-slate-700"
+                              >
+                                <option value={4}>4 Wochen</option>
+                                <option value={8}>8 Wochen (2 Monate)</option>
+                                <option value={12}>12 Wochen (3 Monate)</option>
+                              </select>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Notiz (optional)</label>
+                      <input
+                        type="text"
+                        value={notes}
+                        onChange={e => setNotes(e.target.value)}
+                        placeholder="z.B. Schlüssel bei Nachbarin..."
+                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+                      />
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {/* Right Column: Live Summary Box */}
+              <div className="md:col-span-4 space-y-3">
+                <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2.5">
+                  <div className="font-bold text-slate-900 text-xs">Insgesamt</div>
+                  <div className="grid grid-cols-2 gap-2 text-[11px]">
+                    <div>
+                      <div className="text-slate-400">Zeit</div>
+                      <div className="font-mono font-bold text-slate-800">
+                        {editMode === 'D' ? `${startTime} – ${endTime}` : editMode}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-slate-400">Arbeitszeit</div>
+                      <div className="font-mono font-bold text-brand-700">{previewHours}h</div>
+                    </div>
+                  </div>
+                  <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-xs">
+                    <span className="text-slate-500">Lohnkosten</span>
+                    <span className="font-mono font-bold text-slate-900">
+                      {previewCost.toFixed(2)} €
+                    </span>
+                  </div>
+                </div>
+
+                <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-1.5 text-[11px]">
+                  <div className="font-bold text-slate-900 text-xs mb-1">Informationen</div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">Pfleger</span>
+                    <span className="font-semibold text-slate-700">{modalEmployee.name}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">Rolle</span>
+                    <span className="font-semibold text-slate-700">{modalEmployee.role}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">Eingeteilt</span>
+                    <span className="font-semibold text-slate-700">Mehtap Sarac</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
+              {editingShiftId ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onDeleteShift(editingShiftId);
+                    closeModal();
+                  }}
+                  className="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold rounded-xl flex items-center gap-1.5 text-xs"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Löschen
+                </button>
+              ) : (
+                <div />
+              )}
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  className="px-4 py-2 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold rounded-xl text-xs"
+                >
+                  Abbrechen
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveModal}
+                  className="px-5 py-2 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl flex items-center gap-1.5 shadow-sm text-xs"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  Speichern
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

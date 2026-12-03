@@ -33,7 +33,14 @@ export interface Employee {
   phone: string;
   email: string;
   address: string;
+  lat?: number;
+  lng?: number;
   contractHours: number; // e.g. 38.5
+  entryDate?: string; // YYYY-MM-DD Eintrittsdatum
+  exitDate?: string; // YYYY-MM-DD Austrittsdatum
+  availableDays?: ('Mo' | 'Di' | 'Mi' | 'Do' | 'Fr' | 'Sa' | 'So')[];
+  earliestStartTime?: string; // e.g. '07:00'
+  latestEndTime?: string; // e.g. '16:00'
   hourlyWage: number; // e.g. 23.50 €
   baseSalary?: number;
   vacationDaysPerYear: number;
@@ -41,6 +48,7 @@ export interface Employee {
   overtimeHours: number;
   status: 'active' | 'sick' | 'vacation' | 'off';
   avatar: string;
+  allergiesNotes?: string;
   documents?: EmployeeDocuments;
 }
 
@@ -56,6 +64,7 @@ export interface ClientDocuments {
 export interface Client {
   id: string;
   name: string;
+  birthDate?: string; // YYYY-MM-DD
   careLevel: 1 | 2 | 3 | 4 | 5; // Pflegegrad
   healthInsurance: string; // e.g. 'AOK Hessen'
   insuranceNumber: string;
@@ -82,12 +91,19 @@ export interface Client {
   visitDays: ('Mo' | 'Di' | 'Mi' | 'Do' | 'Fr' | 'Sa' | 'So')[];
   preferredTime: string; // e.g. '07:30 - 08:15'
   durationMinutes: number; // standard care duration
+  assignedDriverId?: string; // Stammfahrer / zugeteilte Betreuungskraft
   sgbXI_Services: string[]; // Grundpflege (Körperpflege, Ernährung, Mobilität)
   sgbV_Services: string[]; // Behandlungspflege (Medikamente, BZ, Verbände)
   requiresQualifiedNurse: boolean;
   allergiesNotes?: string;
+  pets?: {
+    hasPet: boolean;
+    details?: string;
+  };
   vitalHistory: VitalRecord[];
   documents?: ClientDocuments;
+  erstgespraechDone?: boolean;
+  erstgespraechPhoto?: string; // Base64 Data-URL
 }
 
 export interface TourStop {
@@ -125,9 +141,12 @@ export interface Shift {
   id: string;
   employeeId: string;
   date: string; // YYYY-MM-DD
-  type: 'F' | 'S' | 'N' | 'T' | 'U' | 'K' | 'Frei'; // Früh, Spät, Nacht, Teildienst, Urlaub, Krank
+  type: 'D' | 'F' | 'S' | 'N' | 'T' | 'U' | 'K' | 'Frei'; // D = Dienst (freie Uhrzeit), U = Urlaub, K = Krank, Frei
   startTime: string;
   endTime: string;
+  clientId?: string;
+  clientName?: string;
+  unpaidBreakMin?: number;
   tourId?: string;
   notes?: string;
 }
@@ -140,6 +159,8 @@ export interface Absence {
   endDate: string;
   status: 'beantragt' | 'genehmigt' | 'abgelehnt';
   substituteId?: string;
+  affectedClientIds?: string[];
+  clientSubstitutions?: Record<string, string>; // clientId -> substituteEmployeeId
   doctorCertificate: boolean; // AU Bescheinigung
   reason?: string;
 }
@@ -163,4 +184,26 @@ export interface PayrollRecord {
   employerTotal: number;
   payoutDate: string;
   status: 'entwurf' | 'geprüft' | 'freigegeben';
+}
+
+export interface AppNotification {
+  id: string;
+  recipientRole: 'admin' | 'driver';
+  employeeId?: string;
+  title: string;
+  message: string;
+  type: 'shift_change' | 'vacation_request' | 'vacation_status' | 'sick_report' | 'employee_message';
+  createdAt: string;
+  read: boolean;
+}
+
+export interface ChatMessage {
+  id: string;
+  employeeId: string;
+  senderRole: 'admin' | 'driver';
+  senderName: string;
+  text: string;
+  createdAt: string;
+  readByAdmin: boolean;
+  readByEmployee: boolean;
 }

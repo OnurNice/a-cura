@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import {
-  ReceiptEuro,
   Download,
   CheckCircle2,
   Printer,
-  Sparkles
+  Clock,
+  Route
 } from 'lucide-react';
-import { Employee, PayrollRecord } from '../types';
+import { Client, Employee, PayrollRecord, Shift } from '../types';
+import { calculateEmployeeMonthlyTimeAccount } from '../services/routeOptimizer';
 import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
@@ -22,12 +23,16 @@ import {
 interface PayrollViewProps {
   payrollRecords: PayrollRecord[];
   employees: Employee[];
+  clients?: Client[];
+  shifts?: Shift[];
   onUpdatePayroll: (record: PayrollRecord) => void;
 }
 
 export const PayrollView: React.FC<PayrollViewProps> = ({
   payrollRecords,
   employees,
+  clients = [],
+  shifts = [],
   onUpdatePayroll
 }) => {
   const [selectedMonth, setSelectedMonth] = useState('2026-11');
@@ -37,7 +42,7 @@ export const PayrollView: React.FC<PayrollViewProps> = ({
   const [exportSuccess, setExportSuccess] = useState(false);
 
   const totalGrossSum = payrollRecords.reduce((acc, r) => acc + r.totalGross, 0);
-  const totalSfnBonuses = payrollRecords.reduce((acc, r) => acc + r.sfnBonuses, 0);
+  const totalActualHours = Math.round(payrollRecords.reduce((acc, r) => acc + r.actualHours, 0) * 10) / 10;
   const totalNetSum = payrollRecords.reduce((acc, r) => acc + r.estimatedNet, 0);
   const totalEmployerSum = payrollRecords.reduce((acc, r) => acc + r.employerTotal, 0);
 
@@ -50,11 +55,11 @@ export const PayrollView: React.FC<PayrollViewProps> = ({
   const handleExportDatevCSV = () => {
     let csvContent = 'data:text/csv;charset=utf-8,';
     csvContent +=
-      'Personalnummer;Mitarbeiter;Monat;Sollstunden;Iststunden;Grundbrutto;SFN_Zuschlag_Par3b;Gesamtbrutto;Netto_Schaetzung;Status\r\n';
+      'Personalnummer;Mitarbeiter;Monat;Sollstunden;Iststunden;Grundbrutto;Gesamtbrutto;Netto_Schaetzung;Status\r\n';
 
     payrollRecords.forEach((r, idx) => {
       const emp = employees.find(e => e.id === r.employeeId);
-      csvContent += `${1001 + idx};${emp?.name || 'Mitarbeiter'};${r.month};${r.baseHours};${r.actualHours};${r.baseGross.toFixed(2)};${r.sfnBonuses.toFixed(2)};${r.totalGross.toFixed(2)};${r.estimatedNet.toFixed(2)};${r.status}\r\n`;
+      csvContent += `${1001 + idx};${emp?.name || 'Mitarbeiter'};${r.month};${r.baseHours};${r.actualHours};${r.baseGross.toFixed(2)};${r.totalGross.toFixed(2)};${r.estimatedNet.toFixed(2)};${r.status}\r\n`;
     });
 
     const encodedUri = encodeURI(csvContent);
@@ -78,6 +83,14 @@ export const PayrollView: React.FC<PayrollViewProps> = ({
     }
   };
 
+  const handlePrintSinglePayslip = () => {
+    document.body.classList.add('print-payslip-only');
+    window.print();
+    setTimeout(() => {
+      document.body.classList.remove('print-payslip-only');
+    }, 500);
+  };
+
   return (
     <div className="space-y-6">
       {/* Header bar */}
@@ -87,7 +100,7 @@ export const PayrollView: React.FC<PayrollViewProps> = ({
             Lohnbuchhaltung & Zeiterfassung
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Steuerfreie SFN-Zuschläge nach § 3b EStG (Nacht-, Sonntags- & Feiertagsarbeit) und DATEV-Schnittstelle.
+            Monatliche Stundenabrechnung, Brutto-/Netto-Übersicht und DATEV-Schnittstelle.
           </p>
         </div>
 
@@ -131,13 +144,13 @@ export const PayrollView: React.FC<PayrollViewProps> = ({
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-medium text-slate-500">Steuerfreie SFN-Zuschläge</CardTitle>
+            <CardTitle className="text-xs font-medium text-slate-500">Geleistete Stunden (Gesamt)</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold tracking-tight text-emerald-700">
-              {totalSfnBonuses.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' })}
+              {totalActualHours}h
             </div>
-            <p className="text-xs text-emerald-600 mt-1">§ 3b EStG steuer- & SV-frei</p>
+            <p className="text-xs text-slate-400 mt-1">Summe aller Mitarbeiter</p>
           </CardContent>
         </Card>
 
@@ -182,8 +195,8 @@ export const PayrollView: React.FC<PayrollViewProps> = ({
               <TableHeader>
                 <TableRow>
                   <TableHead>Mitarbeiter</TableHead>
-                  <TableHead className="text-center">Stunden</TableHead>
-                  <TableHead className="text-right">SFN-Zulage</TableHead>
+                  <TableHead className="text-center">Ist / Soll</TableHead>
+                  <TableHead className="text-right">Zeitkonto</TableHead>
                   <TableHead className="text-right">Gesamtbrutto</TableHead>
                   <TableHead className="text-center">Status</TableHead>
                 </TableRow>
@@ -192,6 +205,23 @@ export const PayrollView: React.FC<PayrollViewProps> = ({
                 {payrollRecords.map(record => {
                   const emp = employees.find(e => e.id === record.employeeId);
                   const isSelected = record.id === selectedRecordId;
+                  const timeAcc = emp
+                    ? calculateEmployeeMonthlyTimeAccount(
+                        emp,
+                        clients,
+                        shifts,
+                        selectedMonth,
+                        record.baseHours
+                      )
+                    : null;
+                  const displayHours =
+                    timeAcc && timeAcc.workingDaysCount > 0
+                      ? timeAcc.totalWorkedHours
+                      : record.actualHours;
+                  const saldo =
+                    timeAcc && timeAcc.workingDaysCount > 0
+                      ? timeAcc.saldoHours
+                      : Math.round((record.actualHours - record.baseHours) * 10) / 10;
 
                   return (
                     <TableRow
@@ -204,10 +234,20 @@ export const PayrollView: React.FC<PayrollViewProps> = ({
                         <div className="text-[11px] text-slate-400">{emp?.role}</div>
                       </TableCell>
                       <TableCell className="text-center font-mono">
-                        {record.actualHours}h
+                        {displayHours}h <span className="text-slate-400">/ {record.baseHours}h</span>
                       </TableCell>
-                      <TableCell className="text-right font-mono text-emerald-700">
-                        +{record.sfnBonuses.toFixed(2)} €
+                      <TableCell className="text-right font-mono font-bold">
+                        <span
+                          className={
+                            saldo > 0
+                              ? 'text-emerald-700'
+                              : saldo < 0
+                                ? 'text-rose-600'
+                                : 'text-slate-500'
+                          }
+                        >
+                          {saldo > 0 ? `+${saldo}h` : `${saldo}h`}
+                        </span>
                       </TableCell>
                       <TableCell className="text-right font-mono font-bold text-slate-900">
                         {record.totalGross.toFixed(2)} €
@@ -235,7 +275,7 @@ export const PayrollView: React.FC<PayrollViewProps> = ({
 
         {/* Payslip on Right (5 cols) */}
         {selectedRecord && selectedEmployee && (
-          <div className="lg:col-span-5">
+          <div className="lg:col-span-5" id="payslip-printable">
             <Card>
               <CardHeader className="pb-3 border-b border-slate-100 flex flex-row items-center justify-between">
                 <div>
@@ -246,14 +286,15 @@ export const PayrollView: React.FC<PayrollViewProps> = ({
                     Lohnschein {selectedRecord.month}
                   </CardTitle>
                   <p className="text-xs text-slate-400">
-                    {selectedEmployee.name} • Personal-Nr. #1002
+                    {selectedEmployee.name} • Personal-Nr. #{1001 + payrollRecords.findIndex(r => r.id === selectedRecord.id)}
                   </p>
                 </div>
                 <Button
                   variant="outline"
                   size="icon"
-                  onClick={() => window.print()}
-                  title="Drucken"
+                  onClick={handlePrintSinglePayslip}
+                  className="no-print"
+                  title="Nur diesen Lohnschein drucken"
                 >
                   <Printer className="w-3.5 h-3.5" />
                 </Button>
@@ -263,16 +304,6 @@ export const PayrollView: React.FC<PayrollViewProps> = ({
                 <div className="flex justify-between py-1 border-b border-slate-100">
                   <span className="text-slate-500">Grundgehalt ({selectedRecord.actualHours}h à {selectedRecord.hourlyWage.toFixed(2)} €)</span>
                   <span className="font-mono font-medium text-slate-900">{selectedRecord.baseGross.toFixed(2)} €</span>
-                </div>
-
-                <div className="flex justify-between py-1 border-b border-slate-100 text-emerald-700 font-medium">
-                  <span>Nachtzuschlag 25% (§3b EStG)</span>
-                  <span className="font-mono">+{(selectedRecord.nightHours * selectedRecord.hourlyWage * 0.25).toFixed(2)} €</span>
-                </div>
-
-                <div className="flex justify-between py-1 border-b border-slate-100 text-emerald-700 font-medium">
-                  <span>Sonntagszuschlag 50% (§3b EStG)</span>
-                  <span className="font-mono">+{(selectedRecord.sundayHours * selectedRecord.hourlyWage * 0.5).toFixed(2)} €</span>
                 </div>
 
                 {selectedRecord.carDeduction > 0 && (
@@ -286,6 +317,76 @@ export const PayrollView: React.FC<PayrollViewProps> = ({
                   <span>Gesamt-Brutto</span>
                   <span className="font-mono">{selectedRecord.totalGross.toFixed(2)} €</span>
                 </div>
+
+                {/* Arbeitszeitkonto (Zuhause -> 1. Kunde -> ... -> Zuhause) */}
+                {(() => {
+                  const acc = calculateEmployeeMonthlyTimeAccount(
+                    selectedEmployee,
+                    clients,
+                    shifts,
+                    selectedMonth,
+                    selectedRecord.baseHours
+                  );
+                  const hasShifts = acc.workingDaysCount > 0;
+                  const istHours = hasShifts ? acc.totalWorkedHours : selectedRecord.actualHours;
+                  const saldo = hasShifts
+                    ? acc.saldoHours
+                    : Math.round((selectedRecord.actualHours - selectedRecord.baseHours) * 10) / 10;
+
+                  return (
+                    <div className="bg-blue-50/70 border border-blue-200 rounded-xl p-3 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-blue-950 flex items-center gap-1.5">
+                          <Clock className="w-3.5 h-3.5 text-brand-600" />
+                          Arbeitszeitkonto ({selectedMonth})
+                        </span>
+                        <span
+                          className={`font-mono font-black text-xs px-2 py-0.5 rounded-md ${
+                            saldo > 0
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : saldo < 0
+                                ? 'bg-rose-100 text-rose-700'
+                                : 'bg-white text-slate-700'
+                          }`}
+                        >
+                          Saldo: {saldo > 0 ? `+${saldo}h` : `${saldo}h`}
+                        </span>
+                      </div>
+
+                      {hasShifts ? (
+                        <div className="space-y-1 text-[11px] text-slate-700">
+                          <div className="flex justify-between">
+                            <span>Kundenzeit ({acc.workingDaysCount} Einsatztage)</span>
+                            <span className="font-mono font-bold">{acc.careHours}h</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="flex items-center gap-1">
+                              <Route className="w-3 h-3 text-brand-600" />
+                              Fahrzeit (Zuhause ↔ Kunden, kürzester Weg)
+                            </span>
+                            <span className="font-mono font-bold">
+                              +{acc.travelHours}h ({acc.totalDistanceKm} km)
+                            </span>
+                          </div>
+                          <div className="text-[10px] text-slate-500 pl-4">
+                            davon Anfahrt (Zuhause → 1. Kunde): {acc.anfahrtHours}h · Rückfahrt (letzter Kunde → Zuhause): {acc.rueckfahrtHours}h
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="text-[11px] text-slate-500">
+                          Noch keine Einzeleinsätze in {selectedMonth} im Dienstplan – Berechnung erfolgt auf Soll-Basis ({istHours}h / {acc.sollHours}h).
+                        </div>
+                      )}
+
+                      <div className="pt-1.5 border-t border-blue-200/80 flex justify-between text-xs font-bold text-blue-950">
+                        <span>Gesamt-Arbeitszeit / Soll</span>
+                        <span className="font-mono">
+                          {istHours}h / {acc.sollHours}h
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 flex justify-between items-center">
                   <div>

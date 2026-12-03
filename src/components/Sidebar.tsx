@@ -9,7 +9,8 @@ import {
   UserCheck,
   ReceiptEuro,
   FileCheck2,
-  MapPin
+  MapPin,
+  MessageSquare
 } from 'lucide-react';
 
 export type NavTab =
@@ -21,12 +22,14 @@ export type NavTab =
   | 'absence'
   | 'employees'
   | 'payroll'
-  | 'billing';
+  | 'billing'
+  | 'messages';
 
 interface SidebarProps {
   currentTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
   pendingSickCount: number;
+  unreadMessagesCount?: number;
   activeToursCount: number;
   totalClientsCount: number;
 }
@@ -34,12 +37,19 @@ interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({
   currentTab,
   onSelectTab,
-  pendingSickCount
+  pendingSickCount,
+  unreadMessagesCount = 0
 }) => {
   const menuItems = [
     { id: 'dashboard' as NavTab, label: 'Leitstand', icon: LayoutDashboard },
     { id: 'tours' as NavTab, label: 'Touren & KI-Routen', icon: Navigation },
     { id: 'caregiver' as NavTab, label: 'Pfleger-App (Mobil)', icon: Smartphone },
+    {
+      id: 'messages' as NavTab,
+      label: 'Team-Nachrichten',
+      icon: MessageSquare,
+      badge: unreadMessagesCount > 0 ? `${unreadMessagesCount}` : null
+    },
     { id: 'clients' as NavTab, label: 'Klienten & Akten', icon: Users },
     { id: 'roster' as NavTab, label: 'Dienstplan', icon: CalendarDays },
     {

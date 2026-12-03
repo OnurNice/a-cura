@@ -1,4 +1,4 @@
-import { Employee, Client, Tour, Shift, Absence, PayrollRecord } from '../types';
+import { Employee, Client, Tour, Shift, Absence, PayrollRecord, AppNotification, ChatMessage } from '../types';
 import {
   INITIAL_EMPLOYEES,
   INITIAL_CLIENTS,
@@ -15,6 +15,8 @@ const STORAGE_KEYS = {
   SHIFTS: 'a_cura_shifts_v6',
   ABSENCES: 'a_cura_absences_v6',
   PAYROLL: 'a_cura_payroll_v6',
+  NOTIFICATIONS: 'a_cura_notifications_v6',
+  MESSAGES: 'a_cura_messages_v6',
   AUTH: 'a_cura_auth_v6'
 };
 
@@ -119,6 +121,34 @@ export const StorageService = {
 
   savePayroll(payroll: PayrollRecord[]): void {
     localStorage.setItem(STORAGE_KEYS.PAYROLL, JSON.stringify(payroll));
+  },
+
+  getNotifications(): AppNotification[] {
+    const data = localStorage.getItem(STORAGE_KEYS.NOTIFICATIONS);
+    if (!data) return [];
+    try {
+      return JSON.parse(data);
+    } catch {
+      return [];
+    }
+  },
+
+  saveNotifications(notifications: AppNotification[]): void {
+    localStorage.setItem(STORAGE_KEYS.NOTIFICATIONS, JSON.stringify(notifications));
+  },
+
+  getMessages(): ChatMessage[] {
+    const data = localStorage.getItem(STORAGE_KEYS.MESSAGES);
+    if (!data) return [];
+    try {
+      return JSON.parse(data);
+    } catch {
+      return [];
+    }
+  },
+
+  saveMessages(messages: ChatMessage[]): void {
+    localStorage.setItem(STORAGE_KEYS.MESSAGES, JSON.stringify(messages));
   },
 
   resetAll(): void {

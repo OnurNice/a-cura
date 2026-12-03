@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { StorageService } from './services/storage';
-import { Employee, Client, Tour, Shift, Absence, PayrollRecord } from './types';
+import { Employee, Client, Tour, Shift, Absence, PayrollRecord, AppNotification, ChatMessage } from './types';
 import { Navbar } from './components/Navbar';
 import { Sidebar, NavTab } from './components/Sidebar';
 import { DashboardView } from './views/DashboardView';
 import { TourPlanningView } from './views/TourPlanningView';
 import { CaregiverMobileView } from './views/CaregiverMobileView';
+import { MessagesView } from './views/MessagesView';
 import { ClientsView } from './views/ClientsView';
 import { RosterView } from './views/RosterView';
 import { AbsenceView } from './views/AbsenceView';
@@ -51,6 +52,101 @@ export function App() {
   const [shifts, setShifts] = useState<Shift[]>(() => StorageService.getShifts());
   const [absences, setAbsences] = useState<Absence[]>(() => StorageService.getAbsences());
   const [payroll, setPayroll] = useState<PayrollRecord[]>(() => StorageService.getPayroll());
+  const [notifications, setNotifications] = useState<AppNotification[]>(() =>
+    StorageService.getNotifications()
+  );
+  const [messages, setMessages] = useState<ChatMessage[]>(() => StorageService.getMessages());
+
+  useEffect(() => {
+    StorageService.saveNotifications(notifications);
+  }, [notifications]);
+
+  useEffect(() => {
+    StorageService.saveMessages(messages);
+  }, [messages]);
+
+  const pushNotification = (
+    n: Omit<AppNotification, 'id' | 'createdAt' | 'read'>
+  ) => {
+    setNotifications(prev => [
+      {
+        ...n,
+        id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        createdAt: new Date().toISOString(),
+        read: false
+      },
+      ...prev
+    ]);
+  };
+
+  const handleMarkNotificationRead = (id: string) => {
+    setNotifications(prev => prev.map(n => (n.id === id ? { ...n, read: true } : n)));
+  };
+
+  const handleMarkAllNotificationsRead = (role: 'admin' | 'driver', employeeId?: string) => {
+    setNotifications(prev =>
+      prev.map(n =>
+        n.recipientRole === role && (!employeeId || n.employeeId === employeeId)
+          ? { ...n, read: true }
+          : n
+      )
+    );
+  };
+
+  const handleSendMessageToAdmin = (employeeId: string, text: string) => {
+    const empName = employees.find(e => e.id === employeeId)?.name || 'Mitarbeiter';
+    const newMsg: ChatMessage = {
+      id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      employeeId,
+      senderRole: 'driver',
+      senderName: empName,
+      text,
+      createdAt: new Date().toISOString(),
+      readByAdmin: false,
+      readByEmployee: true
+    };
+    setMessages(prev => [...prev, newMsg]);
+    pushNotification({
+      recipientRole: 'admin',
+      employeeId,
+      type: 'employee_message',
+      title: `Nachricht von ${empName}`,
+      message: text
+    });
+  };
+
+  const handleSendAdminReply = (employeeId: string, text: string) => {
+    const newMsg: ChatMessage = {
+      id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      employeeId,
+      senderRole: 'admin',
+      senderName: 'Mehtap Sarac',
+      text,
+      createdAt: new Date().toISOString(),
+      readByAdmin: true,
+      readByEmployee: false
+    };
+    setMessages(prev => [...prev, newMsg]);
+    pushNotification({
+      recipientRole: 'driver',
+      employeeId,
+      type: 'employee_message',
+      title: 'Neue Nachricht von Mehtap Sarac',
+      message: text
+    });
+  };
+
+  const handleMarkThreadRead = (employeeId: string, readerRole: 'admin' | 'driver') => {
+    setMessages(prev =>
+      prev.map(m =>
+        m.employeeId === employeeId
+          ? readerRole === 'admin'
+            ? { ...m, readByAdmin: true }
+            : { ...m, readByEmployee: true }
+          : m
+      )
+    );
+  };
 
   const [activeCaregiverTourId, setActiveCaregiverTourId] = useState<string>(tours[0]?.id || '');
 
@@ -106,9 +202,6 @@ export function App() {
   const handleAutoAssignAllTours = () => {
     const activeDrivers = employees.filter(e => e.id !== 'emp-1' && e.status === 'active' && e.hasDriverLicense);
     const driversPool = activeDrivers.length >= 4 ? activeDrivers : employees;
-    const sortedClients = [...clients].sort((a, b) => a.lat - b.lat || a.lng - b.lng);
-    const tourCount = Math.min(4, Math.max(2, Math.ceil(sortedClients.length / 8)));
-    const perTour = Math.min(8, Math.ceil(sortedClients.length / tourCount));
 
     const tourNames = [
       'Tour 1: Wetzlar Süd & Nauborn',
@@ -117,36 +210,93 @@ export function App() {
       'Tour 4: Nachmittags- & Verhinderungspflege'
     ];
 
-    const newTours: Tour[] = [];
-    for (let i = 0; i < tourCount; i++) {
-      const chunk = sortedClients.slice(i * perTour, (i + 1) * perTour);
-      if (chunk.length === 0) continue;
-      const driver = driversPool[i % driversPool.length];
-      const shiftType: 'Früh' | 'Spät' = i === 3 ? 'Spät' : 'Früh';
+    const buildTour = (
+      index: number,
+      name: string,
+      driverId: string,
+      vehicle: string,
+      chunk: Client[],
+      shiftType: 'Früh' | 'Spät'
+    ): Tour => {
       const startHour = shiftType === 'Früh' ? 8 : 14;
-
       const rawTour: Tour = {
-        id: `tour-${i + 1}`,
-        name: tourNames[i] || `Tour ${i + 1}: Wetzlar`,
+        id: `tour-${index + 1}`,
+        name,
         shift: shiftType,
         date: new Date().toISOString().slice(0, 10),
-        driverId: driver.id,
-        vehicle: driver.assignedVehicle,
+        driverId,
+        vehicle,
         totalDistanceKm: 0,
         totalDurationMin: 0,
         status: shiftType === 'Früh' ? 'unterwegs' : 'geplant',
         stops: chunk.map((c, idx) => ({
-          id: `stop-${i + 1}-${c.id}`,
+          id: `stop-${index + 1}-${c.id}`,
           clientId: c.id,
           order: idx + 1,
           plannedArrival: `${String(startHour).padStart(2, '0')}:00`,
           plannedDeparture: `${String(startHour).padStart(2, '0')}:45`,
-          status: i === 0 && idx === 0 ? 'completed' : i === 0 && idx === 1 ? 'in_progress' : 'pending',
-          completedServices: i === 0 && idx === 0 ? c.sgbXI_Services : []
+          status: index === 0 && idx === 0 ? 'completed' : index === 0 && idx === 1 ? 'in_progress' : 'pending',
+          completedServices: index === 0 && idx === 0 ? c.sgbXI_Services : []
         }))
       };
+      return optimizeTourRoute(rawTour, clients, employees, startHour, 0).optimizedTour;
+    };
 
-      newTours.push(optimizeTourRoute(rawTour, clients, employees, startHour, 0).optimizedTour);
+    const assignedByDriver = new Map<string, Client[]>();
+    const unassignedClients: Client[] = [];
+
+    for (const client of clients) {
+      if (client.assignedDriverId && employees.some(e => e.id === client.assignedDriverId)) {
+        const list = assignedByDriver.get(client.assignedDriverId) || [];
+        list.push(client);
+        assignedByDriver.set(client.assignedDriverId, list);
+      } else {
+        unassignedClients.push(client);
+      }
+    }
+
+    const newTours: Tour[] = [];
+    let tourIdx = 0;
+
+    for (const [driverId, driverClients] of assignedByDriver.entries()) {
+      const driver = employees.find(e => e.id === driverId);
+      if (!driver) continue;
+      const shiftType: 'Früh' | 'Spät' = tourIdx === 3 ? 'Spät' : 'Früh';
+      newTours.push(
+        buildTour(
+          tourIdx,
+          `Tour ${tourIdx + 1}: ${driver.name}`,
+          driver.id,
+          driver.assignedVehicle,
+          driverClients,
+          shiftType
+        )
+      );
+      tourIdx++;
+    }
+
+    if (unassignedClients.length > 0) {
+      const sortedClients = [...unassignedClients].sort((a, b) => a.lat - b.lat || a.lng - b.lng);
+      const tourCount = Math.min(4, Math.max(1, Math.ceil(sortedClients.length / 8)));
+      const perTour = Math.min(8, Math.ceil(sortedClients.length / tourCount));
+
+      for (let i = 0; i < tourCount; i++) {
+        const chunk = sortedClients.slice(i * perTour, (i + 1) * perTour);
+        if (chunk.length === 0) continue;
+        const driver = driversPool[tourIdx % driversPool.length];
+        const shiftType: 'Früh' | 'Spät' = tourIdx === 3 ? 'Spät' : 'Früh';
+        newTours.push(
+          buildTour(
+            tourIdx,
+            tourNames[tourIdx] || `Tour ${tourIdx + 1}: Wetzlar`,
+            driver.id,
+            driver.assignedVehicle,
+            chunk,
+            shiftType
+          )
+        );
+        tourIdx++;
+      }
     }
 
     if (newTours.length > 0) {
@@ -165,28 +315,110 @@ export function App() {
   const handleUpdateClient = (client: Client) =>
     setClients(prev => prev.map(c => (c.id === client.id ? client : c)));
 
-  const handleAddShift = (shift: Shift) => setShifts(prev => [...prev, shift]);
-  const handleUpdateShift = (shift: Shift) =>
+  const handleAddShift = (shift: Shift) => {
+    setShifts(prev => [...prev, shift]);
+    pushNotification({
+      recipientRole: 'driver',
+      employeeId: shift.employeeId,
+      type: 'shift_change',
+      title: 'Dienstplan aktualisiert',
+      message: `Neuer Einsatz am ${shift.date} (${shift.startTime}–${shift.endTime}${shift.clientName ? ` · ${shift.clientName}` : ''}).`
+    });
+  };
+  const handleAddShifts = (newShifts: Shift[]) => {
+    setShifts(prev => [...prev, ...newShifts]);
+    if (newShifts.length > 0) {
+      const first = newShifts[0];
+      pushNotification({
+        recipientRole: 'driver',
+        employeeId: first.employeeId,
+        type: 'shift_change',
+        title: 'Dienstplan aktualisiert',
+        message: `${newShifts.length} wiederkehrende Einsätze ab ${first.date} eingetragen.`
+      });
+    }
+  };
+  const handleUpdateShift = (shift: Shift) => {
     setShifts(prev => prev.map(s => (s.id === shift.id ? shift : s)));
+    pushNotification({
+      recipientRole: 'driver',
+      employeeId: shift.employeeId,
+      type: 'shift_change',
+      title: 'Einsatzzeit geändert',
+      message: `Dein Einsatz am ${shift.date} wurde angepasst (${shift.startTime}–${shift.endTime}).`
+    });
+  };
+  const handleDeleteShift = (shiftId: string) => {
+    const existing = shifts.find(s => s.id === shiftId);
+    setShifts(prev => prev.filter(s => s.id !== shiftId));
+    if (existing) {
+      pushNotification({
+        recipientRole: 'driver',
+        employeeId: existing.employeeId,
+        type: 'shift_change',
+        title: 'Einsatz entfernt',
+        message: `Einsatz am ${existing.date} (${existing.clientName || existing.startTime}) wurde aus deinem Plan entfernt.`
+      });
+    }
+  };
 
   const handleAddAbsence = (abs: Absence) => {
     setAbsences(prev => [...prev, abs]);
-    // Also update employee status if sick
-    if (abs.type === 'Krankheit') {
+    const empName = employees.find(e => e.id === abs.employeeId)?.name || 'Mitarbeiter';
+    if (abs.status === 'beantragt') {
+      pushNotification({
+        recipientRole: 'admin',
+        employeeId: abs.employeeId,
+        type: abs.type === 'Krankheit' ? 'sick_report' : 'vacation_request',
+        title: abs.type === 'Krankheit' ? `Krankmeldung: ${empName}` : `Urlaubsantrag: ${empName}`,
+        message: `${empName} hat ${abs.type} vom ${abs.startDate} bis ${abs.endDate} gemeldet.`
+      });
+    }
+    // Also update employee status if sick & approved
+    if (abs.type === 'Krankheit' && abs.status === 'genehmigt') {
       setEmployees(prev =>
         prev.map(e => (e.id === abs.employeeId ? { ...e, status: 'sick' } : e))
       );
     }
   };
-  const handleUpdateAbsence = (abs: Absence) =>
+  const handleUpdateAbsence = (abs: Absence) => {
+    const prevAbs = absences.find(a => a.id === abs.id);
     setAbsences(prev => prev.map(a => (a.id === abs.id ? abs : a)));
+    if (prevAbs && prevAbs.status === 'beantragt' && abs.status !== 'beantragt') {
+      pushNotification({
+        recipientRole: 'driver',
+        employeeId: abs.employeeId,
+        type: 'vacation_status',
+        title:
+          abs.status === 'genehmigt'
+            ? `${abs.type} genehmigt ✓`
+            : `${abs.type} abgelehnt`,
+        message: `Dein Antrag (${abs.startDate} bis ${abs.endDate}) wurde von Mehtap Sarac ${abs.status}.`
+      });
+      if (abs.status === 'genehmigt' && abs.type === 'Urlaub') {
+        const d1 = new Date(abs.startDate + 'T12:00:00');
+        const d2 = new Date(abs.endDate + 'T12:00:00');
+        const days = Math.max(1, Math.round((d2.getTime() - d1.getTime()) / 86400000) + 1);
+        setEmployees(prev =>
+          prev.map(e =>
+            e.id === abs.employeeId
+              ? { ...e, remainingVacationDays: Math.max(0, e.remainingVacationDays - days) }
+              : e
+          )
+        );
+      }
+    }
+  };
 
   const handleUpdatePayroll = (rec: PayrollRecord) =>
     setPayroll(prev => prev.map(p => (p.id === rec.id ? rec : p)));
 
   // Counts for badges
   const activeToursCount = tours.filter(t => t.status === 'unterwegs').length;
-  const pendingSickCount = absences.filter(a => a.type === 'Krankheit').length;
+  const pendingSickCount = absences.filter(
+    a => a.status === 'beantragt' || a.type === 'Krankheit'
+  ).length;
+  const unreadMessagesCount = messages.filter(m => m.senderRole === 'driver' && !m.readByAdmin).length;
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
@@ -198,6 +430,12 @@ export function App() {
         activeToursCount={activeToursCount}
         authSession={authSession}
         onLogout={handleLogout}
+        notifications={notifications}
+        onMarkNotificationRead={handleMarkNotificationRead}
+        onOpenAbsenceTab={() => {
+          setMode('app');
+          setCurrentTab('absence');
+        }}
       />
 
       {/* Mode 1: Public Website (a-cura.de) */}
@@ -219,10 +457,22 @@ export function App() {
             tours={tours}
             clients={clients}
             employees={employees}
+            shifts={shifts}
+            absences={absences}
+            notifications={notifications}
+            messages={messages}
+            loggedInEmployeeId={authSession.employeeId}
             initialTourId={
               tours.find(t => t.driverId === authSession.employeeId)?.id || activeCaregiverTourId
             }
             onUpdateTour={handleUpdateTour}
+            onAddAbsence={handleAddAbsence}
+            onSendMessageToAdmin={handleSendMessageToAdmin}
+            onMarkThreadRead={empId => handleMarkThreadRead(empId, 'driver')}
+            onMarkNotificationRead={handleMarkNotificationRead}
+            onMarkAllNotificationsRead={() =>
+              handleMarkAllNotificationsRead('driver', authSession.employeeId)
+            }
           />
         </main>
       ) : (
@@ -232,6 +482,7 @@ export function App() {
             currentTab={currentTab}
             onSelectTab={setCurrentTab}
             pendingSickCount={pendingSickCount}
+            unreadMessagesCount={unreadMessagesCount}
             activeToursCount={activeToursCount}
             totalClientsCount={clients.length}
           />
@@ -264,14 +515,33 @@ export function App() {
                 tours={tours}
                 clients={clients}
                 employees={employees}
+                shifts={shifts}
+                absences={absences}
+                notifications={notifications}
+                messages={messages}
                 initialTourId={activeCaregiverTourId}
                 onUpdateTour={handleUpdateTour}
+                onAddAbsence={handleAddAbsence}
+                onSendMessageToAdmin={handleSendMessageToAdmin}
+                onMarkThreadRead={empId => handleMarkThreadRead(empId, 'driver')}
+                onMarkNotificationRead={handleMarkNotificationRead}
+                onMarkAllNotificationsRead={() => handleMarkAllNotificationsRead('driver')}
+              />
+            )}
+
+            {currentTab === 'messages' && (
+              <MessagesView
+                employees={employees}
+                messages={messages}
+                onSendMessage={handleSendAdminReply}
+                onMarkThreadRead={empId => handleMarkThreadRead(empId, 'admin')}
               />
             )}
 
             {currentTab === 'clients' && (
               <ClientsView
                 clients={clients}
+                employees={employees}
                 onAddClient={handleAddClient}
                 onUpdateClient={handleUpdateClient}
               />
@@ -280,9 +550,12 @@ export function App() {
             {currentTab === 'roster' && (
               <RosterView
                 employees={employees}
+                clients={clients}
                 shifts={shifts}
                 onUpdateShift={handleUpdateShift}
                 onAddShift={handleAddShift}
+                onAddShifts={handleAddShifts}
+                onDeleteShift={handleDeleteShift}
               />
             )}
 
@@ -290,6 +563,7 @@ export function App() {
               <AbsenceView
                 absences={absences}
                 employees={employees}
+                clients={clients}
                 onAddAbsence={handleAddAbsence}
                 onUpdateAbsence={handleUpdateAbsence}
               />
@@ -298,6 +572,7 @@ export function App() {
             {currentTab === 'employees' && (
               <EmployeesView
                 employees={employees}
+                clients={clients}
                 onAddEmployee={handleAddEmployee}
                 onUpdateEmployee={handleUpdateEmployee}
               />
@@ -307,6 +582,8 @@ export function App() {
               <PayrollView
                 payrollRecords={payroll}
                 employees={employees}
+                clients={clients}
+                shifts={shifts}
                 onUpdatePayroll={handleUpdatePayroll}
               />
             )}
