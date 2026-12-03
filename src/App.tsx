@@ -65,6 +65,21 @@ export function App() {
     StorageService.saveMessages(messages);
   }, [messages]);
 
+  // Hydrate live data from Supabase if configured
+  useEffect(() => {
+    StorageService.loadFromSupabase().then(remote => {
+      if (!remote) return;
+      if (remote.employees) setEmployees(remote.employees);
+      if (remote.clients) setClients(remote.clients);
+      if (remote.tours) setTours(remote.tours);
+      if (remote.shifts) setShifts(remote.shifts);
+      if (remote.absences) setAbsences(remote.absences);
+      if (remote.payroll) setPayroll(remote.payroll);
+      if (remote.notifications) setNotifications(remote.notifications);
+      if (remote.messages) setMessages(remote.messages);
+    });
+  }, []);
+
   const pushNotification = (
     n: Omit<AppNotification, 'id' | 'createdAt' | 'read'>
   ) => {

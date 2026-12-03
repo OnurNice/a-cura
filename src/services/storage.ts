@@ -7,6 +7,11 @@ import {
   INITIAL_ABSENCES,
   INITIAL_PAYROLL
 } from '../data/mockData';
+import {
+  fetchCollectionFromSupabase,
+  isSupabaseConfigured,
+  syncCollectionToSupabase
+} from './supabase';
 
 const STORAGE_KEYS = {
   EMPLOYEES: 'a_cura_employees_v6',
@@ -36,6 +41,7 @@ export const StorageService = {
 
   saveEmployees(employees: Employee[]): void {
     localStorage.setItem(STORAGE_KEYS.EMPLOYEES, JSON.stringify(employees));
+    void syncCollectionToSupabase('acura_employees', employees);
   },
 
   getClients(): Client[] {
@@ -53,6 +59,7 @@ export const StorageService = {
 
   saveClients(clients: Client[]): void {
     localStorage.setItem(STORAGE_KEYS.CLIENTS, JSON.stringify(clients));
+    void syncCollectionToSupabase('acura_clients', clients);
   },
 
   getTours(): Tour[] {
@@ -70,6 +77,7 @@ export const StorageService = {
 
   saveTours(tours: Tour[]): void {
     localStorage.setItem(STORAGE_KEYS.TOURS, JSON.stringify(tours));
+    void syncCollectionToSupabase('acura_tours', tours);
   },
 
   getShifts(): Shift[] {
@@ -87,6 +95,7 @@ export const StorageService = {
 
   saveShifts(shifts: Shift[]): void {
     localStorage.setItem(STORAGE_KEYS.SHIFTS, JSON.stringify(shifts));
+    void syncCollectionToSupabase('acura_shifts', shifts);
   },
 
   getAbsences(): Absence[] {
@@ -104,6 +113,7 @@ export const StorageService = {
 
   saveAbsences(absences: Absence[]): void {
     localStorage.setItem(STORAGE_KEYS.ABSENCES, JSON.stringify(absences));
+    void syncCollectionToSupabase('acura_absences', absences);
   },
 
   getPayroll(): PayrollRecord[] {
@@ -121,6 +131,7 @@ export const StorageService = {
 
   savePayroll(payroll: PayrollRecord[]): void {
     localStorage.setItem(STORAGE_KEYS.PAYROLL, JSON.stringify(payroll));
+    void syncCollectionToSupabase('acura_payroll', payroll);
   },
 
   getNotifications(): AppNotification[] {
@@ -135,6 +146,7 @@ export const StorageService = {
 
   saveNotifications(notifications: AppNotification[]): void {
     localStorage.setItem(STORAGE_KEYS.NOTIFICATIONS, JSON.stringify(notifications));
+    void syncCollectionToSupabase('acura_notifications', notifications);
   },
 
   getMessages(): ChatMessage[] {
@@ -149,6 +161,41 @@ export const StorageService = {
 
   saveMessages(messages: ChatMessage[]): void {
     localStorage.setItem(STORAGE_KEYS.MESSAGES, JSON.stringify(messages));
+    void syncCollectionToSupabase('acura_messages', messages);
+  },
+
+  async loadFromSupabase(): Promise<{
+    employees?: Employee[];
+    clients?: Client[];
+    tours?: Tour[];
+    shifts?: Shift[];
+    absences?: Absence[];
+    payroll?: PayrollRecord[];
+    notifications?: AppNotification[];
+    messages?: ChatMessage[];
+  } | null> {
+    if (!isSupabaseConfigured) return null;
+    const [employees, clients, tours, shifts, absences, payroll, notifications, messages] =
+      await Promise.all([
+        fetchCollectionFromSupabase<Employee>('acura_employees'),
+        fetchCollectionFromSupabase<Client>('acura_clients'),
+        fetchCollectionFromSupabase<Tour>('acura_tours'),
+        fetchCollectionFromSupabase<Shift>('acura_shifts'),
+        fetchCollectionFromSupabase<Absence>('acura_absences'),
+        fetchCollectionFromSupabase<PayrollRecord>('acura_payroll'),
+        fetchCollectionFromSupabase<AppNotification>('acura_notifications'),
+        fetchCollectionFromSupabase<ChatMessage>('acura_messages')
+      ]);
+    return {
+      employees: employees && employees.length > 0 ? employees : undefined,
+      clients: clients && clients.length > 0 ? clients : undefined,
+      tours: tours && tours.length > 0 ? tours : undefined,
+      shifts: shifts && shifts.length > 0 ? shifts : undefined,
+      absences: absences && absences.length > 0 ? absences : undefined,
+      payroll: payroll && payroll.length > 0 ? payroll : undefined,
+      notifications: notifications && notifications.length > 0 ? notifications : undefined,
+      messages: messages && messages.length > 0 ? messages : undefined
+    };
   },
 
   resetAll(): void {
