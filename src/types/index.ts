@@ -48,6 +48,7 @@ export interface Employee {
   overtimeHours: number;
   status: 'active' | 'sick' | 'vacation' | 'off';
   avatar: string;
+  pin?: string;
   allergiesNotes?: string;
   employmentType?: 'Minijob' | 'Teilzeit' | 'Vollzeit';
   taxClass?: 'I' | 'II' | 'III' | 'IV' | 'V' | 'VI';

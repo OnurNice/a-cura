@@ -200,6 +200,7 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
         overtimeHours: 0,
         status: 'active',
         avatar: initials,
+        pin: String(Math.floor(1000 + Math.random() * 9000)),
         documents: finalDocs
       };
       onAddEmployee(savedEmp);
@@ -398,13 +399,15 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
                 </div>
               </div>
 
-              {/* Contact footer */}
+              {/* Contact & PIN footer */}
               <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
                 <span className="flex items-center gap-1">
                   <Phone className="w-3 h-3 text-slate-400" />
                   <span>{emp.phone || '—'}</span>
                 </span>
-                <span className="truncate max-w-[140px] text-slate-400">{emp.email || '—'}</span>
+                <span className="font-mono font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded border border-brand-200">
+                  PIN: {emp.pin || '1234'}
+                </span>
               </div>
             </div>
           );

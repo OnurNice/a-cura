@@ -57,11 +57,12 @@ export const LoginView: React.FC<LoginViewProps> = ({
     e.preventDefault();
     const emp = employees.find(x => x.id === selectedEmployeeId);
     if (!emp) return;
-    if (driverPin.trim() === '1234' || driverPin.trim() === '2026') {
+    const expectedPin = emp.pin || '1234';
+    if (driverPin.trim() === expectedPin) {
       setError('');
       onLogin({ role: 'driver', userName: emp.name, employeeId: emp.id });
     } else {
-      setError('Ungültige Fahrer-PIN.');
+      setError(`Ungültige Fahrer-PIN für ${emp.name}.`);
     }
   };
 
