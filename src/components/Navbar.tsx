@@ -30,20 +30,20 @@ export const Navbar: React.FC<NavbarProps> = ({
   const unreadAdminCount = adminNotifs.filter(n => !n.read).length;
   return (
     <header className="sticky top-0 z-50 bg-white border-b border-slate-200/80">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-14 sm:h-16 gap-2">
           
           {/* Logo & CI */}
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-brand-700 flex items-center justify-center text-white shadow-sm">
-              <HeartHandshake className="w-5 h-5" />
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-xl bg-brand-700 flex items-center justify-center text-white shadow-sm">
+              <HeartHandshake className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-extrabold text-lg tracking-tight text-slate-900">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="font-extrabold text-sm sm:text-lg tracking-tight text-slate-900 truncate">
                   A-CURA<span className="text-brand-600">.de</span>
                 </span>
-                <span className="text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
+                <span className="hidden sm:inline-block text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
                   Wetzlar
                 </span>
               </div>
@@ -53,21 +53,22 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           </div>
 
-          {/* Clean Segmented Mode Control (Quiet, no loud buttons) */}
-          <nav className="flex items-center bg-slate-100 p-1 rounded-xl">
+          {/* Clean Segmented Mode Control */}
+          <nav className="flex items-center bg-slate-100 p-1 rounded-xl shrink-0">
             <button
               onClick={() => onChangeMode('app')}
-              className={`px-4 py-1.5 text-xs font-semibold rounded-lg transition-all ${
+              className={`px-2.5 sm:px-4 py-1 sm:py-1.5 text-[11px] sm:text-xs font-semibold rounded-lg transition-all ${
                 currentMode === 'app'
                   ? 'bg-white text-brand-800 shadow-xs font-bold'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Betriebssystem
+              <span className="sm:hidden">App</span>
+              <span className="hidden sm:inline">Betriebssystem</span>
             </button>
             <button
               onClick={() => onChangeMode('website')}
-              className={`px-4 py-1.5 text-xs font-semibold rounded-lg transition-all ${
+              className={`px-2.5 sm:px-4 py-1 sm:py-1.5 text-[11px] sm:text-xs font-semibold rounded-lg transition-all ${
                 currentMode === 'website'
                   ? 'bg-white text-brand-800 shadow-xs font-bold'
                   : 'text-slate-600 hover:text-slate-900'

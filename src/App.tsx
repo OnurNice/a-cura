@@ -500,7 +500,7 @@ export function App() {
 
       {/* Mode 1: Public Website (a-cura.de) */}
       {mode === 'website' ? (
-        <main className="flex-1 p-6 sm:p-8">
+        <main className="flex-1 p-3.5 sm:p-8">
           <PublicWebsiteView onSwitchToApp={() => setMode('app')} />
         </main>
       ) : !authSession ? (
@@ -512,7 +512,7 @@ export function App() {
         />
       ) : authSession.role === 'driver' ? (
         /* Mode 2b: Driver-Only Mobile View (No Admin / Payroll access) */
-        <main className="flex-1 p-4 sm:p-8 max-w-2xl mx-auto w-full">
+        <main className="flex-1 p-0 sm:p-6 max-w-2xl mx-auto w-full">
           <CaregiverMobileView
             tours={tours}
             clients={clients}
@@ -547,7 +547,7 @@ export function App() {
             totalClientsCount={clients.length}
           />
 
-          <main className="flex-1 p-6 sm:p-8 max-w-7xl mx-auto w-full overflow-x-hidden">
+          <main className="flex-1 min-w-0 p-3.5 sm:p-6 lg:p-8 pb-24 lg:pb-8 max-w-7xl mx-auto w-full overflow-x-hidden">
             {currentTab === 'dashboard' && (
               <DashboardView
                 tours={tours}

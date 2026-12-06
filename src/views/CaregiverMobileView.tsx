@@ -290,14 +290,14 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
         </select>
       </div>
 
-      {/* Mobile Mockup */}
+      {/* Mobile App Container (Nativ randlos auf Handys, Mockup-Rahmen nur auf Desktop) */}
       <div className="flex justify-center">
-        <div className="w-full max-w-sm bg-slate-900 rounded-[2.5rem] p-3 shadow-xl">
-          <div className="w-24 h-3.5 bg-slate-800 rounded-full mx-auto mb-2.5 flex items-center justify-center">
+        <div className="w-full sm:max-w-sm sm:bg-slate-900 sm:rounded-[2.5rem] sm:p-3 sm:shadow-xl">
+          <div className="hidden sm:flex w-24 h-3.5 bg-slate-800 rounded-full mx-auto mb-2.5 items-center justify-center">
             <div className="w-8 h-1 bg-slate-700 rounded-full"></div>
           </div>
 
-          <div className="bg-slate-50 rounded-[2rem] overflow-hidden text-slate-900 flex flex-col min-h-[600px]">
+          <div className="bg-slate-50 sm:rounded-[2rem] overflow-hidden text-slate-900 flex flex-col min-h-[calc(100vh-8rem)] sm:min-h-[600px]">
             {/* App Top Bar */}
             <div className="bg-brand-700 text-white p-3.5 flex items-center justify-between">
               <div className="flex items-center gap-2">
