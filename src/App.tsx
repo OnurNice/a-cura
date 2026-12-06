@@ -326,6 +326,42 @@ export function App() {
   const handleUpdateEmployee = (emp: Employee) =>
     setEmployees(prev => prev.map(e => (e.id === emp.id ? emp : e)));
 
+  const handleCreateTourForEmployee = (emp: Employee, selectedClientIds: string[]) => {
+    if (selectedClientIds.length === 0) return;
+    const assignedClients = clients.filter(c => selectedClientIds.includes(c.id));
+    if (assignedClients.length === 0) return;
+
+    const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+    const rawTour: Tour = {
+      id: `tour-${emp.id}-${Date.now()}`,
+      name: `Tour ${emp.name.split(' ')[0]}: Wetzlar (${assignedClients.length} Klienten)`,
+      shift: 'Früh',
+      date: tomorrow,
+      driverId: emp.id,
+      vehicle: emp.assignedVehicle,
+      totalDistanceKm: 0,
+      totalDurationMin: 0,
+      status: 'geplant',
+      stops: assignedClients.map((c, idx) => ({
+        id: `stop-${emp.id}-${c.id}`,
+        clientId: c.id,
+        order: idx + 1,
+        plannedArrival: '08:00',
+        plannedDeparture: '08:45',
+        status: 'pending',
+        completedServices: []
+      }))
+    };
+
+    const opt = optimizeTourRoute(rawTour, clients, [...employees, emp], 8, 0).optimizedTour;
+    setTours(prev => {
+      const withoutOld = prev.filter(t => t.driverId !== emp.id);
+      return [opt, ...withoutOld];
+    });
+    setActiveCaregiverTourId(opt.id);
+    setCurrentTab('tours');
+  };
+
   const handleAddClient = (client: Client) => setClients(prev => [...prev, client]);
   const handleUpdateClient = (client: Client) =>
     setClients(prev => prev.map(c => (c.id === client.id ? client : c)));
@@ -636,6 +672,7 @@ export function App() {
                 clients={clients}
                 onAddEmployee={handleAddEmployee}
                 onUpdateEmployee={handleUpdateEmployee}
+                onCreateTourForEmployee={handleCreateTourForEmployee}
               />
             )}
 

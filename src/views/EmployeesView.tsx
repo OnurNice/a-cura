@@ -13,17 +13,18 @@ import {
   ArrowLeft,
   Sparkles,
   FileCheck,
-  MapPin
+  Users,
+  Route
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { Client, Employee, EmployeeDocuments, Role } from '../types';
-import { calculateEmployeeAssignedHours } from '../services/routeOptimizer';
 
 interface EmployeesViewProps {
   employees: Employee[];
   clients?: Client[];
   onAddEmployee: (emp: Employee) => void;
   onUpdateEmployee: (emp: Employee) => void;
+  onCreateTourForEmployee?: (emp: Employee, selectedClientIds: string[]) => void;
 }
 
 const DEFAULT_DOCS: EmployeeDocuments = {
@@ -47,109 +48,93 @@ const DOC_ITEMS: { key: keyof EmployeeDocuments; label: string }[] = [
 ];
 
 type MobilityChoice = 'eigenes_pkw' | 'dienstwagen' | 'oepnv' | 'fahrrad';
-type DayKey = 'Mo' | 'Di' | 'Mi' | 'Do' | 'Fr' | 'Sa' | 'So';
-const DAYS_OF_WEEK: DayKey[] = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 export const EmployeesView: React.FC<EmployeesViewProps> = ({
   employees,
   clients = [],
   onAddEmployee,
-  onUpdateEmployee
+  onUpdateEmployee,
+  onCreateTourForEmployee
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [isWizardOpen, setIsWizardOpen] = useState(false);
   const [editingEmployeeId, setEditingEmployeeId] = useState<string | null>(null);
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
 
-  // Wizard states
-  const [name, setName] = useState('');
+  // Step 1: Personalien & Adresse
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [role, setRole] = useState<Role>('Betreuungskraft');
+  const [streetAddress, setStreetAddress] = useState('');
+  const [zipCity, setZipCity] = useState('35578 Wetzlar');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
-  const [address, setAddress] = useState('');
+
+  // Step 2: Mobilität & KFZ
   const [hasLicense, setHasLicense] = useState(false);
   const [mobility, setMobility] = useState<MobilityChoice>('oepnv');
+
+  // Step 3: Arbeitszeiten, Vertrag & Akte
   const [contractHours, setContractHours] = useState(20);
-  const [availableDays, setAvailableDays] = useState<DayKey[]>(['Mo', 'Di', 'Mi', 'Do', 'Fr']);
-  const [earliestStartTime, setEarliestStartTime] = useState('07:00');
-  const [latestEndTime, setLatestEndTime] = useState('16:00');
   const [hourlyWage, setHourlyWage] = useState('14.50');
-  const [vacationDays, setVacationDays] = useState<number>(24);
-  const [remainingVacationDays, setRemainingVacationDays] = useState<number>(24);
-  const [entryDate, setEntryDate] = useState<string>('');
-  const [exitDate, setExitDate] = useState<string>('');
-  const [allergiesNotes, setAllergiesNotes] = useState<string>('');
-  const [employmentType, setEmploymentType] = useState<'Minijob' | 'Teilzeit' | 'Vollzeit'>('Teilzeit');
-  const [taxClass, setTaxClass] = useState<'I' | 'II' | 'III' | 'IV' | 'V' | 'VI'>('I');
-  const [healthInsurance, setHealthInsurance] = useState<string>('AOK Hessen');
-  const [iban, setIban] = useState<string>('');
+  const [workDays, setWorkDays] = useState<string[]>(['Mo', 'Di', 'Mi', 'Do', 'Fr']);
+  const [workTimeRange, setWorkTimeRange] = useState('08:00 - 14:00');
   const [wizardDocs, setWizardDocs] = useState<EmployeeDocuments>({ ...DEFAULT_DOCS });
+
+  // Step 4: Klienten zuweisen -> Automatische Route
+  const [clientSearch, setClientSearch] = useState('');
+  const [selectedClientIds, setSelectedClientIds] = useState<string[]>([]);
 
   const filteredEmployees = employees.filter(
     e =>
       e.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       e.role.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      e.assignedVehicle.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (e.address || '').toLowerCase().includes(searchTerm.toLowerCase())
+      e.assignedVehicle.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const openNewWizard = () => {
     setEditingEmployeeId(null);
-    setName('');
+    setFirstName('');
+    setLastName('');
     setRole('Betreuungskraft');
+    setStreetAddress('');
+    setZipCity('35578 Wetzlar');
     setPhone('');
     setEmail('');
-    setAddress('');
     setHasLicense(false);
     setMobility('oepnv');
     setContractHours(20);
-    setAvailableDays(['Mo', 'Di', 'Mi', 'Do', 'Fr']);
-    setEarliestStartTime('07:00');
-    setLatestEndTime('16:00');
     setHourlyWage('14.50');
-    setVacationDays(24);
-    setRemainingVacationDays(24);
-    setEntryDate(new Date().toISOString().split('T')[0]);
-    setExitDate('');
-    setAllergiesNotes('');
-    setEmploymentType('Teilzeit');
-    setTaxClass('I');
-    setHealthInsurance('AOK Hessen');
-    setIban('');
+    setWorkDays(['Mo', 'Di', 'Mi', 'Do', 'Fr']);
+    setWorkTimeRange('08:00 - 14:00');
     setWizardDocs({ ...DEFAULT_DOCS });
+    setClientSearch('');
+    setSelectedClientIds([]);
     setStep(1);
     setIsWizardOpen(true);
   };
 
   const openEditWizard = (emp: Employee) => {
     setEditingEmployeeId(emp.id);
-    setName(emp.name);
+    const parts = emp.name.trim().split(' ');
+    setFirstName(parts[0] || '');
+    setLastName(parts.slice(1).join(' ') || '');
     setRole(emp.role);
+    const addrParts = (emp.address || '').split(',');
+    setStreetAddress(addrParts[0]?.trim() || '');
+    setZipCity(addrParts[1]?.trim() || '35578 Wetzlar');
     setPhone(emp.phone);
     setEmail(emp.email);
-    setAddress(emp.address);
     setHasLicense(emp.hasDriverLicense);
     if (emp.assignedVehicle.toLowerCase().includes('eigen')) setMobility('eigenes_pkw');
     else if (emp.assignedVehicle.toLowerCase().includes('dienst') || emp.hasDriverLicense) setMobility('dienstwagen');
     else if (emp.assignedVehicle.toLowerCase().includes('fahrrad')) setMobility('fahrrad');
     else setMobility('oepnv');
     setContractHours(emp.contractHours);
-    setAvailableDays(emp.availableDays || ['Mo', 'Di', 'Mi', 'Do', 'Fr']);
-    setEarliestStartTime(emp.earliestStartTime || '07:00');
-    setLatestEndTime(emp.latestEndTime || '16:00');
     setHourlyWage(emp.hourlyWage.toString());
-    setVacationDays(emp.vacationDaysPerYear ?? 24);
-    setRemainingVacationDays(emp.remainingVacationDays ?? emp.vacationDaysPerYear ?? 24);
-    setEntryDate(emp.entryDate || '');
-    setExitDate(emp.exitDate || '');
-    setAllergiesNotes(emp.allergiesNotes || '');
-    setEmploymentType(
-      emp.employmentType || (emp.contractHours <= 10 ? 'Minijob' : emp.contractHours >= 38 ? 'Vollzeit' : 'Teilzeit')
-    );
-    setTaxClass(emp.taxClass || 'I');
-    setHealthInsurance(emp.healthInsurance || 'AOK Hessen');
-    setIban(emp.iban || '');
     setWizardDocs(emp.documents || { ...DEFAULT_DOCS });
+    setClientSearch('');
+    setSelectedClientIds([]);
     setStep(1);
     setIsWizardOpen(true);
   };
@@ -161,15 +146,12 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
     return 'Bus & Bahn (ÖPNV)';
   };
 
-  const handleSaveWizard = async () => {
-    if (!name.trim()) return;
-    const initials = name
-      .split(' ')
-      .filter(Boolean)
-      .map(p => p[0])
-      .join('')
-      .slice(0, 2)
-      .toUpperCase();
+  const handleSaveWizard = () => {
+    const fullName = `${firstName.trim()} ${lastName.trim()}`.trim();
+    if (!fullName) return;
+
+    const initials = `${firstName.trim()[0] || ''}${lastName.trim()[0] || ''}`.toUpperCase() || 'MA';
+    const fullAddress = [streetAddress.trim(), zipCity.trim()].filter(Boolean).join(', ');
 
     const finalDocs: EmployeeDocuments = {
       ...wizardDocs,
@@ -181,99 +163,69 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
     if (finalDocs.ersteHilfe) quals.push('Erste Hilfe');
     if (hasLicense) quals.push('Führerschein Kl. B');
 
-    const existing = editingEmployeeId ? employees.find(e => e.id === editingEmployeeId) : undefined;
-    let lat = existing?.lat;
-    let lng = existing?.lng;
+    let savedEmp: Employee;
 
-    if (address.trim() && (address.trim() !== existing?.address || lat == null || lng == null)) {
-      try {
-        const q = encodeURIComponent(`${address.trim()}, Germany`);
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`);
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data) && data.length > 0) {
-            lat = parseFloat(data[0].lat);
-            lng = parseFloat(data[0].lon);
-          }
-        }
-      } catch {
-        // Keep existing or undefined coordinates
-      }
-    } else if (!address.trim()) {
-      lat = undefined;
-      lng = undefined;
-    }
-
-    if (existing) {
-      onUpdateEmployee({
-        ...existing,
-        name: name.trim(),
+    if (editingEmployeeId) {
+      const existing = employees.find(e => e.id === editingEmployeeId);
+      savedEmp = {
+        ...(existing as Employee),
+        name: fullName,
         role,
         phone,
         email,
-        address: address.trim(),
-        lat,
-        lng,
+        address: fullAddress,
         hasDriverLicense: hasLicense,
         assignedVehicle: mobilityToLabel(mobility, hasLicense),
         contractHours,
-        availableDays,
-        earliestStartTime,
-        latestEndTime,
         hourlyWage: Number(hourlyWage) || 14.5,
-        vacationDaysPerYear: vacationDays,
-        remainingVacationDays,
-        entryDate: entryDate || undefined,
-        exitDate: exitDate || undefined,
-        allergiesNotes: allergiesNotes.trim() || undefined,
-        employmentType,
-        taxClass,
-        healthInsurance: healthInsurance.trim() || undefined,
-        iban: iban.trim() || undefined,
         qualifications: quals,
-        documents: finalDocs
-      });
-    } else {
-      const newEmp: Employee = {
-        id: `emp-${Date.now()}`,
-        name: name.trim(),
-        role,
-        qualifications: quals,
-        hasDriverLicense: hasLicense,
-        assignedVehicle: mobilityToLabel(mobility, hasLicense),
-        phone,
-        email,
-        address: address.trim(),
-        lat,
-        lng,
-        contractHours,
-        availableDays,
-        earliestStartTime,
-        latestEndTime,
-        hourlyWage: Number(hourlyWage) || 14.5,
-        vacationDaysPerYear: vacationDays,
-        remainingVacationDays: vacationDays,
-        entryDate: entryDate || undefined,
-        exitDate: exitDate || undefined,
-        allergiesNotes: allergiesNotes.trim() || undefined,
-        employmentType,
-        taxClass,
-        healthInsurance: healthInsurance.trim() || undefined,
-        iban: iban.trim() || undefined,
-        overtimeHours: 0,
-        status: 'active',
-        avatar: initials || 'MA',
         documents: finalDocs
       };
-      onAddEmployee(newEmp);
-      confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
+      onUpdateEmployee(savedEmp);
+    } else {
+      savedEmp = {
+        id: `emp-${Date.now()}`,
+        name: fullName,
+        role,
+        qualifications: quals,
+        hasDriverLicense: hasLicense,
+        assignedVehicle: mobilityToLabel(mobility, hasLicense),
+        phone,
+        email,
+        address: fullAddress,
+        contractHours,
+        hourlyWage: Number(hourlyWage) || 14.5,
+        vacationDaysPerYear: contractHours >= 30 ? 28 : 24,
+        remainingVacationDays: contractHours >= 30 ? 28 : 24,
+        overtimeHours: 0,
+        status: 'active',
+        avatar: initials,
+        documents: finalDocs
+      };
+      onAddEmployee(savedEmp);
     }
 
+    confetti({ particleCount: 90, spread: 70, origin: { y: 0.65 } });
     setIsWizardOpen(false);
+
+    if (selectedClientIds.length > 0 && onCreateTourForEmployee) {
+      onCreateTourForEmployee(savedEmp, selectedClientIds);
+    }
   };
 
   const wizardDocsDone = DOC_ITEMS.filter(d => wizardDocs[d.key]).length;
-  const wizardScore = Math.round(((step / 3) * 0.4 + (wizardDocsDone / DOC_ITEMS.length) * 0.6) * 100);
+  const fullNamePreview = `${firstName} ${lastName}`.trim();
+  const filteredClientsForWizard = clients.filter(
+    c =>
+      c.name.toLowerCase().includes(clientSearch.toLowerCase()) ||
+      c.address.toLowerCase().includes(clientSearch.toLowerCase()) ||
+      c.city.toLowerCase().includes(clientSearch.toLowerCase())
+  );
+
+  // Gamification completion percentage
+  const stepCompletion = Math.round(
+    ((step / 4) * 0.65 + (selectedClientIds.length > 0 ? 0.2 : 0) + (wizardDocsDone / DOC_ITEMS.length) * 0.15) * 100
+  );
 
   return (
     <div className="space-y-6">
@@ -289,7 +241,7 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Mobilität (Auto / ÖPNV), Führerscheine, Arbeitszeit & Pflichtunterlagen direkt bearbeiten.
+            Mitarbeiter anlegen, Mobilität (KFZ / ÖPNV) festlegen, Klienten zuweisen & Route automatisch berechnen.
           </p>
         </div>
 
@@ -356,7 +308,7 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
                   <button
                     type="button"
                     onClick={() => openEditWizard(emp)}
-                    title="Daten & Mobilität bearbeiten"
+                    title="Daten, Mobilität & Route bearbeiten"
                     className="p-1.5 text-slate-400 hover:text-brand-700 hover:bg-brand-50 rounded-lg transition"
                   >
                     <Pencil className="w-3.5 h-3.5" />
@@ -397,69 +349,20 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
               </div>
 
               {/* Contract overview */}
-              {(() => {
-                const assignedHours = calculateEmployeeAssignedHours(emp.id, clients);
-                const isOver = emp.contractHours > 0 && assignedHours > emp.contractHours;
-                return (
-                  <div className="pt-2 border-t border-slate-100 grid grid-cols-3 gap-2 text-center text-xs">
-                    <div>
-                      <div className="text-[10px] text-slate-400 font-semibold">Wochenstd.</div>
-                      <div className="font-bold text-slate-800">{emp.contractHours}h</div>
-                      <div
-                        className={`text-[10px] font-semibold ${
-                          isOver ? 'text-rose-600' : assignedHours > 0 ? 'text-brand-600' : 'text-slate-400'
-                        }`}
-                      >
-                        {assignedHours}h gebucht
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-[10px] text-slate-400 font-semibold">Stundenlohn</div>
-                      <div className="font-bold text-slate-800">{emp.hourlyWage.toFixed(2)} €</div>
-                    </div>
-                    <div>
-                      <div className="text-[10px] text-slate-400 font-semibold">Urlaub Rest</div>
-                      <div className="font-bold text-slate-800">{emp.remainingVacationDays} T.</div>
-                    </div>
-                  </div>
-                );
-              })()}
-
-              {/* Availability summary */}
-              {(emp.availableDays?.length || emp.earliestStartTime || emp.latestEndTime) && (
-                <div className="px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between text-[10px]">
-                  <span className="font-bold text-slate-600">
-                    {emp.availableDays?.join(', ') || 'Mo–Fr'}
-                  </span>
-                  <span className="font-mono font-semibold text-slate-500">
-                    {emp.earliestStartTime || '07:00'} – {emp.latestEndTime || '16:00'}
-                  </span>
+              <div className="pt-2 border-t border-slate-100 grid grid-cols-3 gap-2 text-center text-xs">
+                <div>
+                  <div className="text-[10px] text-slate-400 font-semibold">Wochenstd.</div>
+                  <div className="font-bold text-slate-800">{emp.contractHours}h</div>
                 </div>
-              )}
-
-              {/* Entry & Exit Date */}
-              {(emp.entryDate || emp.exitDate) && (
-                <div className="px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between text-[10px]">
-                  <span className="text-slate-600 font-semibold">
-                    {emp.entryDate
-                      ? `Eintritt: ${new Date(emp.entryDate + 'T12:00:00').toLocaleDateString('de-DE')}`
-                      : 'Eintritt: —'}
-                  </span>
-                  {emp.exitDate && (
-                    <span className="text-rose-700 font-bold">
-                      Austritt: {new Date(emp.exitDate + 'T12:00:00').toLocaleDateString('de-DE')}
-                    </span>
-                  )}
+                <div>
+                  <div className="text-[10px] text-slate-400 font-semibold">Stundenlohn</div>
+                  <div className="font-bold text-slate-800">{emp.hourlyWage.toFixed(2)} €</div>
                 </div>
-              )}
-
-              {/* Allergies */}
-              {emp.allergiesNotes && (
-                <div className="px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-900 flex items-center gap-1.5">
-                  <AlertTriangle className="w-3 h-3 text-amber-600 shrink-0" />
-                  <span className="truncate">Allergie: {emp.allergiesNotes}</span>
+                <div>
+                  <div className="text-[10px] text-slate-400 font-semibold">Urlaub Rest</div>
+                  <div className="font-bold text-slate-800">{emp.remainingVacationDays} T.</div>
                 </div>
-              )}
+              </div>
 
               {/* Personalakte Checkliste */}
               <div className="space-y-1.5">
@@ -495,48 +398,30 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
                 </div>
               </div>
 
-              {/* Address & Contact footer */}
-              <div className="pt-2 border-t border-slate-100 space-y-1.5 text-[11px] text-slate-500">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-1 truncate">
-                    <MapPin className={`w-3 h-3 shrink-0 ${emp.address ? 'text-brand-600' : 'text-amber-500'}`} />
-                    {emp.address ? (
-                      <span className="truncate text-slate-700 font-medium">{emp.address}</span>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => openEditWizard(emp)}
-                        className="text-amber-700 font-semibold hover:underline"
-                      >
-                        Adresse eintragen →
-                      </button>
-                    )}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1">
-                    <Phone className="w-3 h-3 text-slate-400" />
-                    <span>{emp.phone || '—'}</span>
-                  </span>
-                  <span className="truncate max-w-[140px] text-slate-400">{emp.email || '—'}</span>
-                </div>
+              {/* Contact footer */}
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                <span className="flex items-center gap-1">
+                  <Phone className="w-3 h-3 text-slate-400" />
+                  <span>{emp.phone || '—'}</span>
+                </span>
+                <span className="truncate max-w-[140px] text-slate-400">{emp.email || '—'}</span>
               </div>
             </div>
           );
         })}
       </div>
 
-      {/* Gamification 3-Step Employee Wizard Modal */}
+      {/* Gamification 4-Step Employee & Auto-Route Wizard */}
       {isWizardOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
-            {/* Wizard Top Header + Progress Bar */}
-            <div className="bg-gradient-to-r from-blue-900 to-blue-700 p-5 text-white">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
+            {/* Wizard Header + Progress Bar */}
+            <div className="bg-gradient-to-r from-blue-900 to-blue-700 p-4 sm:p-5 text-white shrink-0">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-5 h-5 text-blue-200" />
                   <h2 className="text-base font-bold">
-                    {editingEmployeeId ? `${name} bearbeiten` : 'Neuen Mitarbeiter einrichten'}
+                    {editingEmployeeId ? `${fullNamePreview} bearbeiten` : 'Neuen Mitarbeiter einrichten'}
                   </h2>
                 </div>
                 <button
@@ -547,31 +432,65 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
                 </button>
               </div>
               <div className="mt-3 flex items-center gap-2 text-[11px] text-blue-100">
-                <span>Schritt {step} von 3</span>
+                <span>Schritt {step} von 4</span>
                 <div className="flex-1 h-2 bg-white/20 rounded-full overflow-hidden">
                   <div
                     className="h-full bg-emerald-400 rounded-full transition-all duration-300"
-                    style={{ width: `${(step / 3) * 100}%` }}
+                    style={{ width: `${(step / 4) * 100}%` }}
                   />
                 </div>
-                <span className="font-mono font-bold">{wizardScore}% Score</span>
+                <span className="font-mono font-bold">{stepCompletion}%</span>
               </div>
             </div>
 
-            <div className="p-6 space-y-5 text-xs">
+            <div className="p-5 sm:p-6 space-y-4 text-xs overflow-y-auto flex-1">
+              {/* STEP 1: Vorname, Nachname, Adresse, Kontakt */}
               {step === 1 && (
-                <div className="space-y-4">
-                  <div className="font-bold text-sm text-slate-900">1. Wer verstärkt das A-Cura Team?</div>
-                  <div>
-                    <label className="font-bold text-slate-700 block mb-1">Vor- & Nachname *</label>
-                    <input
-                      type="text"
-                      value={name}
-                      onChange={e => setName(e.target.value)}
-                      placeholder="z.B. Ayse Yilmaz"
-                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-brand-600"
-                      autoFocus
-                    />
+                <div className="space-y-3.5">
+                  <div className="font-bold text-sm text-slate-900">1. Stammdaten & Wohnadresse</div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Vorname *</label>
+                      <input
+                        type="text"
+                        value={firstName}
+                        onChange={e => setFirstName(e.target.value)}
+                        placeholder="z.B. Viktoriia"
+                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-brand-600"
+                        autoFocus
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Nachname *</label>
+                      <input
+                        type="text"
+                        value={lastName}
+                        onChange={e => setLastName(e.target.value)}
+                        placeholder="z.B. Savitska"
+                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-brand-600"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <div className="col-span-2">
+                      <label className="font-bold text-slate-700 block mb-1">Straße & Hausnummer</label>
+                      <input
+                        type="text"
+                        value={streetAddress}
+                        onChange={e => setStreetAddress(e.target.value)}
+                        placeholder="z.B. Braunfelser Str. 11"
+                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">PLZ / Ort</label>
+                      <input
+                        type="text"
+                        value={zipCity}
+                        onChange={e => setZipCity(e.target.value)}
+                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+                      />
+                    </div>
                   </div>
                   <div>
                     <label className="font-bold text-slate-700 block mb-1.5">Rolle im Team</label>
@@ -592,7 +511,7 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
                       ))}
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-2.5">
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">Handynummer</label>
                       <input
@@ -614,40 +533,16 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
                       />
                     </div>
                   </div>
-                  <div>
-                    <label className="font-bold text-slate-700 block mb-1">
-                      Wohnadresse (Startpunkt für beste Route)
-                    </label>
-                    <input
-                      type="text"
-                      value={address}
-                      onChange={e => setAddress(e.target.value)}
-                      placeholder="z.B. Frankfurter Str. 42, 35578 Wetzlar"
-                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-brand-600"
-                    />
-                  </div>
-                  <div>
-                    <label className="font-bold text-slate-700 block mb-1">
-                      Allergien / Unverträglichkeiten (optional)
-                    </label>
-                    <input
-                      type="text"
-                      value={allergiesNotes}
-                      onChange={e => setAllergiesNotes(e.target.value)}
-                      placeholder="z.B. Katzenhaare, Hundehaare, Latex, Duftstoffe (leer = keine)"
-                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-brand-600"
-                    />
-                  </div>
                 </div>
               )}
 
+              {/* STEP 2: Mobilität & KFZ */}
               {step === 2 && (
                 <div className="space-y-4">
                   <div className="font-bold text-sm text-slate-900">
-                    2. Mobilität: Wie fährt {name.split(' ')[0] || 'die Person'} zu den Kunden?
+                    2. Mobilität & KFZ: Wie fährt {firstName || 'sie'} zu den Kunden?
                   </div>
 
-                  {/* Driver License Toggle */}
                   <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
                     <div>
                       <div className="font-bold text-slate-900">Führerschein Klasse B vorhanden?</div>
@@ -675,7 +570,6 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
                     </div>
                   </div>
 
-                  {/* 4 Visual Mobility Cards */}
                   <div className="grid grid-cols-2 gap-2.5">
                     {[
                       { id: 'eigenes_pkw' as MobilityChoice, icon: Car, title: 'Eigenes Auto', sub: 'Fährt eigenen PKW' },
@@ -713,10 +607,11 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
                 </div>
               )}
 
+              {/* STEP 3: Arbeitszeiten & Personalakte */}
               {step === 3 && (
                 <div className="space-y-4">
                   <div className="font-bold text-sm text-slate-900">
-                    3. Arbeitszeit & Personalakte ({wizardDocsDone}/{DOC_ITEMS.length} komplett)
+                    3. Arbeitszeiten, Lohn & Personalakte ({wizardDocsDone}/{DOC_ITEMS.length})
                   </div>
 
                   <div>
@@ -744,7 +639,16 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
                     </div>
                   </div>
 
-                  <div className={`grid gap-3 ${editingEmployeeId ? 'grid-cols-3' : 'grid-cols-2'}`}>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Typische Arbeitszeit</label>
+                      <input
+                        type="text"
+                        value={workTimeRange}
+                        onChange={e => setWorkTimeRange(e.target.value)}
+                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono"
+                      />
+                    </div>
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">Stundenlohn (€)</label>
                       <input
@@ -755,127 +659,22 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
                         className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold"
                       />
                     </div>
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">Urlaubstage / Jahr</label>
-                      <input
-                        type="number"
-                        min={0}
-                        max={40}
-                        value={vacationDays}
-                        onChange={e => {
-                          const val = Math.max(0, Number(e.target.value) || 0);
-                          setVacationDays(val);
-                          if (!editingEmployeeId) setRemainingVacationDays(val);
-                        }}
-                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold"
-                      />
-                    </div>
-                    {editingEmployeeId && (
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-1">Resturlaub (Tage)</label>
-                        <input
-                          type="number"
-                          min={0}
-                          max={40}
-                          value={remainingVacationDays}
-                          onChange={e => setRemainingVacationDays(Math.max(0, Number(e.target.value) || 0))}
-                          className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold"
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">Eintrittsdatum</label>
-                      <input
-                        type="date"
-                        value={entryDate}
-                        onChange={e => setEntryDate(e.target.value)}
-                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono"
-                      />
-                    </div>
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">Austrittsdatum (optional)</label>
-                      <input
-                        type="date"
-                        value={exitDate}
-                        onChange={e => setExitDate(e.target.value)}
-                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2.5">
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">Beschäftigungsart</label>
-                      <select
-                        value={employmentType}
-                        onChange={e => setEmploymentType(e.target.value as 'Minijob' | 'Teilzeit' | 'Vollzeit')}
-                        className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold"
-                      >
-                        <option value="Minijob">Minijob</option>
-                        <option value="Teilzeit">Teilzeit</option>
-                        <option value="Vollzeit">Vollzeit</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">Steuerklasse</label>
-                      <select
-                        value={taxClass}
-                        onChange={e => setTaxClass(e.target.value as any)}
-                        className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold"
-                      >
-                        {(['I', 'II', 'III', 'IV', 'V', 'VI'] as const).map(c => (
-                          <option key={c} value={c}>
-                            Kl. {c}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">Krankenkasse</label>
-                      <input
-                        type="text"
-                        value={healthInsurance}
-                        onChange={e => setHealthInsurance(e.target.value)}
-                        placeholder="AOK Hessen"
-                        className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl"
-                      />
-                    </div>
                   </div>
 
                   <div>
-                    <label className="font-bold text-slate-700 block mb-1">IBAN (für Lohnüberweisung)</label>
-                    <input
-                      type="text"
-                      value={iban}
-                      onChange={e => setIban(e.target.value)}
-                      placeholder="DE89 3704 0044 ..."
-                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="font-bold text-slate-700 block mb-1.5">
-                      Verfügbare Arbeitstage
-                    </label>
-                    <div className="flex flex-wrap gap-1.5">
-                      {DAYS_OF_WEEK.map(d => {
-                        const active = availableDays.includes(d);
+                    <label className="font-bold text-slate-700 block mb-1.5">Arbeitstage</label>
+                    <div className="flex gap-1.5 flex-wrap">
+                      {['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'].map(d => {
+                        const active = workDays.includes(d);
                         return (
                           <button
                             key={d}
                             type="button"
                             onClick={() =>
-                              setAvailableDays(prev =>
-                                active ? prev.filter(x => x !== d) : [...prev, d]
-                              )
+                              setWorkDays(prev => (active ? prev.filter(x => x !== d) : [...prev, d]))
                             }
-                            className={`px-3 py-1.5 rounded-xl font-bold border transition ${
-                              active
-                                ? 'bg-brand-700 text-white border-brand-700'
-                                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                            className={`px-3 py-1.5 rounded-lg font-bold border transition ${
+                              active ? 'bg-brand-700 text-white border-brand-700' : 'bg-white text-slate-600 border-slate-200'
                             }`}
                           >
                             {d}
@@ -885,35 +684,10 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">
-                        Früheste Arbeitszeit
-                      </label>
-                      <input
-                        type="time"
-                        value={earliestStartTime}
-                        onChange={e => setEarliestStartTime(e.target.value)}
-                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold"
-                      />
-                    </div>
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">
-                        Späteste Arbeitszeit
-                      </label>
-                      <input
-                        type="time"
-                        value={latestEndTime}
-                        onChange={e => setLatestEndTime(e.target.value)}
-                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold"
-                      />
-                    </div>
-                  </div>
-
                   <div>
                     <label className="font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
                       <FileCheck className="w-4 h-4 text-brand-600" />
-                      Welche Unterlagen liegen schon vor?
+                      Unterlagen vorhanden?
                     </label>
                     <div className="flex flex-wrap gap-1.5">
                       {DOC_ITEMS.map(d => {
@@ -939,12 +713,79 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
                 </div>
               )}
 
+              {/* STEP 4: Klienten zuweisen -> Route automatisch berechnen! */}
+              {step === 4 && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                      <Users className="w-4 h-4 text-brand-600" />
+                      <span>4. Patienten zuweisen ({selectedClientIds.length} gewählt)</span>
+                    </div>
+                    {selectedClientIds.length > 0 && (
+                      <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
+                        Route wird erstellt!
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    Wähle die Klienten aus, die {firstName || 'diese Mitarbeiterin'} fährt – danach berechnet das System automatisch die kürzeste Route durch Wetzlar!
+                  </p>
+
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={clientSearch}
+                      onChange={e => setClientSearch(e.target.value)}
+                      placeholder="Klient oder Stadtteil (z.B. Nauborn, Lahnau) suchen..."
+                      className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:ring-2 focus:ring-brand-500"
+                    />
+                  </div>
+
+                  <div className="max-h-56 overflow-y-auto space-y-1.5 pr-1">
+                    {filteredClientsForWizard.map(c => {
+                      const checked = selectedClientIds.includes(c.id);
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() =>
+                            setSelectedClientIds(prev =>
+                              checked ? prev.filter(id => id !== c.id) : [...prev, c.id]
+                            )
+                          }
+                          className={`w-full p-2.5 rounded-xl border text-left flex items-center justify-between transition ${
+                            checked
+                              ? 'bg-brand-50 border-brand-500 ring-1 ring-brand-500'
+                              : 'bg-white border-slate-200 hover:bg-slate-50'
+                          }`}
+                        >
+                          <div className="min-w-0 pr-2">
+                            <div className="font-bold text-slate-900 truncate">{c.name}</div>
+                            <div className="text-[10px] text-slate-500 truncate">
+                              {c.address || 'Adresse offen'}, {c.city} · PG {c.careLevel}
+                            </div>
+                          </div>
+                          <div
+                            className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 border ${
+                              checked ? 'bg-brand-600 border-brand-600 text-white' : 'border-slate-300 bg-white'
+                            }`}
+                          >
+                            {checked && <CheckCircle2 className="w-3.5 h-3.5" />}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {/* Navigation Buttons */}
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-between shrink-0">
                 {step > 1 ? (
                   <button
                     type="button"
-                    onClick={() => setStep((step - 1) as 1 | 2)}
+                    onClick={() => setStep((step - 1) as 1 | 2 | 3)}
                     className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl flex items-center gap-1.5"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
@@ -954,11 +795,11 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
                   <div />
                 )}
 
-                {step < 3 ? (
+                {step < 4 ? (
                   <button
                     type="button"
-                    disabled={step === 1 && !name.trim()}
-                    onClick={() => setStep((step + 1) as 2 | 3)}
+                    disabled={step === 1 && !firstName.trim()}
+                    onClick={() => setStep((step + 1) as 2 | 3 | 4)}
                     className="px-5 py-2.5 bg-brand-700 hover:bg-brand-800 disabled:opacity-40 text-white font-bold rounded-xl flex items-center gap-1.5"
                   >
                     Weiter
@@ -968,10 +809,16 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
                   <button
                     type="button"
                     onClick={handleSaveWizard}
-                    className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl flex items-center gap-1.5 shadow-sm"
+                    className="px-4 sm:px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl flex items-center gap-1.5 shadow-sm"
                   >
-                    <CheckCircle2 className="w-4 h-4" />
-                    {editingEmployeeId ? 'Änderungen speichern' : 'Mitarbeiter anlegen!'}
+                    <Route className="w-4 h-4" />
+                    <span>
+                      {selectedClientIds.length > 0
+                        ? `Speichern & Route berechnen (${selectedClientIds.length})`
+                        : editingEmployeeId
+                        ? 'Änderungen speichern'
+                        : 'Mitarbeiter speichern'}
+                    </span>
                   </button>
                 )}
               </div>

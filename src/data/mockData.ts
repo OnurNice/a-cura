@@ -3199,11 +3199,11 @@ export const INITIAL_CLIENTS: Client[] = [
 export const INITIAL_TOURS: Tour[] = [
   {
     "id": "tour-1",
-    "name": "Tour 1: Wetzlar Süd & Nauborn",
+    "name": "Tour Viktoriia Savitska: Wetzlar Süd & Nauborn",
     "shift": "Früh",
     "date": "2026-11-26",
-    "driverId": "emp-2",
-    "vehicle": "Einsatzfahrzeug 1",
+    "driverId": "emp-26",
+    "vehicle": "PKW / Führerschein (Kl. B)",
     "stops": [
       {
         "id": "stop-tour-1-1",
@@ -3266,11 +3266,11 @@ export const INITIAL_TOURS: Tour[] = [
   },
   {
     "id": "tour-2",
-    "name": "Tour 2: Naunheim, Garbenheim & Lahnau",
+    "name": "Tour Liudmyla Ozerova: Naunheim, Garbenheim & Lahnau",
     "shift": "Früh",
     "date": "2026-11-26",
-    "driverId": "emp-4",
-    "vehicle": "Einsatzfahrzeug 2",
+    "driverId": "emp-12",
+    "vehicle": "PKW / Führerschein (Kl. B)",
     "stops": [
       {
         "id": "stop-tour-2-1",
@@ -3323,140 +3323,6 @@ export const INITIAL_TOURS: Tour[] = [
         "order": 6,
         "plannedArrival": "13:50",
         "plannedDeparture": "14:50",
-        "status": "pending",
-        "completedServices": []
-      }
-    ],
-    "totalDistanceKm": 0,
-    "totalDurationMin": 0,
-    "status": "geplant"
-  },
-  {
-    "id": "tour-3",
-    "name": "Tour 3: Niedergirmes, Hermannstein & Aßlar",
-    "shift": "Früh",
-    "date": "2026-11-26",
-    "driverId": "emp-9",
-    "vehicle": "Einsatzfahrzeug 3",
-    "stops": [
-      {
-        "id": "stop-tour-3-1",
-        "clientId": "cl-14",
-        "order": 1,
-        "plannedArrival": "08:00",
-        "plannedDeparture": "09:00",
-        "status": "pending",
-        "completedServices": []
-      },
-      {
-        "id": "stop-tour-3-2",
-        "clientId": "cl-15",
-        "order": 2,
-        "plannedArrival": "09:10",
-        "plannedDeparture": "10:10",
-        "status": "pending",
-        "completedServices": []
-      },
-      {
-        "id": "stop-tour-3-3",
-        "clientId": "cl-16",
-        "order": 3,
-        "plannedArrival": "10:20",
-        "plannedDeparture": "11:20",
-        "status": "pending",
-        "completedServices": []
-      },
-      {
-        "id": "stop-tour-3-4",
-        "clientId": "cl-17",
-        "order": 4,
-        "plannedArrival": "11:30",
-        "plannedDeparture": "12:30",
-        "status": "pending",
-        "completedServices": []
-      },
-      {
-        "id": "stop-tour-3-5",
-        "clientId": "cl-19",
-        "order": 5,
-        "plannedArrival": "12:40",
-        "plannedDeparture": "13:40",
-        "status": "pending",
-        "completedServices": []
-      },
-      {
-        "id": "stop-tour-3-6",
-        "clientId": "cl-20",
-        "order": 6,
-        "plannedArrival": "13:50",
-        "plannedDeparture": "14:50",
-        "status": "pending",
-        "completedServices": []
-      }
-    ],
-    "totalDistanceKm": 0,
-    "totalDurationMin": 0,
-    "status": "geplant"
-  },
-  {
-    "id": "tour-4",
-    "name": "Tour 4: Nachmittag & Verhinderungspflege",
-    "shift": "Spät",
-    "date": "2026-11-26",
-    "driverId": "emp-10",
-    "vehicle": "Einsatzfahrzeug 4",
-    "stops": [
-      {
-        "id": "stop-tour-4-1",
-        "clientId": "cl-21",
-        "order": 1,
-        "plannedArrival": "14:00",
-        "plannedDeparture": "15:00",
-        "status": "pending",
-        "completedServices": []
-      },
-      {
-        "id": "stop-tour-4-2",
-        "clientId": "cl-22",
-        "order": 2,
-        "plannedArrival": "15:10",
-        "plannedDeparture": "16:10",
-        "status": "pending",
-        "completedServices": []
-      },
-      {
-        "id": "stop-tour-4-3",
-        "clientId": "cl-23",
-        "order": 3,
-        "plannedArrival": "16:20",
-        "plannedDeparture": "17:20",
-        "status": "pending",
-        "completedServices": []
-      },
-      {
-        "id": "stop-tour-4-4",
-        "clientId": "cl-24",
-        "order": 4,
-        "plannedArrival": "17:30",
-        "plannedDeparture": "18:30",
-        "status": "pending",
-        "completedServices": []
-      },
-      {
-        "id": "stop-tour-4-5",
-        "clientId": "cl-25",
-        "order": 5,
-        "plannedArrival": "18:40",
-        "plannedDeparture": "19:40",
-        "status": "pending",
-        "completedServices": []
-      },
-      {
-        "id": "stop-tour-4-6",
-        "clientId": "cl-26",
-        "order": 6,
-        "plannedArrival": "19:50",
-        "plannedDeparture": "20:50",
         "status": "pending",
         "completedServices": []
       }

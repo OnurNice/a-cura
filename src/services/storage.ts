@@ -14,15 +14,15 @@ import {
 } from './supabase';
 
 const STORAGE_KEYS = {
-  EMPLOYEES: 'a_cura_employees_v6',
-  CLIENTS: 'a_cura_clients_v6',
-  TOURS: 'a_cura_tours_v6',
-  SHIFTS: 'a_cura_shifts_v6',
-  ABSENCES: 'a_cura_absences_v6',
-  PAYROLL: 'a_cura_payroll_v6',
-  NOTIFICATIONS: 'a_cura_notifications_v6',
-  MESSAGES: 'a_cura_messages_v6',
-  AUTH: 'a_cura_auth_v6'
+  EMPLOYEES: 'a_cura_employees_v7',
+  CLIENTS: 'a_cura_clients_v7',
+  TOURS: 'a_cura_tours_v7',
+  SHIFTS: 'a_cura_shifts_v7',
+  ABSENCES: 'a_cura_absences_v7',
+  PAYROLL: 'a_cura_payroll_v7',
+  NOTIFICATIONS: 'a_cura_notifications_v7',
+  MESSAGES: 'a_cura_messages_v7',
+  AUTH: 'a_cura_auth_v7'
 };
 
 export const StorageService = {
