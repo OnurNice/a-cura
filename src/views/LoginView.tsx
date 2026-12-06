@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Lock, ShieldCheck, Car, Building2, ArrowRight, Globe } from 'lucide-react';
+import { Lock, ShieldCheck, Car, Building2, ArrowRight, Globe, Download, Smartphone } from 'lucide-react';
 import { Employee } from '../types';
+import { triggerPwaInstall } from '../lib/pwaInstall';
 
 export interface AuthSession {
   role: 'admin' | 'driver';
@@ -26,6 +27,21 @@ export const LoginView: React.FC<LoginViewProps> = ({
   );
   const [driverPin, setDriverPin] = useState('');
   const [error, setError] = useState('');
+  const [installHint, setInstallHint] = useState<string | null>(null);
+
+  const handleInstallClick = async (targetRole: 'admin' | 'driver') => {
+    setLoginMode(targetRole);
+    const result = await triggerPwaInstall();
+    if (result === 'manual') {
+      setInstallHint(
+        targetRole === 'driver'
+          ? 'Pfleger-App installieren: In Chrome oben rechts auf ⋮ → „App installieren“ tippen (iPhone: Teilen □↑ → „Zum Home-Bildschirm“). Danach PIN 1234 nutzen!'
+          : 'Leitungs-App installieren: In Chrome oben rechts auf ⋮ → „App installieren“ tippen (iPhone: Teilen □↑ → „Zum Home-Bildschirm“). Danach mit acura2026 anmelden!'
+      );
+    } else if (result === 'accepted') {
+      setInstallHint('✅ A-CURA App wird auf deinem Startbildschirm installiert!');
+    }
+  };
 
   const handleAdminSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -184,7 +200,44 @@ export const LoginView: React.FC<LoginViewProps> = ({
             </form>
           )}
 
-          <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+          {/* App Download Box für Leitung & Pfleger */}
+          <div className="mt-5 pt-4 border-t border-slate-100 space-y-2.5">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+              <Smartphone className="w-4 h-4 text-blue-700" />
+              <span>App direkt aufs Handy herunterladen</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => handleInstallClick('admin')}
+                className="p-2.5 rounded-xl border border-blue-200 bg-blue-50/70 hover:bg-blue-100 text-blue-900 text-left transition flex items-center gap-2"
+              >
+                <Download className="w-4 h-4 text-blue-700 shrink-0" />
+                <div>
+                  <div className="text-[11px] font-bold leading-tight">Leitungs-Version</div>
+                  <div className="text-[10px] text-blue-700">Für Mehtap / Büro</div>
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleInstallClick('driver')}
+                className="p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-900 text-left transition flex items-center gap-2"
+              >
+                <Download className="w-4 h-4 text-emerald-700 shrink-0" />
+                <div>
+                  <div className="text-[11px] font-bold leading-tight">Pfleger-Version</div>
+                  <div className="text-[10px] text-emerald-700">Für Fahrer im Auto</div>
+                </div>
+              </button>
+            </div>
+            {installHint && (
+              <div className="p-2.5 rounded-xl bg-slate-100 border border-slate-200 text-[11px] text-slate-700 leading-relaxed">
+                {installHint}
+              </div>
+            )}
+          </div>
+
+          <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
             <span>DSGVO-geschützt · IK 460616286</span>
             <button
               type="button"

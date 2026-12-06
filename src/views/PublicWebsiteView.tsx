@@ -15,8 +15,11 @@ import {
   Baby,
   Flower2,
   FileCheck2,
-  UserCheck
+  UserCheck,
+  Download,
+  Smartphone
 } from 'lucide-react';
+import { triggerPwaInstall } from '../lib/pwaInstall';
 
 interface PublicWebsiteViewProps {
   onSwitchToApp: () => void;
@@ -307,6 +310,46 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               </button>
             </form>
           )}
+        </div>
+      </section>
+
+      {/* Interner App-Download für Leitung & Pfleger */}
+      <section className="py-10 bg-slate-100 border-t border-slate-200">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center space-y-4">
+          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-700 bg-brand-50 px-3 py-1 rounded-full border border-brand-200">
+            <Smartphone className="w-3.5 h-3.5" />
+            <span>Für A-CURA Team & Geschäftsführung</span>
+          </div>
+          <h3 className="text-lg font-extrabold text-slate-900">
+            A-CURA App direkt aufs Handy herunterladen
+          </h3>
+          <p className="text-xs text-slate-500 max-w-md mx-auto">
+            Ohne App Store & ohne Warnung direkt auf Android & iPhone installieren:
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
+            <button
+              type="button"
+              onClick={async () => {
+                const res = await triggerPwaInstall();
+                if (res === 'manual') onSwitchToApp();
+              }}
+              className="w-full sm:w-auto px-5 py-3 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold shadow-sm inline-flex items-center justify-center gap-2 transition"
+            >
+              <Download className="w-4 h-4" />
+              <span>Leitungs-Version herunterladen (Mehtap)</span>
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                const res = await triggerPwaInstall();
+                if (res === 'manual') onSwitchToApp();
+              }}
+              className="w-full sm:w-auto px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm inline-flex items-center justify-center gap-2 transition"
+            >
+              <Download className="w-4 h-4" />
+              <span>Pfleger-Version herunterladen (Fahrer)</span>
+            </button>
+          </div>
         </div>
       </section>
 
