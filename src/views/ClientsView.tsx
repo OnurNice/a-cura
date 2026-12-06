@@ -463,8 +463,13 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Client List (5 cols) */}
         <div className="lg:col-span-5 space-y-2.5 lg:max-h-[720px] lg:overflow-y-auto pr-0.5">
-          <div className="text-[11px] text-slate-400 font-medium px-1">
-            Tipp: Klient kurz antippen für Details · <strong className="text-slate-600">Lange drücken</strong> zum Bearbeiten
+          <div className="flex items-center justify-between text-[11px] text-slate-500 font-medium px-1">
+            <span>
+              <strong className="text-slate-700">
+                {clients.filter(c => c.assignedDriverId).length}/{clients.length}
+              </strong>{' '}
+              zugeordnet · Lange drücken = Bearbeiten
+            </span>
           </div>
           {filteredClients.map(client => {
             const isSelected = client.id === selectedClientId;
@@ -514,8 +519,8 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   </div>
                 </div>
 
-                {/* Days tags & Driver badge */}
-                <div className="flex items-center justify-between gap-2">
+                {/* Days tags & Quick Driver Assignment */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                   <div className="flex items-center gap-1">
                     {daysOfWeek.map(d => {
                       const isActive = client.visitDays.includes(d as any);
@@ -533,16 +538,37 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                       );
                     })}
                   </div>
-                  <span
-                    className={`text-[10px] font-bold px-2 py-0.5 rounded-md inline-flex items-center gap-1 truncate max-w-[140px] ${
-                      assignedDriver
-                        ? 'bg-blue-50 text-brand-700 border border-blue-200/70'
-                        : 'bg-amber-50 text-amber-700 border border-amber-200/70'
-                    }`}
+                  <div
+                    className="flex items-center gap-1 flex-wrap"
+                    onClick={e => e.stopPropagation()}
+                    onTouchStart={e => e.stopPropagation()}
+                    onMouseDown={e => e.stopPropagation()}
                   >
-                    <Car className="w-2.5 h-2.5 shrink-0" />
-                    <span className="truncate">{assignedDriver ? assignedDriver.name : 'Kein Fahrer'}</span>
-                  </span>
+                    {driverOptions.slice(0, 3).map(emp => {
+                      const isAssigned = client.assignedDriverId === emp.id;
+                      const shortName = emp.name.split(' ')[0];
+                      return (
+                        <button
+                          key={emp.id}
+                          type="button"
+                          onClick={() =>
+                            onUpdateClient({
+                              ...client,
+                              assignedDriverId: isAssigned ? undefined : emp.id
+                            })
+                          }
+                          className={`text-[10px] font-bold px-2 py-1 rounded-lg border transition inline-flex items-center gap-1 ${
+                            isAssigned
+                              ? 'bg-brand-700 text-white border-brand-700 shadow-xs'
+                              : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-brand-50 hover:text-brand-700'
+                          }`}
+                        >
+                          <Car className="w-2.5 h-2.5 shrink-0" />
+                          <span>{shortName}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             );
