@@ -35,6 +35,26 @@ interface ClientsViewProps {
   onUpdateClient: (client: Client) => void;
 }
 
+const PFLEGEKASSEN_LIST = [
+  'AOK Hessen',
+  'AOK Rheinland-Pfalz / Saarland',
+  'Bahn-BKK Frankfurt',
+  'Barmer',
+  'BKK 24',
+  'BKK Freudenberg',
+  'DAK-Gesundheit',
+  'Debeka-BKK',
+  'Hanseatische Krankenkasse',
+  'IKK Brandenburg',
+  'IKK Südwest',
+  'KKH',
+  'Knappschaft',
+  'Lahn-Dill-Kreis (Sozialamt / HZP)',
+  'SBK',
+  'Techniker Krankenkasse',
+  'Privat versichert (Selbstzahler)'
+];
+
 export const ClientsView: React.FC<ClientsViewProps> = ({
   clients,
   employees,
@@ -1105,23 +1125,35 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                     </p>
                   </div>
                   <div>
-                    <label className="font-bold text-slate-700 block mb-1.5">Pflegekasse</label>
-                    <div className="flex flex-wrap gap-1.5 mb-2">
-                      {['AOK Hessen', 'Techniker Krankenkasse', 'Barmer', 'DAK-Gesundheit', 'IKK classic'].map(k => (
-                        <button
-                          key={k}
-                          type="button"
-                          onClick={() => setNewInsurance(k)}
-                          className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition ${
-                            newInsurance === k
-                              ? 'bg-brand-50 text-brand-800 border-brand-600'
-                              : 'bg-white text-slate-600 border-slate-200'
-                          }`}
-                        >
+                    <label className="font-bold text-slate-700 block mb-1.5">Pflegekasse / Kostenträger</label>
+                    <select
+                      value={newInsurance}
+                      onChange={e => setNewInsurance(e.target.value)}
+                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 mb-2 outline-none focus:ring-2 focus:ring-brand-600"
+                    >
+                      {!PFLEGEKASSEN_LIST.includes(newInsurance) && newInsurance && (
+                        <option value={newInsurance}>{newInsurance}</option>
+                      )}
+                      {PFLEGEKASSEN_LIST.map(k => (
+                        <option key={k} value={k}>
                           {k}
-                        </button>
+                        </option>
                       ))}
-                    </div>
+                    </select>
+
+                    {newInsurance.includes('Lahn-Dill-Kreis') && (
+                      <div className="mb-2 p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-[11px] text-blue-900">
+                        📧 <strong>Ansprechpartner:</strong> Fachdienst Hilfen für pflegebedürftige Menschen ·{' '}
+                        <span className="font-mono underline">hzp@lahn-dill-kreis.de</span>
+                      </div>
+                    )}
+
+                    {newInsurance.includes('Privat') && (
+                      <div className="mb-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900">
+                        ℹ️ <strong>Hinweis zu privat versicherten Kunden:</strong> Die Rechnung wird direkt an die versicherte Person adressiert und auf Wunsch per Post oder E-Mail versendet.
+                      </div>
+                    )}
+
                     <input
                       type="text"
                       value={newInsuranceNumber}
