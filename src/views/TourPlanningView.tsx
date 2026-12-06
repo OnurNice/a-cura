@@ -114,7 +114,7 @@ export const TourPlanningView: React.FC<TourPlanningViewProps> = ({
 
       {/* Tour Selection & Driver */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center bg-slate-100 p-1 rounded-lg">
+        <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-lg max-w-full">
           {tours.map(tour => {
             const isSelected = tour.id === selectedTourId;
             return (

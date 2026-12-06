@@ -152,13 +152,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }
               }}
               title="Stammdaten neu laden"
-              className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition"
+              className="hidden sm:inline-flex p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition"
             >
               <RotateCcw className="w-4 h-4" />
             </button>
 
-            <div className="flex items-center gap-2.5 pl-3 border-l border-slate-200">
-              <div className="w-8 h-8 rounded-full bg-brand-700 text-white font-bold text-xs flex items-center justify-center ring-1 ring-brand-200">
+            <div className="flex items-center gap-2 sm:pl-3 sm:border-l sm:border-slate-200">
+              <div className="hidden sm:flex w-8 h-8 rounded-full bg-brand-700 text-white font-bold text-xs items-center justify-center ring-1 ring-brand-200">
                 {(authSession?.userName || 'Mehtap Sarac')
                   .split(' ')
                   .map(n => n[0])
