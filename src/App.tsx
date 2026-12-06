@@ -65,19 +65,24 @@ export function App() {
     StorageService.saveMessages(messages);
   }, [messages]);
 
-  // Hydrate live data from Supabase if configured
+  // Hydrate live data from Online DB (Cloudflare KV / Supabase) + 15s background sync
   useEffect(() => {
-    StorageService.loadFromSupabase().then(remote => {
-      if (!remote) return;
-      if (remote.employees) setEmployees(remote.employees);
-      if (remote.clients) setClients(remote.clients);
-      if (remote.tours) setTours(remote.tours);
-      if (remote.shifts) setShifts(remote.shifts);
-      if (remote.absences) setAbsences(remote.absences);
-      if (remote.payroll) setPayroll(remote.payroll);
-      if (remote.notifications) setNotifications(remote.notifications);
-      if (remote.messages) setMessages(remote.messages);
-    });
+    const pullRemote = () => {
+      StorageService.loadFromSupabase().then(remote => {
+        if (!remote) return;
+        if (remote.employees) setEmployees(remote.employees);
+        if (remote.clients) setClients(remote.clients);
+        if (remote.tours) setTours(remote.tours);
+        if (remote.shifts) setShifts(remote.shifts);
+        if (remote.absences) setAbsences(remote.absences);
+        if (remote.payroll) setPayroll(remote.payroll);
+        if (remote.notifications) setNotifications(remote.notifications);
+        if (remote.messages) setMessages(remote.messages);
+      });
+    };
+    pullRemote();
+    const timer = window.setInterval(pullRemote, 15000);
+    return () => window.clearInterval(timer);
   }, []);
 
   const pushNotification = (

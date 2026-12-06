@@ -25,6 +25,8 @@ const STORAGE_KEYS = {
   AUTH: 'a_cura_auth_v7'
 };
 
+let remoteHydrated = false;
+
 export const StorageService = {
   getEmployees(): Employee[] {
     const data = localStorage.getItem(STORAGE_KEYS.EMPLOYEES);
@@ -41,7 +43,7 @@ export const StorageService = {
 
   saveEmployees(employees: Employee[]): void {
     localStorage.setItem(STORAGE_KEYS.EMPLOYEES, JSON.stringify(employees));
-    void syncCollectionToSupabase('acura_employees', employees);
+    if (remoteHydrated) void syncCollectionToSupabase('acura_employees', employees);
   },
 
   getClients(): Client[] {
@@ -59,7 +61,7 @@ export const StorageService = {
 
   saveClients(clients: Client[]): void {
     localStorage.setItem(STORAGE_KEYS.CLIENTS, JSON.stringify(clients));
-    void syncCollectionToSupabase('acura_clients', clients);
+    if (remoteHydrated) void syncCollectionToSupabase('acura_clients', clients);
   },
 
   getTours(): Tour[] {
@@ -77,7 +79,7 @@ export const StorageService = {
 
   saveTours(tours: Tour[]): void {
     localStorage.setItem(STORAGE_KEYS.TOURS, JSON.stringify(tours));
-    void syncCollectionToSupabase('acura_tours', tours);
+    if (remoteHydrated) void syncCollectionToSupabase('acura_tours', tours);
   },
 
   getShifts(): Shift[] {
@@ -95,7 +97,7 @@ export const StorageService = {
 
   saveShifts(shifts: Shift[]): void {
     localStorage.setItem(STORAGE_KEYS.SHIFTS, JSON.stringify(shifts));
-    void syncCollectionToSupabase('acura_shifts', shifts);
+    if (remoteHydrated) void syncCollectionToSupabase('acura_shifts', shifts);
   },
 
   getAbsences(): Absence[] {
@@ -113,7 +115,7 @@ export const StorageService = {
 
   saveAbsences(absences: Absence[]): void {
     localStorage.setItem(STORAGE_KEYS.ABSENCES, JSON.stringify(absences));
-    void syncCollectionToSupabase('acura_absences', absences);
+    if (remoteHydrated) void syncCollectionToSupabase('acura_absences', absences);
   },
 
   getPayroll(): PayrollRecord[] {
@@ -131,7 +133,7 @@ export const StorageService = {
 
   savePayroll(payroll: PayrollRecord[]): void {
     localStorage.setItem(STORAGE_KEYS.PAYROLL, JSON.stringify(payroll));
-    void syncCollectionToSupabase('acura_payroll', payroll);
+    if (remoteHydrated) void syncCollectionToSupabase('acura_payroll', payroll);
   },
 
   getNotifications(): AppNotification[] {
@@ -146,7 +148,7 @@ export const StorageService = {
 
   saveNotifications(notifications: AppNotification[]): void {
     localStorage.setItem(STORAGE_KEYS.NOTIFICATIONS, JSON.stringify(notifications));
-    void syncCollectionToSupabase('acura_notifications', notifications);
+    if (remoteHydrated) void syncCollectionToSupabase('acura_notifications', notifications);
   },
 
   getMessages(): ChatMessage[] {
@@ -161,7 +163,7 @@ export const StorageService = {
 
   saveMessages(messages: ChatMessage[]): void {
     localStorage.setItem(STORAGE_KEYS.MESSAGES, JSON.stringify(messages));
-    void syncCollectionToSupabase('acura_messages', messages);
+    if (remoteHydrated) void syncCollectionToSupabase('acura_messages', messages);
   },
 
   async loadFromSupabase(): Promise<{
@@ -186,6 +188,7 @@ export const StorageService = {
         fetchCollectionFromSupabase<AppNotification>('acura_notifications'),
         fetchCollectionFromSupabase<ChatMessage>('acura_messages')
       ]);
+    remoteHydrated = true;
     return {
       employees: employees && employees.length > 0 ? employees : undefined,
       clients: clients && clients.length > 0 ? clients : undefined,

@@ -1,11 +1,19 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "a-cura",
+  "main": "worker.ts",
   "compatibility_date": "2026-12-01",
   "observability": {
     "enabled": true
   },
   "assets": {
+    "binding": "ASSETS",
     "not_found_handling": "single-page-application"
-  }
+  },
+  "kv_namespaces": [
+    {
+      "binding": "ACURA_DB",
+      "id": "478b4156f5954c46a05972c0f338d84a"
+    }
+  ]
 }
