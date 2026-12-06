@@ -79,6 +79,43 @@ export const LoginView: React.FC<LoginViewProps> = ({
           </p>
         </div>
 
+        {/* App Download Box für Leitung & Pfleger (Ganz oben!) */}
+        <div className="p-4 sm:px-6 bg-slate-50/90 border-b border-slate-200 space-y-2.5">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+            <Smartphone className="w-4 h-4 text-blue-700" />
+            <span>App direkt aufs Handy herunterladen</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => handleInstallClick('admin')}
+              className="p-2.5 rounded-xl border border-blue-200 bg-blue-50/80 hover:bg-blue-100 text-blue-900 text-left transition flex items-center gap-2"
+            >
+              <Download className="w-4 h-4 text-blue-700 shrink-0" />
+              <div>
+                <div className="text-[11px] font-bold leading-tight">Leitungs-Version</div>
+                <div className="text-[10px] text-blue-700">Für Mehtap / Büro</div>
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleInstallClick('driver')}
+              className="p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/80 hover:bg-emerald-100 text-emerald-900 text-left transition flex items-center gap-2"
+            >
+              <Download className="w-4 h-4 text-emerald-700 shrink-0" />
+              <div>
+                <div className="text-[11px] font-bold leading-tight">Pfleger-Version</div>
+                <div className="text-[10px] text-emerald-700">Für Fahrer im Auto</div>
+              </div>
+            </button>
+          </div>
+          {installHint && (
+            <div className="p-2.5 rounded-xl bg-white border border-slate-200 text-[11px] text-slate-700 leading-relaxed">
+              {installHint}
+            </div>
+          )}
+        </div>
+
         {/* Mode Switch */}
         <div className="grid grid-cols-2 border-b border-slate-200 bg-slate-50/70">
           <button
@@ -199,43 +236,6 @@ export const LoginView: React.FC<LoginViewProps> = ({
               </button>
             </form>
           )}
-
-          {/* App Download Box für Leitung & Pfleger */}
-          <div className="mt-5 pt-4 border-t border-slate-100 space-y-2.5">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-              <Smartphone className="w-4 h-4 text-blue-700" />
-              <span>App direkt aufs Handy herunterladen</span>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => handleInstallClick('admin')}
-                className="p-2.5 rounded-xl border border-blue-200 bg-blue-50/70 hover:bg-blue-100 text-blue-900 text-left transition flex items-center gap-2"
-              >
-                <Download className="w-4 h-4 text-blue-700 shrink-0" />
-                <div>
-                  <div className="text-[11px] font-bold leading-tight">Leitungs-Version</div>
-                  <div className="text-[10px] text-blue-700">Für Mehtap / Büro</div>
-                </div>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleInstallClick('driver')}
-                className="p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-900 text-left transition flex items-center gap-2"
-              >
-                <Download className="w-4 h-4 text-emerald-700 shrink-0" />
-                <div>
-                  <div className="text-[11px] font-bold leading-tight">Pfleger-Version</div>
-                  <div className="text-[10px] text-emerald-700">Für Fahrer im Auto</div>
-                </div>
-              </button>
-            </div>
-            {installHint && (
-              <div className="p-2.5 rounded-xl bg-slate-100 border border-slate-200 text-[11px] text-slate-700 leading-relaxed">
-                {installHint}
-              </div>
-            )}
-          </div>
 
           <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
             <span>DSGVO-geschützt · IK 460616286</span>
