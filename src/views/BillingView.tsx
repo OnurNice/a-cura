@@ -1,6 +1,11 @@
 import React, { useState } from 'react';
-import { Download, CheckCircle2, AlertTriangle, Filter } from 'lucide-react';
+import { Download, CheckCircle2, AlertTriangle, Filter, Phone, Mail, ChevronDown, ChevronUp } from 'lucide-react';
 import { Client } from '../types';
+import {
+  loadPflegekassenContacts,
+  savePflegekassenContacts,
+  PflegekasseInfo
+} from '../data/pflegekassen';
 
 interface BillingViewProps {
   clients: Client[];
@@ -8,6 +13,22 @@ interface BillingViewProps {
 
 export const BillingView: React.FC<BillingViewProps> = ({ clients }) => {
   const [selectedKasse, setSelectedKasse] = useState('all');
+  const [kassenContacts, setKassenContacts] = useState<PflegekasseInfo[]>(() =>
+    loadPflegekassenContacts()
+  );
+  const [showContactsEditor, setShowContactsEditor] = useState(false);
+
+  const updateKasseContact = (
+    name: string,
+    field: 'contactPerson' | 'email' | 'phone',
+    value: string
+  ) => {
+    setKassenContacts(prev => {
+      const next = prev.map(k => (k.name === name ? { ...k, [field]: value } : k));
+      savePflegekassenContacts(next);
+      return next;
+    });
+  };
 
   const kassenList = Array.from(
     new Set(clients.map(c => c.healthInsurance || 'Nicht angegeben'))
@@ -148,11 +169,11 @@ export const BillingView: React.FC<BillingViewProps> = ({ clients }) => {
         </div>
       </div>
 
-      {/* Filter Bar */}
+      {/* Filter Bar + Kassen-Ansprechpartner Toggle */}
       <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
           <Filter className="w-4 h-4 text-slate-400" />
-          <span>Pflegekasse filtern:</span>
+          <span>Pflegekasse:</span>
           <select
             value={selectedKasse}
             onChange={e => setSelectedKasse(e.target.value)}
@@ -166,10 +187,67 @@ export const BillingView: React.FC<BillingViewProps> = ({ clients }) => {
             ))}
           </select>
         </div>
-        <span className="text-xs text-slate-500">
-          {clientBilling.length} Klienten in Liste
-        </span>
+        <button
+          type="button"
+          onClick={() => setShowContactsEditor(prev => !prev)}
+          className="px-3 py-1.5 rounded-lg border border-brand-200 bg-brand-50 text-brand-800 text-xs font-bold inline-flex items-center gap-1.5 hover:bg-brand-100 transition"
+        >
+          <span>Ansprechpartner aller Kassen ({kassenContacts.length})</span>
+          {showContactsEditor ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+        </button>
       </div>
+
+      {/* Pflegekassen Ansprechpartner Editor */}
+      {showContactsEditor && (
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-3">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">
+                Pflegekassen & Ansprechpartner (automatisch gespeichert)
+              </h3>
+              <p className="text-[11px] text-slate-500">
+                Sachbearbeiter, E-Mail & Durchwahl direkt eintragen – erscheint sofort beim Klienten & in der Abrechnung.
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {kassenContacts.map(k => (
+              <div key={k.name} className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2 text-xs">
+                <div className="font-bold text-slate-900">{k.name}</div>
+                <div className="text-[10px] text-slate-500">{k.department}</div>
+                {k.note && (
+                  <div className="text-[11px] bg-amber-50 border border-amber-200 text-amber-900 p-2 rounded-lg">
+                    {k.note}
+                  </div>
+                )}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+                  <input
+                    type="text"
+                    value={k.contactPerson}
+                    onChange={e => updateKasseContact(k.name, 'contactPerson', e.target.value)}
+                    placeholder="Ansprechpartner"
+                    className="p-2 rounded-lg border border-slate-200 bg-white text-[11px]"
+                  />
+                  <input
+                    type="email"
+                    value={k.email}
+                    onChange={e => updateKasseContact(k.name, 'email', e.target.value)}
+                    placeholder="E-Mail"
+                    className="p-2 rounded-lg border border-slate-200 bg-white text-[11px]"
+                  />
+                  <input
+                    type="text"
+                    value={k.phone}
+                    onChange={e => updateKasseContact(k.name, 'phone', e.target.value)}
+                    placeholder="Telefon / Durchwahl"
+                    className="p-2 rounded-lg border border-slate-200 bg-white text-[11px]"
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Breakdown Table */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
@@ -186,7 +264,11 @@ export const BillingView: React.FC<BillingViewProps> = ({ clients }) => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {clientBilling.map(({ client, hasAbtretung, entlastungsbetrag, verhinderungspauschale, total }) => (
+              {clientBilling.map(({ client, hasAbtretung, entlastungsbetrag, verhinderungspauschale, total }) => {
+                const kasseInfo = kassenContacts.find(
+                  k => k.name.toLowerCase() === (client.healthInsurance || '').toLowerCase()
+                );
+                return (
                 <tr key={client.id} className="hover:bg-slate-50 transition">
                   <td className="p-3.5 pl-5 font-bold text-slate-900">
                     {client.name}
@@ -198,6 +280,13 @@ export const BillingView: React.FC<BillingViewProps> = ({ clients }) => {
                     <div>{client.healthInsurance || '—'}</div>
                     {client.insuranceNumber && (
                       <div className="text-[10px] font-mono text-slate-400">{client.insuranceNumber}</div>
+                    )}
+                    {(kasseInfo?.contactPerson || kasseInfo?.email) && (
+                      <div className="text-[10px] text-brand-700 mt-0.5 flex flex-wrap items-center gap-1.5">
+                        {kasseInfo.contactPerson && <span>{kasseInfo.contactPerson}</span>}
+                        {kasseInfo.email && <span className="inline-flex items-center gap-0.5"><Mail className="w-2.5 h-2.5" />{kasseInfo.email}</span>}
+                        {kasseInfo.phone && <span className="inline-flex items-center gap-0.5"><Phone className="w-2.5 h-2.5" />{kasseInfo.phone}</span>}
+                      </div>
                     )}
                   </td>
                   <td className="p-3.5 text-center">
@@ -223,7 +312,8 @@ export const BillingView: React.FC<BillingViewProps> = ({ clients }) => {
                     {total.toFixed(2)} €
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
