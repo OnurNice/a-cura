@@ -94,7 +94,7 @@ export function App() {
     const checkVersion = async () => {
       if (reloading || document.visibilityState === 'hidden') return;
       try {
-        const res = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' });
+        const res = await fetch(`/api/version?t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) return;
         const data = (await res.json()) as { version?: string };
         if (data.version && data.version !== __APP_VERSION__) {

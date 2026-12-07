@@ -8,6 +8,8 @@ interface Env {
   };
 }
 
+declare const __APP_VERSION__: string;
+
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -17,6 +19,18 @@ const CORS_HEADERS: Record<string, string> = {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+
+    if (url.pathname === '/api/version' || url.pathname === '/version.json') {
+      const version = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
+      return new Response(JSON.stringify({ version }), {
+        status: 200,
+        headers: {
+          ...CORS_HEADERS,
+          'Content-Type': 'application/json',
+          'Cache-Control': 'no-store, no-cache, must-revalidate'
+        }
+      });
+    }
 
     if (url.pathname.startsWith('/api/data/')) {
       if (request.method === 'OPTIONS') {
