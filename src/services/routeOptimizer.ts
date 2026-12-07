@@ -402,10 +402,11 @@ export function optimizeTourRoute(
     const travelMin = estimateTravelMinutes(travelKm);
 
     optimizedDistance += travelKm;
-    currentMinute += travelMin;
+    // Runde Ankunftszeit & Pflegedauer auf volle Viertelstunden (00, 15, 30, 45)
+    currentMinute = Math.round((currentMinute + travelMin) / 15) * 15;
 
     const arrivalTime = minutesToTime(currentMinute);
-    const careDuration = c.durationMinutes || 35;
+    const careDuration = Math.max(15, Math.round((c.durationMinutes || 60) / 15) * 15);
     const departureTime = minutesToTime(currentMinute + careDuration);
     currentMinute += careDuration;
 

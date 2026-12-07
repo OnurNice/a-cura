@@ -14,15 +14,15 @@ import {
 } from './supabase';
 
 const STORAGE_KEYS = {
-  EMPLOYEES: 'a_cura_employees_v8',
-  CLIENTS: 'a_cura_clients_v8',
-  TOURS: 'a_cura_tours_v8',
-  SHIFTS: 'a_cura_shifts_v8',
-  ABSENCES: 'a_cura_absences_v8',
-  PAYROLL: 'a_cura_payroll_v8',
-  NOTIFICATIONS: 'a_cura_notifications_v8',
-  MESSAGES: 'a_cura_messages_v8',
-  AUTH: 'a_cura_auth_v8'
+  EMPLOYEES: 'a_cura_employees_v9',
+  CLIENTS: 'a_cura_clients_v9',
+  TOURS: 'a_cura_tours_v9',
+  SHIFTS: 'a_cura_shifts_v9',
+  ABSENCES: 'a_cura_absences_v9',
+  PAYROLL: 'a_cura_payroll_v9',
+  NOTIFICATIONS: 'a_cura_notifications_v9',
+  MESSAGES: 'a_cura_messages_v9',
+  AUTH: 'a_cura_auth_v9'
 };
 
 let remoteHydrated = false;

@@ -2486,8 +2486,8 @@ export const INITIAL_TOURS: Tour[] = [
         "id": "stop-tour-1-2",
         "clientId": "cl-2",
         "order": 2,
-        "plannedArrival": "09:10",
-        "plannedDeparture": "10:10",
+        "plannedArrival": "09:15",
+        "plannedDeparture": "10:15",
         "status": "pending",
         "completedServices": []
       },
@@ -2495,8 +2495,8 @@ export const INITIAL_TOURS: Tour[] = [
         "id": "stop-tour-1-3",
         "clientId": "cl-3",
         "order": 3,
-        "plannedArrival": "10:20",
-        "plannedDeparture": "11:20",
+        "plannedArrival": "10:30",
+        "plannedDeparture": "11:30",
         "status": "pending",
         "completedServices": []
       },
@@ -2504,8 +2504,8 @@ export const INITIAL_TOURS: Tour[] = [
         "id": "stop-tour-1-4",
         "clientId": "cl-4",
         "order": 4,
-        "plannedArrival": "11:30",
-        "plannedDeparture": "12:30",
+        "plannedArrival": "11:45",
+        "plannedDeparture": "12:45",
         "status": "pending",
         "completedServices": []
       },
@@ -2513,8 +2513,8 @@ export const INITIAL_TOURS: Tour[] = [
         "id": "stop-tour-1-5",
         "clientId": "cl-5",
         "order": 5,
-        "plannedArrival": "12:40",
-        "plannedDeparture": "13:40",
+        "plannedArrival": "13:00",
+        "plannedDeparture": "14:00",
         "status": "pending",
         "completedServices": []
       },
@@ -2522,8 +2522,8 @@ export const INITIAL_TOURS: Tour[] = [
         "id": "stop-tour-1-6",
         "clientId": "cl-6",
         "order": 6,
-        "plannedArrival": "13:50",
-        "plannedDeparture": "14:50",
+        "plannedArrival": "14:15",
+        "plannedDeparture": "15:15",
         "status": "pending",
         "completedServices": []
       }
@@ -2553,8 +2553,8 @@ export const INITIAL_TOURS: Tour[] = [
         "id": "stop-tour-2-2",
         "clientId": "cl-8",
         "order": 2,
-        "plannedArrival": "09:10",
-        "plannedDeparture": "10:10",
+        "plannedArrival": "09:15",
+        "plannedDeparture": "10:15",
         "status": "pending",
         "completedServices": []
       },
@@ -2562,8 +2562,8 @@ export const INITIAL_TOURS: Tour[] = [
         "id": "stop-tour-2-3",
         "clientId": "cl-9",
         "order": 3,
-        "plannedArrival": "10:20",
-        "plannedDeparture": "11:20",
+        "plannedArrival": "10:30",
+        "plannedDeparture": "11:30",
         "status": "pending",
         "completedServices": []
       },
@@ -2571,8 +2571,8 @@ export const INITIAL_TOURS: Tour[] = [
         "id": "stop-tour-2-4",
         "clientId": "cl-10",
         "order": 4,
-        "plannedArrival": "11:30",
-        "plannedDeparture": "12:30",
+        "plannedArrival": "11:45",
+        "plannedDeparture": "12:45",
         "status": "pending",
         "completedServices": []
       },
@@ -2580,8 +2580,8 @@ export const INITIAL_TOURS: Tour[] = [
         "id": "stop-tour-2-5",
         "clientId": "cl-11",
         "order": 5,
-        "plannedArrival": "12:40",
-        "plannedDeparture": "13:40",
+        "plannedArrival": "13:00",
+        "plannedDeparture": "14:00",
         "status": "pending",
         "completedServices": []
       },
@@ -2589,8 +2589,8 @@ export const INITIAL_TOURS: Tour[] = [
         "id": "stop-tour-2-6",
         "clientId": "cl-12",
         "order": 6,
-        "plannedArrival": "13:50",
-        "plannedDeparture": "14:50",
+        "plannedArrival": "14:15",
+        "plannedDeparture": "15:15",
         "status": "pending",
         "completedServices": []
       }
