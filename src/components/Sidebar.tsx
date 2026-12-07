@@ -81,7 +81,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <>
       {/* Desktop Sidebar (nur ab lg = 1024px sichtbar!) */}
-      <aside className="hidden lg:flex w-60 shrink-0 bg-white border-r border-slate-200/80 min-h-[calc(100vh-4rem)] flex-col justify-between p-3.5">
+      <aside className="hidden lg:flex w-64 shrink-0 bg-white border-r border-slate-200/80 min-h-[calc(100vh-4rem)] flex-col justify-between p-4">
         <div>
           <nav className="space-y-1">
             {menuItems.map(item => {
@@ -91,22 +91,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <button
                   key={item.id}
                   onClick={() => onSelectTab(item.id)}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] transition-colors duration-150 ${
                     isActive
-                      ? 'bg-brand-50 text-brand-800 font-bold'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                      ? 'bg-brand-50 text-brand-800 font-semibold'
+                      : 'text-slate-600 font-medium hover:text-slate-900 hover:bg-slate-50'
                   }`}
                 >
                   <div className="flex items-center gap-2.5">
                     <Icon
-                      className={`w-4 h-4 ${
+                      strokeWidth={1.6}
+                      className={`w-4 h-4 shrink-0 ${
                         isActive ? 'text-brand-700' : 'text-slate-400'
                       }`}
                     />
                     <span>{item.label}</span>
                   </div>
                   {item.badge && (
-                    <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-rose-100 text-rose-800">
+                    <span className="text-[11px] font-medium tabular-nums px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200/70">
                       {item.badge}
                     </span>
                   )}
@@ -138,7 +139,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={e => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <span className="text-sm font-black text-slate-900">Alle Bereiche</span>
+              <span className="text-sm font-semibold text-slate-900">Alle Bereiche</span>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}

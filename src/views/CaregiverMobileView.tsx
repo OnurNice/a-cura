@@ -14,7 +14,10 @@ import {
   CheckCircle2,
   Users,
   MessageSquare,
-  Send
+  Send,
+  MapPin,
+  AlertTriangle,
+  PenLine
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import {
@@ -329,7 +332,7 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                 >
                   <Bell className="w-4 h-4 text-white" />
                   {unreadCount > 0 && (
-                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center">
+                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-semibold tabular-nums flex items-center justify-center">
                       {unreadCount}
                     </span>
                   )}
@@ -436,8 +439,9 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                           <div className="font-bold text-slate-900 text-sm">
                             {currentClient.name}
                           </div>
-                          <div className="text-[11px] text-slate-400">
-                            📍 {currentClient.address}, Wetzlar
+                          <div className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
+                            <MapPin className="w-3 h-3 text-slate-400 shrink-0" strokeWidth={1.6} />
+                            <span>{currentClient.address}, Wetzlar</span>
                           </div>
                         </div>
                         <span className="text-[10px] font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded">
@@ -479,15 +483,15 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                       )}
 
                       {currentClient.pets?.hasPet && (
-                        <div className="bg-amber-50 border border-amber-200 p-2 rounded-lg text-[11px] font-semibold text-amber-900">
-                          🐾 Haustier: {currentClient.pets.details || 'Ja'}
+                        <div className="bg-amber-50 border border-amber-200 p-2 rounded-lg text-[11px] font-medium text-amber-900">
+                          Haustier: {currentClient.pets.details || 'Ja'}
                         </div>
                       )}
                     </div>
 
                     {/* Services Check */}
                     <div className="bg-white p-3 rounded-xl border border-slate-200/80 space-y-1.5">
-                      <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                      <div className="text-xs font-medium text-slate-500">
                         Leistungen
                       </div>
                       {currentClient.sgbXI_Services.concat(currentClient.sgbV_Services).map(srv => {
@@ -517,11 +521,11 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                     {/* Einsatzzeit */}
                     <div className="bg-white p-3 rounded-xl border border-slate-200/80 space-y-2">
                       <div className="flex items-center justify-between">
-                        <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-                          <Clock className="w-3 h-3 text-brand-600" />
+                        <div className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
+                          <Clock className="w-3.5 h-3.5 text-brand-600" strokeWidth={1.6} />
                           <span>Einsatzzeit (Standard: {plannedDurationMin} Min.)</span>
                         </div>
-                        <span className="text-[10px] font-mono font-bold text-brand-700">
+                        <span className="text-[11px] font-mono tabular-nums font-semibold text-brand-700">
                           {actualDurationMin} Min.
                         </span>
                       </div>
@@ -548,8 +552,9 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                       </div>
 
                       {actualDurationMin < plannedDurationMin && (
-                        <div className="text-[10px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">
-                          ⚠️ Geplant sind {plannedDurationMin} Min. – Pfleger muss volle geplante Zeit bleiben.
+                        <div className="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5">
+                          <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-700" strokeWidth={1.6} />
+                          <span>Geplant sind {plannedDurationMin} Min. – Pfleger bleibt die volle geplante Zeit.</span>
                         </div>
                       )}
                     </div>
@@ -557,19 +562,20 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                     {/* Signature Pad */}
                     <div
                       onClick={() => setHasSigned(!hasSigned)}
-                      className="bg-white p-2.5 rounded-xl border border-slate-200/80 text-center cursor-pointer hover:bg-slate-50 transition"
+                      className="bg-white p-2.5 rounded-xl border border-slate-200/80 text-center cursor-pointer hover:bg-slate-50 transition-colors"
                     >
-                      <div className="text-[10px] font-medium text-slate-500 mb-1">
+                      <div className="text-[11px] font-medium text-slate-500 mb-1 tabular-nums">
                         {hasSigned
-                          ? `✓ Quittiert (${actualStart}–${actualEnd} Uhr · ${actualDurationMin} Min.)`
+                          ? `Quittiert (${actualStart}–${actualEnd} Uhr · ${actualDurationMin} Min.)`
                           : `Klient unterschreibt Einsatzzeit (${actualStart}–${actualEnd} Uhr)`}
                       </div>
                       {hasSigned ? (
-                        <div className="font-serif italic text-sm text-slate-800">
-                          ✍️ {currentClient.name}
+                        <div className="text-sm font-medium text-slate-900 inline-flex items-center gap-1.5">
+                          <PenLine className="w-3.5 h-3.5 text-brand-700" strokeWidth={1.6} />
+                          <span>{currentClient.name}</span>
                         </div>
                       ) : (
-                        <div className="text-slate-300 text-xs">Tippen für Unterschrift</div>
+                        <div className="text-slate-400 text-xs">Tippen für Unterschrift</div>
                       )}
                     </div>
 
@@ -746,8 +752,9 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <div className="font-bold text-slate-900 text-sm">{c.name}</div>
-                          <div className="text-[11px] text-slate-500">
-                            📍 {c.address || 'Adresse offen'}, {c.city}
+                          <div className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
+                            <MapPin className="w-3 h-3 text-slate-400 shrink-0" strokeWidth={1.6} />
+                            <span>{c.address || 'Adresse offen'}, {c.city}</span>
                           </div>
                         </div>
                         <span className="text-[10px] font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded shrink-0">
@@ -771,8 +778,8 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                       )}
 
                       {c.pets?.hasPet && (
-                        <div className="bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-lg text-[10px] font-semibold text-amber-900">
-                          🐾 Haustier: {c.pets.details || 'Ja'}
+                        <div className="bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-lg text-[10px] font-medium text-amber-900">
+                          Haustier: {c.pets.details || 'Ja'}
                         </div>
                       )}
 
@@ -821,7 +828,7 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                         Stundenkonto ({monthPrefix})
                       </span>
                       <span
-                        className={`font-mono font-black text-[11px] px-2 py-0.5 rounded ${
+                        className={`font-mono tabular-nums font-semibold text-[11px] px-2 py-0.5 rounded ${
                           myTimeAccount.saldoHours >= 0
                             ? 'bg-emerald-100 text-emerald-800'
                             : 'bg-rose-100 text-rose-700'
@@ -856,7 +863,7 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                       <Palmtree className="w-3.5 h-3.5 text-amber-600" />
                       Resturlaub
                     </span>
-                    <span className="font-mono font-black text-brand-700">
+                    <span className="font-mono tabular-nums font-semibold text-brand-700">
                       {driver?.remainingVacationDays ?? 24} / {driver?.vacationDaysPerYear ?? 24} Tage
                     </span>
                   </div>

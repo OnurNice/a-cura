@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  Sparkles,
+  Route,
   RotateCw,
   CheckCircle2,
   Key,
@@ -90,7 +90,7 @@ export const TourPlanningView: React.FC<TourPlanningViewProps> = ({
           {isOptimizing ? (
             <RotateCw className="w-3.5 h-3.5 animate-spin" />
           ) : (
-            <Sparkles className="w-3.5 h-3.5" />
+            <Route className="w-3.5 h-3.5" />
           )}
           <span>{isOptimizing ? 'Optimiere...' : 'Route optimieren'}</span>
         </Button>

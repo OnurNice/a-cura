@@ -56,20 +56,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Page Title & Breadcrumb */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-200/80">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
             Leitstand & Cockpit
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
             A-Cura Betreuungsdienst · Ostendstraße 10, Wetzlar · IK 460616286
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Badge variant="outline" className="font-mono text-slate-600 bg-white">
+          <Badge variant="outline" className="font-mono tabular-nums text-slate-600 bg-white">
             {activeEmployees.length} Mitarbeiter aktiv
           </Badge>
-          <Badge variant="default">
+          <Badge variant="default" className="tabular-nums">
             {tours.length} Touren geplant
           </Badge>
         </div>
@@ -86,8 +86,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <Users className="h-4 w-4 text-slate-400" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold tracking-tight text-slate-900">{clients.length}</div>
-            <p className="text-xs text-slate-500 mt-1">
+            <div className="text-3xl font-medium tracking-tight tabular-nums text-slate-900">{clients.length}</div>
+            <p className="text-xs text-slate-500 mt-1 tabular-nums">
               {clients.filter(c => c.address).length} mit hinterlegter Adresse
             </p>
           </CardContent>
@@ -95,17 +95,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
         <Card
           onClick={() => onNavigateTab('tours')}
-          className="cursor-pointer hover:border-brand-300 transition"
+          className="cursor-pointer hover:border-brand-300 transition-colors duration-150"
         >
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-medium text-slate-500">Einsätze / Touren</CardTitle>
-            <CalendarCheck className="h-4 w-4 text-slate-400" />
+            <CalendarCheck className="h-4 w-4 text-slate-400" strokeWidth={1.6} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold tracking-tight text-slate-900">
+            <div className="text-3xl font-medium tracking-tight tabular-nums text-slate-900">
               {completedStops} <span className="text-xs font-normal text-slate-400">/ {totalStops}</span>
             </div>
-            <p className="text-xs text-brand-700 font-medium mt-1">
+            <p className="text-xs text-brand-700 font-medium mt-1 tabular-nums">
               {tours.length} Touren in Wetzlar & Umgebung
             </p>
           </CardContent>
@@ -113,14 +113,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
         <Card
           onClick={() => onNavigateTab('employees')}
-          className="cursor-pointer hover:border-brand-300 transition"
+          className="cursor-pointer hover:border-brand-300 transition-colors duration-150"
         >
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-medium text-slate-500">Personalakten komplett</CardTitle>
-            <TrendingUp className="h-4 w-4 text-slate-400" />
+            <TrendingUp className="h-4 w-4 text-slate-400" strokeWidth={1.6} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold tracking-tight text-brand-700">
+            <div className="text-3xl font-medium tracking-tight tabular-nums text-brand-700">
               {completeDossiers} <span className="text-xs font-normal text-slate-400">/ {staffOnly.length}</span>
             </div>
             <p className="text-xs text-slate-500 mt-1">
@@ -131,17 +131,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
         <Card
           onClick={() => onNavigateTab('absence')}
-          className="cursor-pointer hover:border-brand-300 transition"
+          className="cursor-pointer hover:border-brand-300 transition-colors duration-150"
         >
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-medium text-slate-500">Krankmeldungen (AU)</CardTitle>
-            <Car className="h-4 w-4 text-slate-400" />
+            <Car className="h-4 w-4 text-slate-400" strokeWidth={1.6} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold tracking-tight text-slate-900">
+            <div className="text-3xl font-medium tracking-tight tabular-nums text-slate-900">
               {sickEmployees.length} <span className="text-xs font-normal text-slate-400">/ {employees.length}</span>
             </div>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-xs text-slate-500 mt-1 tabular-nums">
               {absences.length} eingetragene Abwesenheiten
             </p>
           </CardContent>
@@ -198,7 +198,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <Card
                   key={tour.id}
                   onClick={() => onNavigateTab('tours')}
-                  className="cursor-pointer hover:border-brand-400 transition-all p-4 space-y-3"
+                  className="cursor-pointer hover:border-brand-400 transition-colors duration-150 p-4 space-y-3"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
@@ -223,9 +223,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </div>
 
                   {currentClient && (
-                    <div className="bg-slate-50 p-2 rounded-lg text-[11px] text-slate-600 flex items-center justify-between">
-                      <span className="font-medium">📍 Gerade bei: {currentClient.name}</span>
-                      <span className="font-mono text-slate-400">{currentStop?.plannedArrival} Uhr</span>
+                    <div className="bg-slate-50 px-2.5 py-2 rounded-lg text-[11px] text-slate-600 flex items-center justify-between border border-slate-200/60">
+                      <span className="font-medium flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0" />
+                        <span>Gerade bei: {currentClient.name}</span>
+                      </span>
+                      <span className="font-mono tabular-nums text-slate-400">{currentStop?.plannedArrival} Uhr</span>
                     </div>
                   )}
                 </Card>

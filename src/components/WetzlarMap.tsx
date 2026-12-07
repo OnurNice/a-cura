@@ -57,12 +57,12 @@ export const WetzlarMap: React.FC<WetzlarMapProps> = ({
     const hqIcon = L.divIcon({
       className: 'custom-hq-marker',
       html: `
-        <div style="background: #0f172a; color: white; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(15,23,42,0.3); border: 2px solid white; font-weight: bold; font-size: 13px;">
-          🏥
+        <div style="background: #0f172a; color: white; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(15,23,42,0.28); border: 2px solid white; font-weight: 600; font-size: 11px; letter-spacing: -0.02em;">
+          AC
         </div>
       `,
-      iconSize: [34, 34],
-      iconAnchor: [17, 17]
+      iconSize: [32, 32],
+      iconAnchor: [16, 16]
     });
 
     const hqMarker = L.marker([A_CURA_HQ.lat, A_CURA_HQ.lng], { icon: hqIcon }).addTo(layerGroup);

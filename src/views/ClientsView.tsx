@@ -15,14 +15,14 @@ import {
   FileText,
   UserPlus,
   Pencil,
-  Sparkles,
   ArrowRight,
   ArrowLeft,
   CheckCircle2,
   Car,
   Upload,
   Camera,
-  Trash2
+  Trash2,
+  AlertTriangle
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { Client, ClientDocuments, Employee } from '../types';
@@ -395,7 +395,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+            <h1 className="text-2xl font-semibold text-slate-900 tracking-tight">
               Klienten- & Patientenverwaltung
             </h1>
             <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-full">
@@ -527,7 +527,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                       <span>{client.address}, Wetzlar</span>
                     </div>
                   </div>
-                  <span className="text-xs font-black px-2 py-0.5 rounded-lg bg-teal-100 text-teal-800">
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200">
                     PG {client.careLevel}
                   </span>
                 </div>
@@ -605,15 +605,18 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
             <div className="flex items-start justify-between pb-4 border-b border-slate-200 gap-3">
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="text-xl font-black text-slate-900">{selectedClient.name}</h2>
-                  <span className="bg-brand-600 text-white text-xs font-black px-2.5 py-0.5 rounded-lg">
+                  <h2 className="text-xl font-semibold text-slate-900">{selectedClient.name}</h2>
+                  <span className="bg-brand-700 text-white text-xs font-medium px-2.5 py-0.5 rounded-md tabular-nums">
                     Pflegegrad {selectedClient.careLevel}
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 mt-1 flex items-center gap-2 flex-wrap">
-                  <span>
-                    📍 {selectedClient.address || 'Adresse noch nachtragen'}
-                    {selectedClient.zip ? `, ${selectedClient.zip} ${selectedClient.city}` : ''}
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={1.6} />
+                    <span>
+                      {selectedClient.address || 'Adresse noch nachtragen'}
+                      {selectedClient.zip ? `, ${selectedClient.zip} ${selectedClient.city}` : ''}
+                    </span>
                   </span>
                   {selectedClient.insuranceNumber && (
                     <>
@@ -659,15 +662,23 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
               </div>
               <div className="h-2 bg-white rounded-full overflow-hidden border border-blue-200">
                 <div
-                  className="h-full bg-brand-600 rounded-full transition-all"
+                  className="h-full bg-brand-600 rounded-full transition-[width] duration-300"
                   style={{ width: selectedClient.documents?.abtretungserklaerung ? '100%' : '35%' }}
                 />
               </div>
               <div className="flex items-center justify-between text-[11px] text-blue-800">
-                <span>
-                  {selectedClient.documents?.abtretungserklaerung
-                    ? '✅ Direktabrechnung mit Pflegekasse aktiv (Abtretung liegt vor)'
-                    : '⚠️ Abtretungserklärung fehlt noch für Kassen-Direktabrechnung'}
+                <span className="inline-flex items-center gap-1.5">
+                  {selectedClient.documents?.abtretungserklaerung ? (
+                    <>
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" strokeWidth={1.75} />
+                      <span>Direktabrechnung mit Pflegekasse aktiv (Abtretung liegt vor)</span>
+                    </>
+                  ) : (
+                    <>
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" strokeWidth={1.75} />
+                      <span>Abtretungserklärung fehlt noch für Kassen-Direktabrechnung</span>
+                    </>
+                  )}
                 </span>
                 {selectedClient.sgbXI_Services.some(s => s.includes('§ 39')) && (
                   <span className="font-bold text-emerald-700">+ § 39 Verhinderungspflege</span>
@@ -759,7 +770,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <div
-                        className={`w-10 h-10 rounded-xl flex items-center justify-center text-xs font-black shrink-0 ${
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center text-xs font-semibold shrink-0 ${
                           currentDriver
                             ? 'bg-brand-600 text-white shadow-xs'
                             : 'bg-amber-100 text-amber-700 border border-amber-200'
@@ -809,7 +820,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   {topSuggestion && topSuggestion.employee.id !== selectedClient.assignedDriverId && (
                     <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/80 text-[11px]">
                       <span className="text-slate-600 flex items-center gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5 text-brand-600 shrink-0" />
+                        <UserPlus className="w-3.5 h-3.5 text-brand-600 shrink-0" strokeWidth={1.6} />
                         <span>
                           Vorschlag: <strong className="text-slate-800">{topSuggestion.employee.name}</strong> ({topSuggestion.distanceKm.toFixed(1)} km · {topSuggestion.reason})
                         </span>
@@ -888,8 +899,8 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   : 'bg-slate-50 border-slate-200 text-slate-600'
               }`}
             >
-              <span className="font-bold">
-                🐾 Haustier im Haushalt:{' '}
+              <span className="font-semibold">
+                Haustier im Haushalt:{' '}
                 {selectedClient.pets?.hasPet
                   ? selectedClient.pets.details || 'Ja (ohne nähere Angabe)'
                   : 'Nein / keine Angabe'}
@@ -1047,7 +1058,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
             {/* Aktivitätenliste & Leistungen SGB XI (für Fahrer-App im Auto!) */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                <h3 className="text-xs font-semibold text-slate-800">
                   Aktivitätenliste & Aufgaben beim Klienten
                 </h3>
                 <span className="text-[11px] font-semibold text-emerald-700">
@@ -1159,17 +1170,17 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
             {/* Wizard Header + Progress */}
-            <div className="bg-gradient-to-r from-blue-900 to-blue-700 p-5 text-white">
+            <div className="bg-brand-800 p-5 text-white border-b border-brand-900/20">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-blue-200" />
-                  <h2 className="text-base font-bold">
+                  <UserPlus className="w-5 h-5 text-blue-200" strokeWidth={1.6} />
+                  <h2 className="text-base font-semibold">
                     {editingClientId ? `${newName} bearbeiten` : 'Neuen Klienten aufnehmen'}
                   </h2>
                 </div>
                 <button
                   onClick={() => setIsAddModalOpen(false)}
-                  className="text-blue-200 hover:text-white font-bold text-sm"
+                  className="text-blue-200 hover:text-white font-semibold text-sm"
                 >
                   ✕
                 </button>
@@ -1178,11 +1189,11 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                 <span>Schritt {wizardStep} von 3</span>
                 <div className="flex-1 h-2 bg-white/20 rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-emerald-400 rounded-full transition-all duration-300"
+                    className="h-full bg-emerald-400 rounded-full transition-[width] duration-300"
                     style={{ width: `${(wizardStep / 3) * 100}%` }}
                   />
                 </div>
-                <span className="font-mono font-bold">{Math.round((wizardStep / 3) * 100)}%</span>
+                <span className="font-mono tabular-nums font-semibold">{Math.round((wizardStep / 3) * 100)}%</span>
               </div>
             </div>
 
@@ -1220,7 +1231,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                           key={pg}
                           type="button"
                           onClick={() => setNewCareLevel(pg)}
-                          className={`py-2.5 rounded-xl border font-black transition ${
+                          className={`py-2.5 rounded-xl border font-semibold transition-colors ${
                             newCareLevel === pg
                               ? 'bg-brand-700 text-white border-brand-700 shadow-xs'
                               : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
@@ -1230,8 +1241,9 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                         </button>
                       ))}
                     </div>
-                    <p className="text-[11px] text-emerald-700 font-medium mt-1.5">
-                      ✅ 131,00 €/Monat Entlastungsbetrag (§ 45b SGB XI) verfügbar
+                    <p className="text-[11px] text-emerald-700 font-medium mt-1.5 flex items-center gap-1.5 tabular-nums">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" strokeWidth={1.75} />
+                      <span>131,00 €/Monat Entlastungsbetrag (§ 45b SGB XI) verfügbar</span>
                     </p>
                   </div>
                   <div>
@@ -1362,7 +1374,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
 
                   <div className="pt-2 border-t border-slate-100 space-y-2">
                     <div className="flex items-center justify-between">
-                      <label className="font-bold text-slate-800">🐾 Haustier vorhanden?</label>
+                      <label className="font-semibold text-slate-800">Haustier vorhanden?</label>
                       <button
                         type="button"
                         onClick={() => setNewHasPet(!newHasPet)}
@@ -1473,16 +1485,16 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                               }`}
                             >
                               <div className="flex items-center gap-2">
-                                <span className="w-6 h-6 rounded-lg bg-brand-600 text-white text-[10px] font-black flex items-center justify-center">
+                                <span className="w-6 h-6 rounded-lg bg-brand-600 text-white text-[10px] font-semibold flex items-center justify-center">
                                   {s.employee.avatar}
                                 </span>
                                 <div>
                                   <div className="font-bold text-xs">
                                     {s.employee.name} {idx === 0 && '★'}
                                   </div>
-                                  <div className="text-[10px] text-slate-500">
-                                    {s.distanceKm.toFixed(1)} km · {s.reason} · {s.assignedHours}/{s.contractHours}h {!s.hasCapacity && '⚠️ voll'}{' '}
-                                    {s.hasAllergyConflict && `· ⚠️ ${s.allergyWarning}`}
+                                  <div className="text-[10px] text-slate-500 tabular-nums">
+                                    {s.distanceKm.toFixed(1)} km · {s.reason} · {s.assignedHours}/{s.contractHours}h {!s.hasCapacity && '· voll'}{' '}
+                                    {s.hasAllergyConflict && `· ${s.allergyWarning}`}
                                   </div>
                                 </div>
                               </div>

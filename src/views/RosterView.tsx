@@ -291,7 +291,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+            <h1 className="text-2xl font-semibold text-slate-900 tracking-tight">
               Dienstplan & Klienten-Einteilung
             </h1>
             <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-full">
@@ -364,7 +364,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
         {/* Left Sidebar: All Clients */}
         <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 space-y-3">
           <div className="flex items-center justify-between">
-            <div className="text-xs font-black text-slate-900 flex items-center gap-1.5">
+            <div className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
               <Users className="w-4 h-4 text-brand-600" />
               <span>Klienten ({clients.length})</span>
             </div>
@@ -633,7 +633,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
             <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
               <div className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-brand-600" />
-                <h2 className="text-base font-black text-slate-900">
+                <h2 className="text-base font-semibold text-slate-900">
                   {editingShiftId ? 'Einsatz bearbeiten' : 'Einsatz eintragen'} für {modalEmployee.name}
                 </h2>
               </div>

@@ -8,7 +8,6 @@ import {
   Calculator,
   CheckCircle2,
   Users,
-  Sparkles,
   Heart,
   ChevronRight,
   MessageCircle,
@@ -32,11 +31,11 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
   const [contactSent, setContactSent] = useState(false);
 
   const careBenefits: { [key: number]: { geld: number; sach: number; entlastung: number } } = {
-    1: { geld: 0, sach: 0, entlastung: 125 },
-    2: { geld: 332, sach: 761, entlastung: 125 },
-    3: { geld: 573, sach: 1432, entlastung: 125 },
-    4: { geld: 765, sach: 1778, entlastung: 125 },
-    5: { geld: 947, sach: 2200, entlastung: 125 }
+    1: { geld: 0, sach: 0, entlastung: 131 },
+    2: { geld: 347, sach: 796, entlastung: 131 },
+    3: { geld: 599, sach: 1497, entlastung: 131 },
+    4: { geld: 800, sach: 1859, entlastung: 131 },
+    5: { geld: 990, sach: 2299, entlastung: 131 }
   };
 
   const currentBenefit = careBenefits[selectedCareLevel];
@@ -77,12 +76,12 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             
             {/* Left Column */}
             <div className="lg:col-span-7 space-y-5">
-              <span className="inline-block text-xs font-bold text-brand-700 bg-brand-50 px-3 py-1 rounded-full border border-brand-200/60">
+              <span className="inline-block text-xs font-medium text-brand-700 bg-brand-50 px-3 py-1 rounded-md border border-brand-200/60">
                 Anerkannter Betreuungsdienst nach § 45b SGB XI
               </span>
 
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
-                Entlastung im Alltag mit <span className="text-brand-700">Herz</span> und Erfahrung.
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-semibold text-slate-900 tracking-[-0.025em] leading-[1.08]">
+                Entlastung im Alltag mit <span className="text-brand-700">Herz</span> und Erfahrung
               </h1>
 
               <p className="text-sm sm:text-base text-slate-600 max-w-lg leading-relaxed">
@@ -110,10 +109,19 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               </div>
 
               {/* Trust Badges */}
-              <div className="flex items-center gap-6 pt-4 text-xs text-slate-500">
-                <span className="flex items-center gap-1">✓ 100% Kassenleistung</span>
-                <span className="flex items-center gap-1">✓ Ab Pflegegrad 1</span>
-                <span className="flex items-center gap-1">✓ Wetzlar & Lahn-Dill</span>
+              <div className="flex flex-wrap items-center gap-6 pt-4 text-xs text-slate-500">
+                <span className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-brand-700" strokeWidth={1.75} />
+                  100 % Kassenleistung
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-brand-700" strokeWidth={1.75} />
+                  Ab Pflegegrad 1
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-brand-700" strokeWidth={1.75} />
+                  Wetzlar & Lahn-Dill
+                </span>
               </div>
             </div>
 
@@ -179,11 +187,11 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               <div className="w-10 h-10 rounded-lg bg-brand-50 text-brand-700 flex items-center justify-center font-bold">
                 <HeartHandshake className="w-5 h-5" />
               </div>
-              <h3 className="text-sm font-bold text-slate-900">
+              <h3 className="text-sm font-semibold text-slate-900">
                 Entlastungsbetrag (§ 45b SGB XI)
               </h3>
               <p className="text-xs text-slate-500 leading-relaxed">
-                125 € monatliches Budget ab Pflegegrad 1 für Alltagsbegleitung, Spaziergänge und Unterstützung im Haushalt.
+                131 € monatliches Budget ab Pflegegrad 1 für Alltagsbegleitung, Spaziergänge und Unterstützung im Haushalt.
               </p>
             </div>
 
@@ -245,13 +253,13 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
           <div className="grid grid-cols-2 gap-4 text-center">
             <div className="p-4 bg-slate-50 rounded-xl border border-slate-200/80">
               <div className="text-xs text-slate-500">Entlastungsbetrag § 45b</div>
-              <div className="text-2xl font-bold text-brand-700 mt-1">125 € / Mt.</div>
+              <div className="text-2xl font-semibold tabular-nums text-brand-700 mt-1">131 € / Mt.</div>
               <div className="text-[11px] text-slate-400 mt-0.5">Für A-Cura Betreuung</div>
             </div>
 
             <div className="p-4 bg-slate-50 rounded-xl border border-slate-200/80">
               <div className="text-xs text-slate-500">Pflegegeld (Angehörige)</div>
-              <div className="text-2xl font-bold text-slate-900 mt-1">{currentBenefit.geld} € / Mt.</div>
+              <div className="text-2xl font-semibold tabular-nums text-slate-900 mt-1">{currentBenefit.geld} € / Mt.</div>
               <div className="text-[11px] text-slate-400 mt-0.5">Auszahlung der Kasse</div>
             </div>
           </div>
@@ -272,7 +280,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
 
           {contactSent ? (
             <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs text-center font-medium">
-              Vielen Dank! Wir melden uns innerhalb weniger Stunden bei Ihnen.
+              Vielen Dank. Wir melden uns innerhalb weniger Stunden bei Ihnen.
             </div>
           ) : (
             <form onSubmit={handleContactSubmit} className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-3 text-xs">
@@ -316,11 +324,11 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
       {/* Interner App-Download für Leitung & Pfleger */}
       <section className="py-10 bg-slate-100 border-t border-slate-200">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center space-y-4">
-          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-700 bg-brand-50 px-3 py-1 rounded-full border border-brand-200">
+          <div className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-700 bg-brand-50 px-3 py-1 rounded-md border border-brand-200">
             <Smartphone className="w-3.5 h-3.5" />
             <span>Für A-CURA Team & Geschäftsführung</span>
           </div>
-          <h3 className="text-lg font-extrabold text-slate-900">
+          <h3 className="text-lg font-semibold text-slate-900">
             A-CURA App direkt aufs Handy herunterladen
           </h3>
           <p className="text-xs text-slate-500 max-w-md mx-auto">

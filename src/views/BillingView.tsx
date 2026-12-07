@@ -109,7 +109,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ clients }) => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+            <h1 className="text-2xl font-semibold text-slate-900 tracking-tight">
               Kassenabrechnung (§ 45b & § 39 SGB XI)
             </h1>
             <span className="bg-brand-100 text-brand-800 text-xs font-bold px-2.5 py-0.5 rounded-full">
@@ -136,7 +136,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ clients }) => {
           <div className="text-xs font-semibold text-slate-500 mb-1">
             § 45b Entlastungsleistungen (131 €/Klient)
           </div>
-          <div className="text-2xl font-black text-slate-900">
+          <div className="text-2xl font-semibold tabular-nums text-slate-900">
             {total45b.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' })}
           </div>
           <div className="text-[11px] text-emerald-700 font-semibold mt-2">
@@ -148,7 +148,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ clients }) => {
           <div className="text-xs font-semibold text-slate-500 mb-1">
             § 39 Verhinderungspflege (aktuell aktiv)
           </div>
-          <div className="text-2xl font-black text-blue-700">
+          <div className="text-2xl font-semibold tabular-nums text-blue-700">
             {total39.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' })}
           </div>
           <div className="text-[11px] text-slate-500 font-medium mt-2">
@@ -160,7 +160,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ clients }) => {
           <div className="text-xs font-semibold text-slate-500 mb-1">
             Monatspotenzial (Auswahl)
           </div>
-          <div className="text-2xl font-black text-emerald-600">
+          <div className="text-2xl font-semibold tabular-nums text-emerald-600">
             {grandTotal.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' })}
           </div>
           <div className="text-[11px] text-slate-400 mt-2">
@@ -260,7 +260,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ clients }) => {
                 <th className="p-3.5 text-center">Abtretung</th>
                 <th className="p-3.5 text-right">§ 45b Budget</th>
                 <th className="p-3.5 text-right">§ 39 Verhind.</th>
-                <th className="p-3.5 text-right font-black">Summe</th>
+                <th className="p-3.5 text-right font-semibold">Summe</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -308,7 +308,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ clients }) => {
                   <td className="p-3.5 text-right font-mono font-bold text-blue-700">
                     {verhinderungspauschale > 0 ? `${verhinderungspauschale.toFixed(2)} €` : '—'}
                   </td>
-                  <td className="p-3.5 text-right font-mono font-black text-emerald-700">
+                  <td className="p-3.5 text-right font-mono tabular-nums font-semibold text-emerald-700">
                     {total.toFixed(2)} €
                   </td>
                 </tr>

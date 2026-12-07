@@ -11,7 +11,6 @@ import {
   Bike,
   ArrowRight,
   ArrowLeft,
-  Sparkles,
   FileCheck,
   Users,
   Route
@@ -234,7 +233,7 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+            <h1 className="text-2xl font-semibold text-slate-900 tracking-tight">
               Team & Personalakten
             </h1>
             <span className="bg-brand-100 text-brand-800 text-xs font-bold px-2.5 py-0.5 rounded-full">
@@ -315,7 +314,7 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
                   <span
-                    className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                    className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
                       emp.status === 'active'
                         ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                         : emp.status === 'sick'
@@ -367,7 +366,7 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
 
               {/* Personalakte Checkliste */}
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
                   <span>Personalakte</span>
                   <span className={doneCount === DOC_ITEMS.length ? 'text-emerald-600' : 'text-amber-600'}>
                     {doneCount}/{DOC_ITEMS.length}
@@ -419,17 +418,17 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
           <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
             {/* Wizard Header + Progress Bar */}
-            <div className="bg-gradient-to-r from-blue-900 to-blue-700 p-4 sm:p-5 text-white shrink-0">
+            <div className="bg-brand-800 p-4 sm:p-5 text-white shrink-0 border-b border-brand-900/20">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-blue-200" />
-                  <h2 className="text-base font-bold">
+                  <UserPlus className="w-5 h-5 text-blue-200" strokeWidth={1.6} />
+                  <h2 className="text-base font-semibold">
                     {editingEmployeeId ? `${fullNamePreview} bearbeiten` : 'Neuen Mitarbeiter einrichten'}
                   </h2>
                 </div>
                 <button
                   onClick={() => setIsWizardOpen(false)}
-                  className="text-blue-200 hover:text-white font-bold text-sm"
+                  className="text-blue-200 hover:text-white font-semibold text-sm"
                 >
                   ✕
                 </button>
@@ -438,11 +437,11 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
                 <span>Schritt {step} von 4</span>
                 <div className="flex-1 h-2 bg-white/20 rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-emerald-400 rounded-full transition-all duration-300"
+                    className="h-full bg-emerald-400 rounded-full transition-[width] duration-300"
                     style={{ width: `${(step / 4) * 100}%` }}
                   />
                 </div>
-                <span className="font-mono font-bold">{stepCompletion}%</span>
+                <span className="font-mono tabular-nums font-semibold">{stepCompletion}%</span>
               </div>
             </div>
 

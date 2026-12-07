@@ -368,7 +368,7 @@ export const PayrollView: React.FC<PayrollViewProps> = ({
                           Arbeitszeitkonto ({selectedMonth})
                         </span>
                         <span
-                          className={`font-mono font-black text-xs px-2 py-0.5 rounded-md ${
+                          className={`font-mono tabular-nums font-semibold text-xs px-2 py-0.5 rounded-md ${
                             saldo > 0
                               ? 'bg-emerald-100 text-emerald-800'
                               : saldo < 0

@@ -180,7 +180,7 @@ export const AbsenceView: React.FC<AbsenceViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+            <h1 className="text-2xl font-semibold text-slate-900 tracking-tight">
               Krankheits- & Urlaubsplan
             </h1>
             <span className="bg-rose-100 text-rose-800 text-xs font-bold px-2.5 py-0.5 rounded-full">
@@ -208,7 +208,7 @@ export const AbsenceView: React.FC<AbsenceViewProps> = ({
             <HeartCrack className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-xl font-black text-slate-900">
+            <div className="text-xl font-semibold tabular-nums text-slate-900">
               {absences.filter(a => a.type === 'Krankheit').length}
             </div>
             <div className="text-xs text-slate-500 font-semibold">Aktuelle Krankmeldungen (AU)</div>
@@ -220,7 +220,7 @@ export const AbsenceView: React.FC<AbsenceViewProps> = ({
             <Palmtree className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-xl font-black text-slate-900">
+            <div className="text-xl font-semibold tabular-nums text-slate-900">
               {absences.filter(a => a.type === 'Urlaub').length}
             </div>
             <div className="text-xs text-slate-500 font-semibold">Erholungsurlaub eingetragen</div>
@@ -232,7 +232,7 @@ export const AbsenceView: React.FC<AbsenceViewProps> = ({
             <UserCheck className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-xl font-black text-emerald-700">{coveragePercent}%</div>
+            <div className="text-xl font-semibold tabular-nums text-emerald-700">{coveragePercent}%</div>
             <div className="text-xs text-slate-500 font-semibold">
               Klienten-Vertretung gesichert ({coverageStats.covered}/{coverageStats.total})
             </div>
@@ -306,7 +306,7 @@ export const AbsenceView: React.FC<AbsenceViewProps> = ({
                           {employee?.name}
                         </span>
                         <span
-                          className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
                             isSick
                               ? 'bg-rose-100 text-rose-800'
                               : 'bg-amber-100 text-amber-800'
@@ -518,7 +518,7 @@ export const AbsenceView: React.FC<AbsenceViewProps> = ({
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h2 className="text-lg font-black text-slate-900">
+              <h2 className="text-lg font-semibold text-slate-900">
                 Abwesenheit & Klienten-Vertretung eintragen
               </h2>
               <button

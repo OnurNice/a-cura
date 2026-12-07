@@ -45,7 +45,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+        <h1 className="text-2xl font-semibold text-slate-900 tracking-tight">
           Team-Nachrichten & Kommunikation
         </h1>
         <p className="text-xs text-slate-500 mt-1">
@@ -97,7 +97,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                     </div>
                   </div>
                   {unread > 0 && (
-                    <span className="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black shrink-0">
+                    <span className="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-semibold tabular-nums shrink-0">
                       {unread}
                     </span>
                   )}

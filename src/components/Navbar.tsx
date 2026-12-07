@@ -40,8 +40,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-sm sm:text-lg tracking-tight text-slate-900 truncate">
-                  A-CURA<span className="text-brand-600">.de</span>
+                <span className="font-semibold text-sm sm:text-lg tracking-tight text-slate-900 truncate">
+                  A-CURA<span className="text-brand-700">.de</span>
                 </span>
                 <span className="hidden sm:inline-block text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
                   Wetzlar
@@ -57,9 +57,9 @@ export const Navbar: React.FC<NavbarProps> = ({
           <nav className="flex items-center bg-slate-100 p-1 rounded-xl shrink-0">
             <button
               onClick={() => onChangeMode('app')}
-              className={`px-2.5 sm:px-4 py-1 sm:py-1.5 text-[11px] sm:text-xs font-semibold rounded-lg transition-all ${
+              className={`px-2.5 sm:px-4 py-1 sm:py-1.5 text-[11px] sm:text-xs font-medium rounded-lg transition-colors duration-150 ${
                 currentMode === 'app'
-                  ? 'bg-white text-brand-800 shadow-xs font-bold'
+                  ? 'bg-white text-brand-800 shadow-xs font-semibold'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -68,9 +68,9 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
             <button
               onClick={() => onChangeMode('website')}
-              className={`px-2.5 sm:px-4 py-1 sm:py-1.5 text-[11px] sm:text-xs font-semibold rounded-lg transition-all ${
+              className={`px-2.5 sm:px-4 py-1 sm:py-1.5 text-[11px] sm:text-xs font-medium rounded-lg transition-colors duration-150 ${
                 currentMode === 'website'
-                  ? 'bg-white text-brand-800 shadow-xs font-bold'
+                  ? 'bg-white text-brand-800 shadow-xs font-semibold'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -90,14 +90,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                 >
                   <Bell className="w-4 h-4" />
                   {unreadAdminCount > 0 && (
-                    <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-rose-600 text-white text-[10px] font-black flex items-center justify-center">
+                    <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-rose-600 text-white text-[10px] font-semibold tabular-nums flex items-center justify-center">
                       {unreadAdminCount}
                     </span>
                   )}
                 </button>
 
                 {notifOpen && (
-                  <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-slate-200 z-50 overflow-hidden">
+                  <div className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-[0_8px_24px_rgba(0,0,0,0.06)] border border-slate-200 z-50 overflow-hidden">
                     <div className="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
                       <span className="text-xs font-bold text-slate-900">
                         Benachrichtigungen ({unreadAdminCount} neu)

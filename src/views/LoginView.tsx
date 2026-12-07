@@ -35,11 +35,11 @@ export const LoginView: React.FC<LoginViewProps> = ({
     if (result === 'manual') {
       setInstallHint(
         targetRole === 'driver'
-          ? 'Pfleger-App installieren: In Chrome oben rechts auf ⋮ → „App installieren“ tippen (iPhone: Teilen □↑ → „Zum Home-Bildschirm“). Danach PIN 1234 nutzen!'
-          : 'Leitungs-App installieren: In Chrome oben rechts auf ⋮ → „App installieren“ tippen (iPhone: Teilen □↑ → „Zum Home-Bildschirm“). Danach mit acura2026 anmelden!'
+          ? 'Pfleger-App installieren: In Chrome oben rechts auf Menü → „App installieren“ tippen (iPhone: Teilen → „Zum Home-Bildschirm“). Danach mit Ihrer PIN anmelden.'
+          : 'Leitungs-App installieren: In Chrome oben rechts auf Menü → „App installieren“ tippen (iPhone: Teilen → „Zum Home-Bildschirm“). Danach mit Ihrem Passwort anmelden.'
       );
     } else if (result === 'accepted') {
-      setInstallHint('✅ A-CURA App wird auf deinem Startbildschirm installiert!');
+      setInstallHint('A-CURA App wird auf Ihrem Startbildschirm installiert.');
     }
   };
 
@@ -67,14 +67,14 @@ export const LoginView: React.FC<LoginViewProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center items-center p-4">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+    <div className="min-h-screen bg-[#f5f7fa] flex flex-col justify-center items-center p-4">
+      <div className="w-full max-w-md bg-white rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.06)] border border-slate-200/90 overflow-hidden">
         {/* Top CI Header */}
-        <div className="bg-gradient-to-br from-blue-900 via-blue-800 to-blue-700 px-6 py-7 text-white text-center">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-white/15 backdrop-blur mb-3">
-            <ShieldCheck className="w-7 h-7 text-white" />
+        <div className="bg-brand-800 px-6 py-7 text-white text-center border-b border-brand-900/20">
+          <div className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-white/15 mb-3">
+            <ShieldCheck className="w-6 h-6 text-white" strokeWidth={1.6} />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">A-CURA Cockpit</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">A-CURA Cockpit</h1>
           <p className="text-blue-100 text-sm mt-1">
             Betreuungsdienst Mehtap Sarac · Ostendstr. 10, Wetzlar
           </p>
@@ -161,7 +161,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
           {loginMode === 'admin' ? (
             <form onSubmit={handleAdminSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                <label className="block text-xs font-medium text-slate-600 mb-1.5">
                   Zugang
                 </label>
                 <input
@@ -172,7 +172,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                <label className="block text-xs font-medium text-slate-600 mb-1.5">
                   Passwort
                 </label>
                 <div className="relative">
@@ -198,7 +198,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
           ) : (
             <form onSubmit={handleDriverSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                <label className="block text-xs font-medium text-slate-600 mb-1.5">
                   Mitarbeiter/in auswählen
                 </label>
                 <select
@@ -216,7 +216,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                <label className="block text-xs font-medium text-slate-600 mb-1.5">
                   Fahrer-PIN
                 </label>
                 <input
