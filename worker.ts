@@ -62,6 +62,23 @@ export default {
       }
     }
 
-    return env.ASSETS.fetch(request);
+    const res = await env.ASSETS.fetch(request);
+    // HTML, Service Worker und version.json niemals im Handy-/CDN-Cache festhalten
+    if (
+      url.pathname === '/' ||
+      url.pathname.endsWith('.html') ||
+      url.pathname === '/version.json' ||
+      url.pathname === '/sw.js' ||
+      url.pathname === '/manifest.webmanifest'
+    ) {
+      const headers = new Headers(res.headers);
+      headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+      return new Response(res.body, {
+        status: res.status,
+        statusText: res.statusText,
+        headers
+      });
+    }
+    return res;
   }
 };

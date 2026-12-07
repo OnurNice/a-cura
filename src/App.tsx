@@ -18,6 +18,8 @@ import { LoginView, AuthSession } from './views/LoginView';
 import { optimizeTourRoute } from './services/routeOptimizer';
 import confetti from 'canvas-confetti';
 
+declare const __APP_VERSION__: string;
+
 export function App() {
   const [mode, setMode] = useState<'app' | 'website'>('app');
   const [currentTab, setCurrentTab] = useState<NavTab>('dashboard');
@@ -83,6 +85,40 @@ export function App() {
     pullRemote();
     const timer = window.setInterval(pullRemote, 15000);
     return () => window.clearInterval(timer);
+  }, []);
+
+  // Zero-Touch Auto-Update für Android/iOS PWA: bei App-Öffnung oder neuem Deploy automatisch neu laden
+  useEffect(() => {
+    if (typeof window === 'undefined' || (window as any).Capacitor) return;
+    let reloading = false;
+    const checkVersion = async () => {
+      if (reloading || document.visibilityState === 'hidden') return;
+      try {
+        const res = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = (await res.json()) as { version?: string };
+        if (data.version && data.version !== __APP_VERSION__) {
+          reloading = true;
+          if ('caches' in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map(k => caches.delete(k)));
+          }
+          window.location.reload();
+        }
+      } catch {
+        // Offline ignorieren
+      }
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') checkVersion();
+    };
+    checkVersion();
+    document.addEventListener('visibilitychange', onVisible);
+    const interval = window.setInterval(checkVersion, 30000);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.clearInterval(interval);
+    };
   }, []);
 
   const pushNotification = (
