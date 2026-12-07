@@ -35,6 +35,17 @@ interface ClientsViewProps {
   onUpdateClient: (client: Client) => void;
 }
 
+const DEFAULT_ACTIVITIES = [
+  '§ 45b Entlastungsleistungen',
+  '§ 39 Verhinderungspflege',
+  'Wohnung reinigen / Haushalt',
+  'Einkaufen & Besorgungen',
+  'Wäsche waschen & bügeln',
+  'Kochen / Mahlzeiten',
+  'Spaziergang & Gesellschaft',
+  'Arzt- & Behördenbegleitung'
+];
+
 const PFLEGEKASSEN_LIST = [
   'AOK Hessen',
   'AOK Rheinland-Pfalz / Saarland',
@@ -88,6 +99,8 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
   const [newPetDetails, setNewPetDetails] = useState('');
   const [newTime, setNewTime] = useState('09:00 - 10:00');
   const [newDurationMinutes, setNewDurationMinutes] = useState<number>(60);
+  const [newServices, setNewServices] = useState<string[]>(['§ 45b Entlastungsleistungen']);
+  const [customActivityInput, setCustomActivityInput] = useState('');
   const [newVisitDays, setNewVisitDays] = useState<('Mo' | 'Di' | 'Mi' | 'Do' | 'Fr' | 'Sa' | 'So')[]>(['Mo', 'Do']);
   const longPressTimerRef = useRef<number | null>(null);
 
@@ -166,6 +179,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     setNewPetDetails('');
     setNewTime('09:00 - 10:00');
     setNewDurationMinutes(60);
+    setNewServices(['§ 45b Entlastungsleistungen']);
     setNewVisitDays(['Mo', 'Do']);
     setNewHas39(false);
     setNewAssignedDriverId('');
@@ -195,6 +209,11 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     setNewPetDetails(client.pets?.details || '');
     setNewTime(client.preferredTime || '09:00 - 10:00');
     setNewDurationMinutes(client.durationMinutes || 60);
+    setNewServices(
+      client.sgbXI_Services && client.sgbXI_Services.length > 0
+        ? client.sgbXI_Services
+        : ['§ 45b Entlastungsleistungen']
+    );
     setNewVisitDays(client.visitDays || ['Mo', 'Do']);
     setNewHas39(client.sgbXI_Services.some(s => s.includes('§ 39')));
     setNewAssignedDriverId(client.assignedDriverId || '');
@@ -267,8 +286,12 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
       }
     }
 
-    const services = ['§ 45b Entlastungsleistungen'];
-    if (newHas39) services.push('§ 39 Verhinderungspflege');
+    const services = Array.from(
+      new Set([
+        ...(newServices.length > 0 ? newServices : ['§ 45b Entlastungsleistungen']),
+        ...(newHas39 ? ['§ 39 Verhinderungspflege'] : [])
+      ])
+    );
 
     if (existing) {
       const updated: Client = {
@@ -1021,23 +1044,85 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
               );
             })()}
 
-            {/* SGB XI Betreuungsleistungen */}
+            {/* Aktivitätenliste & Leistungen SGB XI (für Fahrer-App im Auto!) */}
             <div className="space-y-3">
-              <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                Leistungen SGB XI (§ 45b & § 39)
-              </h3>
-              
-              <div className="space-y-2 text-xs">
-                <div className="bg-emerald-50/60 border border-emerald-200 p-3 rounded-xl">
-                  <div className="font-bold text-emerald-900 mb-1">
-                    Betreuungs- & Entlastungsleistungen (Pflegekasse):
-                  </div>
-                  <ul className="list-disc list-inside space-y-0.5 text-emerald-800">
-                    {selectedClient.sgbXI_Services.map((s, idx) => (
-                      <li key={idx}>{s}</li>
-                    ))}
-                  </ul>
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                  Aktivitätenliste & Aufgaben beim Klienten
+                </h3>
+                <span className="text-[11px] font-semibold text-emerald-700">
+                  Erscheint direkt in der Pfleger-App
+                </span>
+              </div>
+
+              <div className="bg-emerald-50/60 border border-emerald-200 p-3.5 rounded-xl space-y-3 text-xs">
+                <div className="flex flex-wrap gap-1.5">
+                  {Array.from(new Set([...DEFAULT_ACTIVITIES, ...selectedClient.sgbXI_Services])).map(act => {
+                    const isActive = selectedClient.sgbXI_Services.includes(act);
+                    return (
+                      <button
+                        key={act}
+                        type="button"
+                        onClick={() => {
+                          const next = isActive
+                            ? selectedClient.sgbXI_Services.filter(x => x !== act)
+                            : [...selectedClient.sgbXI_Services, act];
+                          onUpdateClient({ ...selectedClient, sgbXI_Services: next });
+                        }}
+                        className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold flex items-center gap-1.5 transition ${
+                          isActive
+                            ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                            : 'bg-white text-slate-600 border-slate-200 hover:bg-emerald-50'
+                        }`}
+                      >
+                        <Check className={`w-3 h-3 ${isActive ? 'text-white' : 'text-slate-300'}`} />
+                        <span>{act}</span>
+                      </button>
+                    );
+                  })}
                 </div>
+
+                {/* Eigene Aktivität hinzufügen */}
+                <div className="flex gap-2 pt-1">
+                  <input
+                    type="text"
+                    value={customActivityInput}
+                    onChange={e => setCustomActivityInput(e.target.value)}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter' && customActivityInput.trim()) {
+                        e.preventDefault();
+                        const val = customActivityInput.trim();
+                        if (!selectedClient.sgbXI_Services.includes(val)) {
+                          onUpdateClient({
+                            ...selectedClient,
+                            sgbXI_Services: [...selectedClient.sgbXI_Services, val]
+                          });
+                        }
+                        setCustomActivityInput('');
+                      }
+                    }}
+                    placeholder="Eigene Aktivität ergänzen (z.B. Apotheke, Blumen gießen)..."
+                    className="flex-1 px-3 py-1.5 rounded-lg border border-emerald-200 bg-white text-[11px] outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const val = customActivityInput.trim();
+                      if (!val) return;
+                      if (!selectedClient.sgbXI_Services.includes(val)) {
+                        onUpdateClient({
+                          ...selectedClient,
+                          sgbXI_Services: [...selectedClient.sgbXI_Services, val]
+                        });
+                      }
+                      setCustomActivityInput('');
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-[11px] transition"
+                  >
+                    + Hinzufügen
+                  </button>
+                </div>
+              </div>
 
                 {selectedClient.sgbV_Services.length > 0 && (
                   <div className="bg-sky-50/60 border border-sky-200 p-3 rounded-xl">
@@ -1051,7 +1136,6 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                     </ul>
                   </div>
                 )}
-              </div>
             </div>
 
             {/* Medical Alert notes */}
@@ -1425,6 +1509,32 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                         );
                       })}
                     </select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="font-bold text-slate-700 block">Aktivitäten beim Klienten (zum Abhaken im Auto)</label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {DEFAULT_ACTIVITIES.map(act => {
+                        const active = newServices.includes(act);
+                        return (
+                          <button
+                            key={act}
+                            type="button"
+                            onClick={() =>
+                              setNewServices(prev =>
+                                active ? prev.filter(x => x !== act) : [...prev, act]
+                              )
+                            }
+                            className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition ${
+                              active
+                                ? 'bg-emerald-600 text-white border-emerald-600'
+                                : 'bg-slate-50 text-slate-600 border-slate-200'
+                            }`}
+                          >
+                            {act}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
                     <div>
