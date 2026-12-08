@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 
 import { cloudflare } from "@cloudflare/vite-plugin";
 
-const BUILD_VERSION = String(Date.now());
+const BUILD_VERSION = (process.env.A_CURA_BUILD_VERSION ??= String(Date.now()));
 
 // https://vitejs.dev/config/
 export default defineConfig({

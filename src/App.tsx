@@ -87,9 +87,9 @@ export function App() {
     return () => window.clearInterval(timer);
   }, []);
 
-  // Zero-Touch Auto-Update für Android/iOS PWA: bei App-Öffnung oder neuem Deploy automatisch neu laden
+  // Zero-Touch Auto-Update für Android/iOS PWA: bei neuem Deploy einmalig neu laden (ohne Endlos-Schleife)
   useEffect(() => {
-    if (typeof window === 'undefined' || (window as any).Capacitor) return;
+    if (typeof window === 'undefined' || import.meta.env.DEV || (window as any).Capacitor) return;
     let reloading = false;
     const checkVersion = async () => {
       if (reloading || document.visibilityState === 'hidden') return;
@@ -97,8 +97,15 @@ export function App() {
         const res = await fetch(`/api/version?t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) return;
         const data = (await res.json()) as { version?: string };
-        if (data.version && data.version !== __APP_VERSION__) {
+        const alreadyReloadedFor = sessionStorage.getItem('a_cura_reloaded_version');
+        if (
+          data.version &&
+          data.version !== 'dev' &&
+          data.version !== __APP_VERSION__ &&
+          alreadyReloadedFor !== data.version
+        ) {
           reloading = true;
+          sessionStorage.setItem('a_cura_reloaded_version', data.version);
           if ('caches' in window) {
             const keys = await caches.keys();
             await Promise.all(keys.map(k => caches.delete(k)));
