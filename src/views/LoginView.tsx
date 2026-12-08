@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Lock, ShieldCheck, Car, Building2, ArrowRight, Globe, Download, Smartphone } from 'lucide-react';
+import { Lock, ShieldCheck, Car, Building2, ArrowRight, Globe, Download, Smartphone, Eye, EyeOff } from 'lucide-react';
 import { Employee } from '../types';
 import { triggerPwaInstall } from '../lib/pwaInstall';
 
@@ -22,6 +22,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
 }) => {
   const [loginMode, setLoginMode] = useState<'admin' | 'driver'>('admin');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState(
     employees.find(e => e.id !== 'emp-1' && e.status === 'active')?.id || employees[0]?.id || ''
   );
@@ -45,7 +46,8 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
   const handleAdminSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (password.trim() === 'acura2026' || password.trim() === 'mehtap2026') {
+    const cleaned = password.trim().toLowerCase();
+    if (cleaned === 'acura2026' || cleaned === 'mehtap2026') {
       setError('');
       onLogin({ role: 'admin', userName: 'Mehtap Sarac', employeeId: 'emp-1' });
     } else {
@@ -178,13 +180,23 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 <div className="relative">
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
                   <input
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoCapitalize="none"
+                    autoCorrect="off"
                     value={password}
                     onChange={e => setPassword(e.target.value)}
                     placeholder="Passwort eingeben..."
-                    className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none text-sm"
+                    className="w-full pl-10 pr-10 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none text-sm"
                     autoFocus
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(prev => !prev)}
+                    className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 p-0.5"
+                    title={showPassword ? 'Passwort verbergen' : 'Passwort anzeigen'}
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
                 </div>
               </div>
               <button
