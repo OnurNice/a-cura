@@ -80,7 +80,13 @@ export function calculateEmployeeAssignedHours(
     .filter(c => c.assignedDriverId === employeeId && c.id !== excludeClientId)
     .reduce((sum, c) => {
       const factor =
-        c.visitInterval === 'biweekly' ? 0.5 : c.visitInterval === 'monthly' ? 0.25 : 1;
+        c.visitInterval === 'flexible'
+          ? 0
+          : c.visitInterval === 'biweekly'
+            ? 0.5
+            : c.visitInterval === 'monthly'
+              ? 0.25
+              : 1;
       return sum + c.visitDays.length * (c.durationMinutes || 60) * factor;
     }, 0);
   return Math.round((totalMinutes / 60) * 10) / 10;

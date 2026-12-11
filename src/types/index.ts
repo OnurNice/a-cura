@@ -94,7 +94,7 @@ export interface Client {
     pinCode?: string;
   };
   visitDays: ('Mo' | 'Di' | 'Mi' | 'Do' | 'Fr' | 'Sa' | 'So')[];
-  visitInterval?: 'weekly' | 'biweekly' | 'monthly'; // Wöchentlich, Alle 14 Tage, Monatlich
+  visitInterval?: 'weekly' | 'biweekly' | 'monthly' | 'flexible'; // Wöchentlich, Alle 14 Tage, Monatlich, Flexibel
   preferredTime: string; // e.g. '07:30 - 08:15'
   durationMinutes: number; // standard care duration
   assignedDriverId?: string; // Stammfahrer / zugeteilte Betreuungskraft

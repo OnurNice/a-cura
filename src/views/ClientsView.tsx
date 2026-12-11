@@ -211,7 +211,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
   const [newServices, setNewServices] = useState<string[]>(['§ 45b Entlastungsleistungen']);
   const [customActivityInput, setCustomActivityInput] = useState('');
   const [newVisitDays, setNewVisitDays] = useState<('Mo' | 'Di' | 'Mi' | 'Do' | 'Fr' | 'Sa' | 'So')[]>(['Mo', 'Do']);
-  const [newVisitInterval, setNewVisitInterval] = useState<'weekly' | 'biweekly' | 'monthly'>('biweekly');
+  const [newVisitInterval, setNewVisitInterval] = useState<'weekly' | 'biweekly' | 'monthly' | 'flexible'>('biweekly');
   const longPressTimerRef = useRef<number | null>(null);
 
   const startLongPress = (client: Client) => {
@@ -813,12 +813,13 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[11px] font-bold text-slate-600">Rhythmus:</span>
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   {(
                     [
                       { id: 'weekly', label: 'Wöchentlich' },
                       { id: 'biweekly', label: 'Alle 14 Tage' },
-                      { id: 'monthly', label: 'Monatlich' }
+                      { id: 'monthly', label: 'Monatlich' },
+                      { id: 'flexible', label: 'Flexibel / Nach Bedarf' }
                     ] as const
                   ).map(opt => {
                     const active = (selectedClient.visitInterval || 'weekly') === opt.id;
@@ -826,7 +827,13 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                       <button
                         key={opt.id}
                         type="button"
-                        onClick={() => onUpdateClient({ ...selectedClient, visitInterval: opt.id })}
+                        onClick={() =>
+                          onUpdateClient({
+                            ...selectedClient,
+                            visitInterval: opt.id,
+                            visitDays: opt.id === 'flexible' ? [] : selectedClient.visitDays
+                          })
+                        }
                         className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
                           active
                             ? 'bg-brand-700 text-white border-brand-700'
@@ -839,6 +846,11 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   })}
                 </div>
               </div>
+              {selectedClient.visitInterval === 'flexible' && (
+                <div className="text-[11px] text-brand-700 bg-brand-50/70 border border-brand-200 rounded-lg px-2.5 py-1.5 font-medium">
+                  Kein fester Kalender-Termin nötig – Einsätze werden nach Bedarf im Dienstplan oder per Abruf geplant.
+                </div>
+              )}
               <div className="flex flex-wrap items-center gap-1.5">
                 {daysOfWeek.map(d => {
                   const dayKey = d as 'Mo' | 'Di' | 'Mi' | 'Do' | 'Fr' | 'Sa' | 'So';
@@ -1616,18 +1628,22 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   <div className="font-bold text-sm text-slate-900">3. Besuchstage & Betreuungsart</div>
                   <div>
                     <label className="font-bold text-slate-700 block mb-1.5">Besuchs-Rhythmus</label>
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       {(
                         [
                           { id: 'weekly', label: 'Wöchentlich' },
                           { id: 'biweekly', label: 'Alle 14 Tage' },
-                          { id: 'monthly', label: 'Monatlich' }
+                          { id: 'monthly', label: 'Monatlich' },
+                          { id: 'flexible', label: 'Flexibel' }
                         ] as const
                       ).map(opt => (
                         <button
                           key={opt.id}
                           type="button"
-                          onClick={() => setNewVisitInterval(opt.id)}
+                          onClick={() => {
+                            setNewVisitInterval(opt.id);
+                            if (opt.id === 'flexible') setNewVisitDays([]);
+                          }}
                           className={`py-2 px-2 rounded-xl font-bold border text-xs transition ${
                             newVisitInterval === opt.id
                               ? 'bg-brand-700 text-white border-brand-700'
@@ -1640,7 +1656,11 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                     </div>
                   </div>
                   <div>
-                    <label className="font-bold text-slate-700 block mb-1.5">Regelmäßige Besuchstage</label>
+                    <label className="font-bold text-slate-700 block mb-1.5">
+                      {newVisitInterval === 'flexible'
+                        ? 'Bevorzugte Tage (optional – kein Pflichttermin)'
+                        : 'Regelmäßige Besuchstage'}
+                    </label>
                     <div className="flex flex-wrap gap-1.5">
                       {daysOfWeek.map(d => {
                         const dayKey = d as 'Mo' | 'Di' | 'Mi' | 'Do' | 'Fr' | 'Sa' | 'So';

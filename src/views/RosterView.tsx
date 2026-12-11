@@ -219,6 +219,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
       if (c?.visitInterval === 'biweekly') setRepeatIntervalWeeks(2);
       else if (c?.visitInterval === 'monthly') setRepeatIntervalWeeks(4);
       else if (c?.visitInterval === 'weekly') setRepeatIntervalWeeks(1);
+      else if (c?.visitInterval === 'flexible') setRepeatIntervalWeeks(0);
     }
   };
 
