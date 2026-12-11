@@ -5,7 +5,10 @@ import {
   CheckCircle2,
   Key,
   Clock,
-  Car
+  Car,
+  X,
+  Plus,
+  Trash2
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { Tour, Client, Employee } from '../types';
@@ -67,6 +70,48 @@ export const TourPlanningView: React.FC<TourPlanningViewProps> = ({
       ...currentTour,
       driverId,
       vehicle: newDriver?.assignedVehicle || currentTour.vehicle
+    });
+  };
+
+  const handleRemoveStop = (stopId: string) => {
+    if (!currentTour) return;
+    const remaining = currentTour.stops
+      .filter(s => s.id !== stopId)
+      .map((s, idx) => ({ ...s, order: idx + 1 }));
+    onUpdateTour({
+      ...currentTour,
+      stops: remaining,
+      totalDistanceKm: remaining.length === 0 ? 0 : currentTour.totalDistanceKm
+    });
+  };
+
+  const handleClearTourStops = () => {
+    if (!currentTour) return;
+    onUpdateTour({
+      ...currentTour,
+      stops: [],
+      totalDistanceKm: 0,
+      totalDurationMin: 0
+    });
+  };
+
+  const handleAddClientStop = (clientId: string) => {
+    if (!currentTour || !clientId) return;
+    if (currentTour.stops.some(s => s.clientId === clientId)) return;
+    const c = clients.find(cl => cl.id === clientId);
+    const prefParts = (c?.preferredTime || '09:00 - 10:00').split('-').map(x => x.trim());
+    const newStop = {
+      id: `stop-${currentTour.id}-${clientId}-${Date.now()}`,
+      clientId,
+      order: currentTour.stops.length + 1,
+      plannedArrival: prefParts[0] || '09:00',
+      plannedDeparture: prefParts[1] || '10:00',
+      status: 'pending' as const,
+      completedServices: []
+    };
+    onUpdateTour({
+      ...currentTour,
+      stops: [...currentTour.stops, newStop]
     });
   };
 
@@ -158,12 +203,30 @@ export const TourPlanningView: React.FC<TourPlanningViewProps> = ({
               <CardTitle className="text-xs font-semibold text-slate-900">
                 Stopps Reihenfolge ({currentTour?.stops.length})
               </CardTitle>
-              <span className="text-xs text-slate-500 font-mono">
-                {currentTour?.totalDistanceKm} km gesamt
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-slate-500 font-mono">
+                  {currentTour?.totalDistanceKm} km gesamt
+                </span>
+                {(currentTour?.stops.length || 0) > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleClearTourStops}
+                    className="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold inline-flex items-center gap-1 transition"
+                    title="Alle Stopps aus dieser Tour entfernen (Klienten bleiben erhalten)"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    <span>Tour leeren</span>
+                  </button>
+                )}
+              </div>
             </CardHeader>
 
             <CardContent className="p-3 space-y-2">
+              {(currentTour?.stops.length || 0) === 0 && (
+                <div className="p-4 text-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                  Keine Klienten in dieser Tour. Unten kannst du Klienten hinzufügen.
+                </div>
+              )}
               {currentTour?.stops.map(stop => {
                 const client = clients.find(c => c.id === stop.clientId);
                 if (!client) return null;
@@ -195,11 +258,21 @@ export const TourPlanningView: React.FC<TourPlanningViewProps> = ({
                         </div>
                       </div>
 
-                      <div className="text-right text-[11px]">
-                        <div className="font-mono font-medium text-slate-700">
-                          {stop.plannedArrival} Uhr
+                      <div className="flex items-center gap-2">
+                        <div className="text-right text-[11px]">
+                          <div className="font-mono font-medium text-slate-700">
+                            {stop.plannedArrival} Uhr
+                          </div>
+                          <span className="text-slate-400">PG {client.careLevel}</span>
                         </div>
-                        <span className="text-slate-400">PG {client.careLevel}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveStop(stop.id)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                          title="Aus dieser Tour entfernen (Klient bleibt gespeichert)"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     </div>
 
@@ -212,6 +285,26 @@ export const TourPlanningView: React.FC<TourPlanningViewProps> = ({
                   </div>
                 );
               })}
+              {/* Add Client to Tour */}
+              {currentTour && (
+                <div className="pt-2 border-t border-slate-100 flex items-center gap-2">
+                  <Plus className="w-3.5 h-3.5 text-brand-600 shrink-0" />
+                  <select
+                    value=""
+                    onChange={e => handleAddClientStop(e.target.value)}
+                    className="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700"
+                  >
+                    <option value="">+ Klient zu dieser Tour hinzufügen...</option>
+                    {clients
+                      .filter(c => !currentTour.stops.some(s => s.clientId === c.id))
+                      .map(c => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} ({c.address || 'Wetzlar'})
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
