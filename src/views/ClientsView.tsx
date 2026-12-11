@@ -726,7 +726,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
               {/* Einsatzdauer pro Besuch (für Routenberechnung 60 / 90 Min.) */}
               <div className="pt-2 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[11px] font-bold text-slate-600">Pflegedauer pro Besuch:</span>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   {[30, 45, 60, 90, 120].map(mins => {
                     const active = (selectedClient.durationMinutes || 60) === mins;
                     return (
@@ -744,6 +744,40 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                       </button>
                     );
                   })}
+                  <div className="flex items-center gap-1 ml-1">
+                    <input
+                      type="number"
+                      min="5"
+                      step="5"
+                      value={selectedClient.durationMinutes || 60}
+                      onChange={e =>
+                        onUpdateClient({
+                          ...selectedClient,
+                          durationMinutes: Math.max(5, Math.round(Number(e.target.value) || 0))
+                        })
+                      }
+                      className="w-16 px-2 py-1 bg-white border border-slate-200 rounded-lg text-[11px] font-mono font-bold text-slate-800"
+                    />
+                    <span className="text-[10px] font-semibold text-slate-500">Min.</span>
+                    <span className="text-slate-300">/</span>
+                    <input
+                      type="number"
+                      min="0.25"
+                      step="0.25"
+                      value={Math.round(((selectedClient.durationMinutes || 60) / 60) * 100) / 100}
+                      onChange={e =>
+                        onUpdateClient({
+                          ...selectedClient,
+                          durationMinutes: Math.max(
+                            5,
+                            Math.round((Number(e.target.value) || 0) * 60)
+                          )
+                        })
+                      }
+                      className="w-16 px-2 py-1 bg-white border border-slate-200 rounded-lg text-[11px] font-mono font-bold text-slate-800"
+                    />
+                    <span className="text-[10px] font-semibold text-slate-500">Std.</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1441,14 +1475,16 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="font-bold text-slate-700 block mb-1">Pflegedauer (Minuten)</label>
-                      <div className="flex flex-wrap gap-1.5">
+                      <label className="font-bold text-slate-700 block mb-1">
+                        Pflegedauer (Minuten oder Stunden)
+                      </label>
+                      <div className="flex flex-wrap gap-1.5 mb-2">
                         {[30, 45, 60, 90, 120].map(m => (
                           <button
                             key={m}
                             type="button"
                             onClick={() => setNewDurationMinutes(m)}
-                            className={`px-2.5 py-2 rounded-xl text-[11px] font-bold border transition ${
+                            className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition ${
                               newDurationMinutes === m
                                 ? 'bg-brand-700 text-white border-brand-700'
                                 : 'bg-slate-50 text-slate-700 border-slate-200'
@@ -1457,6 +1493,38 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                             {m}m
                           </button>
                         ))}
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="number"
+                            min="5"
+                            step="5"
+                            value={newDurationMinutes}
+                            onChange={e =>
+                              setNewDurationMinutes(
+                                Math.max(5, Math.round(Number(e.target.value) || 0))
+                              )
+                            }
+                            className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold text-xs"
+                          />
+                          <span className="text-[11px] font-bold text-slate-500 shrink-0">Min.</span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="number"
+                            min="0.25"
+                            step="0.25"
+                            value={Math.round((newDurationMinutes / 60) * 100) / 100}
+                            onChange={e =>
+                              setNewDurationMinutes(
+                                Math.max(5, Math.round((Number(e.target.value) || 0) * 60))
+                              )
+                            }
+                            className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold text-xs"
+                          />
+                          <span className="text-[11px] font-bold text-slate-500 shrink-0">Std.</span>
+                        </div>
                       </div>
                     </div>
                   </div>
