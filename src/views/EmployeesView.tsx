@@ -616,8 +616,10 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
                     3. Arbeitszeiten, Lohn & Personalakte ({wizardDocsDone}/{DOC_ITEMS.length})
                   </div>
 
-                  <div>
-                    <label className="font-bold text-slate-700 block mb-1.5">Vertragsmodell</label>
+                  <div className="space-y-2">
+                    <label className="font-bold text-slate-700 block">
+                      Vertragsmodell & Wochenstunden
+                    </label>
                     <div className="grid grid-cols-4 gap-2">
                       {[
                         { label: 'Minijob', h: 10 },
@@ -638,6 +640,22 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
                           {m.label}
                         </button>
                       ))}
+                    </div>
+                    <div className="flex items-center gap-2 pt-1">
+                      <label className="text-[11px] font-semibold text-slate-600 whitespace-nowrap">
+                        Oder manuell (z. B. 23,75 Std.):
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        max="60"
+                        value={contractHours}
+                        onChange={e => setContractHours(Math.max(0, Number(e.target.value) || 0))}
+                        placeholder="z.B. 23.75"
+                        className="w-28 p-2 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold text-slate-900"
+                      />
+                      <span className="text-[11px] font-bold text-slate-500">Std./Woche</span>
                     </div>
                   </div>
 
