@@ -170,7 +170,15 @@ export const RosterView: React.FC<RosterViewProps> = ({
     setUnpaidBreakMin(0);
     setNotes('');
     setRepeatDays([dayIdx]);
-    setRepeatIntervalWeeks(0);
+    setRepeatIntervalWeeks(
+      chosenClient?.visitInterval === 'biweekly'
+        ? 2
+        : chosenClient?.visitInterval === 'monthly'
+          ? 4
+          : chosenClient?.visitInterval === 'weekly'
+            ? 1
+            : 0
+    );
     setRepeatHorizonWeeks(8);
   };
 
@@ -208,6 +216,9 @@ export const RosterView: React.FC<RosterViewProps> = ({
         if (s) setStartTime(s);
         if (e) setEndTime(e);
       }
+      if (c?.visitInterval === 'biweekly') setRepeatIntervalWeeks(2);
+      else if (c?.visitInterval === 'monthly') setRepeatIntervalWeeks(4);
+      else if (c?.visitInterval === 'weekly') setRepeatIntervalWeeks(1);
     }
   };
 
