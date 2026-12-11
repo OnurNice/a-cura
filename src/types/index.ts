@@ -109,6 +109,12 @@ export interface Client {
   documents?: ClientDocuments;
   erstgespraechDone?: boolean;
   erstgespraechPhoto?: string; // Base64 Data-URL
+  digitalSignature?: {
+    dataUrl: string;
+    signedAt: string;
+    signedBy: string;
+    docs: (keyof ClientDocuments)[];
+  };
 }
 
 export interface TourStop {
