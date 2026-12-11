@@ -17,7 +17,8 @@ import {
   Send,
   MapPin,
   AlertTriangle,
-  PenLine
+  PenLine,
+  RefreshCw
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import {
@@ -259,10 +260,15 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
   }, [mobileTab, currentEmployeeId, myChatMessages.length]);
 
   const myAbsences = absences.filter(a => a.employeeId === currentEmployeeId);
-  const tourClientIds = new Set(activeTour?.stops.map(s => s.clientId) || []);
-  const myClients = clients.filter(
-    c => c.assignedDriverId === currentEmployeeId || tourClientIds.has(c.id)
-  );
+  const myClients = clients.filter(c => c.assignedDriverId === currentEmployeeId);
+
+  const handleForceAppUpdate = async () => {
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+    window.location.reload();
+  };
 
   return (
     <div className="space-y-4">
@@ -316,6 +322,14 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
               </div>
 
               <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleForceAppUpdate}
+                  className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 transition"
+                  title="App aktualisieren (Update)"
+                >
+                  <RefreshCw className="w-4 h-4 text-white" />
+                </button>
                 <button
                   type="button"
                   onClick={() => setMobileTab('hours_leave')}
@@ -410,6 +424,16 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
             {/* TAB 1: TAGESPLAN */}
             {mobileTab === 'day' && (
               <>
+                {!activeTour || activeTour.stops.length === 0 || !currentClient ? (
+                  <div className="p-6 flex-1 flex flex-col items-center justify-center text-center space-y-2 text-xs">
+                    <CalendarDays className="w-8 h-8 text-slate-300" />
+                    <div className="font-bold text-slate-800">Noch keine Tour für heute eingetragen</div>
+                    <div className="text-slate-500">
+                      Sobald Mehtap dir Klienten zuteilt oder eine Tour plant, erscheinen sie hier automatisch.
+                    </div>
+                  </div>
+                ) : (
+                  <>
                 <div className="bg-white border-b border-slate-200/80 px-3 py-2 flex items-center justify-between text-xs">
                   <button
                     disabled={currentStopIndex === 0}
@@ -586,6 +610,8 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                       Halt #{currentStop?.order} abschließen
                     </button>
                   </div>
+                )}
+                  </>
                 )}
               </>
             )}

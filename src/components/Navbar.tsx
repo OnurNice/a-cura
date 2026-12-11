@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { HeartHandshake, RotateCcw, LogOut, Bell } from 'lucide-react';
+import { HeartHandshake, RotateCcw, LogOut, Bell, RefreshCw } from 'lucide-react';
 import { AuthSession } from '../views/LoginView';
 import { AppNotification } from '../types';
 
@@ -144,6 +144,22 @@ export const Navbar: React.FC<NavbarProps> = ({
                 )}
               </div>
             )}
+
+            <button
+              type="button"
+              onClick={async () => {
+                if ('caches' in window) {
+                  const keys = await caches.keys();
+                  await Promise.all(keys.map(k => caches.delete(k)));
+                }
+                window.location.reload();
+              }}
+              title="App aktualisieren (Update)"
+              className="px-2.5 py-1.5 text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 rounded-lg transition inline-flex items-center gap-1.5"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Update</span>
+            </button>
 
             <button
               onClick={() => {

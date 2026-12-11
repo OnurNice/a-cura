@@ -2467,134 +2467,24 @@ export const INITIAL_CLIENTS: Client[] = [
 export const INITIAL_TOURS: Tour[] = [
   {
     "id": "tour-1",
-    "name": "Tour Liudmyla Ozerova: Wetzlar Süd & Nauborn",
+    "name": "Tour Liudmyla Ozerova",
     "shift": "Früh",
     "date": "2026-11-26",
     "driverId": "emp-2",
     "vehicle": "PKW / Führerschein (Kl. B)",
-    "stops": [
-      {
-        "id": "stop-tour-1-1",
-        "clientId": "cl-1",
-        "order": 1,
-        "plannedArrival": "08:00",
-        "plannedDeparture": "09:00",
-        "status": "pending",
-        "completedServices": []
-      },
-      {
-        "id": "stop-tour-1-2",
-        "clientId": "cl-2",
-        "order": 2,
-        "plannedArrival": "09:15",
-        "plannedDeparture": "10:15",
-        "status": "pending",
-        "completedServices": []
-      },
-      {
-        "id": "stop-tour-1-3",
-        "clientId": "cl-3",
-        "order": 3,
-        "plannedArrival": "10:30",
-        "plannedDeparture": "11:30",
-        "status": "pending",
-        "completedServices": []
-      },
-      {
-        "id": "stop-tour-1-4",
-        "clientId": "cl-4",
-        "order": 4,
-        "plannedArrival": "11:45",
-        "plannedDeparture": "12:45",
-        "status": "pending",
-        "completedServices": []
-      },
-      {
-        "id": "stop-tour-1-5",
-        "clientId": "cl-5",
-        "order": 5,
-        "plannedArrival": "13:00",
-        "plannedDeparture": "14:00",
-        "status": "pending",
-        "completedServices": []
-      },
-      {
-        "id": "stop-tour-1-6",
-        "clientId": "cl-6",
-        "order": 6,
-        "plannedArrival": "14:15",
-        "plannedDeparture": "15:15",
-        "status": "pending",
-        "completedServices": []
-      }
-    ],
+    "stops": [],
     "totalDistanceKm": 0,
     "totalDurationMin": 0,
     "status": "geplant"
   },
   {
     "id": "tour-2",
-    "name": "Tour Viktoriia Savitska: Naunheim, Garbenheim & Lahnau",
+    "name": "Tour Viktoriia Savitska",
     "shift": "Früh",
     "date": "2026-11-26",
     "driverId": "emp-3",
     "vehicle": "PKW / Führerschein (Kl. B)",
-    "stops": [
-      {
-        "id": "stop-tour-2-1",
-        "clientId": "cl-7",
-        "order": 1,
-        "plannedArrival": "08:00",
-        "plannedDeparture": "09:00",
-        "status": "pending",
-        "completedServices": []
-      },
-      {
-        "id": "stop-tour-2-2",
-        "clientId": "cl-8",
-        "order": 2,
-        "plannedArrival": "09:15",
-        "plannedDeparture": "10:15",
-        "status": "pending",
-        "completedServices": []
-      },
-      {
-        "id": "stop-tour-2-3",
-        "clientId": "cl-9",
-        "order": 3,
-        "plannedArrival": "10:30",
-        "plannedDeparture": "11:30",
-        "status": "pending",
-        "completedServices": []
-      },
-      {
-        "id": "stop-tour-2-4",
-        "clientId": "cl-10",
-        "order": 4,
-        "plannedArrival": "11:45",
-        "plannedDeparture": "12:45",
-        "status": "pending",
-        "completedServices": []
-      },
-      {
-        "id": "stop-tour-2-5",
-        "clientId": "cl-11",
-        "order": 5,
-        "plannedArrival": "13:00",
-        "plannedDeparture": "14:00",
-        "status": "pending",
-        "completedServices": []
-      },
-      {
-        "id": "stop-tour-2-6",
-        "clientId": "cl-12",
-        "order": 6,
-        "plannedArrival": "14:15",
-        "plannedDeparture": "15:15",
-        "status": "pending",
-        "completedServices": []
-      }
-    ],
+    "stops": [],
     "totalDistanceKm": 0,
     "totalDurationMin": 0,
     "status": "geplant"
