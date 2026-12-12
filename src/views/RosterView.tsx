@@ -61,7 +61,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
   onDeleteShift
 }) => {
   const [viewMode, setViewMode] = useState<'day' | 'week' | 'month'>('week');
-  const [anchorDate, setAnchorDate] = useState<Date>(() => new Date(2026, 10, 14));
+  const [anchorDate, setAnchorDate] = useState<Date>(() => new Date());
   const [clientSearch, setClientSearch] = useState('');
   const [selectedSidebarClientId, setSelectedSidebarClientId] = useState<string>('');
   const [draggedClientId, setDraggedClientId] = useState<string | null>(null);

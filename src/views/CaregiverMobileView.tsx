@@ -116,14 +116,14 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
   );
   const [hasSigned, setHasSigned] = useState<boolean>(Boolean(currentStop?.clientSignature));
 
-  // Week & Month navigation
-  const [weekAnchor, setWeekAnchor] = useState<Date>(() => new Date(2026, 10, 14));
-  const [monthAnchor, setMonthAnchor] = useState<Date>(() => new Date(2026, 10, 1));
+  // Week & Month navigation (default: today!)
+  const [weekAnchor, setWeekAnchor] = useState<Date>(() => new Date());
+  const [monthAnchor, setMonthAnchor] = useState<Date>(() => new Date());
 
   // Vacation / Sick form state
   const [requestFormType, setRequestFormType] = useState<'none' | 'Urlaub' | 'Krankheit'>('none');
-  const [reqStartDate, setReqStartDate] = useState('2026-11-23');
-  const [reqEndDate, setReqEndDate] = useState('2026-11-25');
+  const [reqStartDate, setReqStartDate] = useState(() => toIsoDate(new Date()));
+  const [reqEndDate, setReqEndDate] = useState(() => toIsoDate(new Date()));
   const [reqNote, setReqNote] = useState('');
   const [reqEau, setReqEau] = useState(true);
   const [reqSentMsg, setReqSentMsg] = useState<string | null>(null);
@@ -425,13 +425,100 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
             {mobileTab === 'day' && (
               <>
                 {!activeTour || activeTour.stops.length === 0 || !currentClient ? (
-                  <div className="p-6 flex-1 flex flex-col items-center justify-center text-center space-y-2 text-xs">
-                    <CalendarDays className="w-8 h-8 text-slate-300" />
-                    <div className="font-bold text-slate-800">Noch keine Tour für heute eingetragen</div>
-                    <div className="text-slate-500">
-                      Sobald Mehtap dir Klienten zuteilt oder eine Tour plant, erscheinen sie hier automatisch.
-                    </div>
-                  </div>
+                  (() => {
+                    const todayStr = toIsoDate(new Date());
+                    const todayShifts = shifts
+                      .filter(
+                        s =>
+                          s.employeeId === currentEmployeeId &&
+                          s.date === todayStr &&
+                          s.type !== 'Frei' &&
+                          s.type !== 'U' &&
+                          s.type !== 'K'
+                      )
+                      .sort((a, b) => a.startTime.localeCompare(b.startTime));
+
+                    if (todayShifts.length === 0) {
+                      return (
+                        <div className="p-6 flex-1 flex flex-col items-center justify-center text-center space-y-2 text-xs">
+                          <CalendarDays className="w-8 h-8 text-slate-300" />
+                          <div className="font-bold text-slate-800">
+                            Noch keine Einsätze für heute ({new Date().toLocaleDateString('de-DE')})
+                          </div>
+                          <div className="text-slate-500">
+                            Sobald Mehtap dir Klienten im Dienstplan oder in der Tour einträgt, erscheinen sie hier automatisch.
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div className="p-3.5 space-y-2.5 flex-1 overflow-y-auto text-xs">
+                        <div className="font-bold text-slate-800 text-[11px] flex items-center justify-between">
+                          <span>Heutiger Dienstplan ({new Date().toLocaleDateString('de-DE')})</span>
+                          <span className="text-brand-700">{todayShifts.length} Einsätze</span>
+                        </div>
+                        {todayShifts.map(s => {
+                          const c = clients.find(cl => cl.id === s.clientId);
+                          return (
+                            <div
+                              key={s.id}
+                              className="bg-white p-3 rounded-xl border border-slate-200 space-y-2"
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div>
+                                  <div className="font-bold text-slate-900 text-sm">
+                                    {c?.name || s.clientName || 'Einsatz'}
+                                  </div>
+                                  {c && (
+                                    <div className="text-[11px] text-slate-500">
+                                      📍 {c.address}, {c.city}
+                                    </div>
+                                  )}
+                                </div>
+                                <span className="font-mono font-bold text-[11px] bg-brand-50 text-brand-700 px-2 py-0.5 rounded shrink-0">
+                                  {s.startTime}–{s.endTime}
+                                </span>
+                              </div>
+                              {c?.keyBox?.hasKey && (
+                                <div className="bg-amber-50/70 border border-amber-200 px-2.5 py-1 rounded-lg text-[10px] flex justify-between text-amber-900">
+                                  <span className="font-semibold">🔑 Schlüsseltresor</span>
+                                  <span className="font-mono font-bold">PIN {c.keyBox.pinCode}</span>
+                                </div>
+                              )}
+                              {c?.pets?.hasPet && (
+                                <div className="bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg text-[10px] font-semibold text-amber-900">
+                                  🐾 Haustier: {c.pets.details || 'Ja'}
+                                </div>
+                              )}
+                              {c && (
+                                <div className="grid grid-cols-2 gap-2">
+                                  <a
+                                    href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+                                      `${c.address}, ${c.zip} ${c.city}`
+                                    )}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="py-1.5 px-2 bg-brand-50 hover:bg-brand-100 text-brand-800 rounded-lg text-center font-semibold text-[11px] flex items-center justify-center gap-1 border border-brand-200/60"
+                                  >
+                                    <Navigation className="w-3 h-3 text-brand-600" />
+                                    <span>Route</span>
+                                  </a>
+                                  <a
+                                    href={c.phone ? `tel:${c.phone}` : undefined}
+                                    className="py-1.5 px-2 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-lg text-center font-semibold text-[11px] flex items-center justify-center gap-1 border border-slate-200/80"
+                                  >
+                                    <Phone className="w-3 h-3 text-slate-500" />
+                                    <span>{c.phone || 'Kein Tel.'}</span>
+                                  </a>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()
                 ) : (
                   <>
                 <div className="bg-white border-b border-slate-200/80 px-3 py-2 flex items-center justify-between text-xs">

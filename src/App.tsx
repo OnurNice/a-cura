@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { StorageService } from './services/storage';
 import { Employee, Client, Tour, Shift, Absence, PayrollRecord, AppNotification, ChatMessage } from './types';
 import { Navbar } from './components/Navbar';
@@ -58,28 +58,41 @@ export function App() {
     StorageService.getNotifications()
   );
   const [messages, setMessages] = useState<ChatMessage[]>(() => StorageService.getMessages());
+  const isRemoteSyncRef = useRef(false);
 
   useEffect(() => {
-    StorageService.saveNotifications(notifications);
+    if (!isRemoteSyncRef.current) StorageService.saveNotifications(notifications);
   }, [notifications]);
 
   useEffect(() => {
-    StorageService.saveMessages(messages);
+    if (!isRemoteSyncRef.current) StorageService.saveMessages(messages);
   }, [messages]);
 
   // Hydrate live data from Online DB (Cloudflare KV / Supabase) + 15s background sync
   useEffect(() => {
+    const applyIfChanged = <T,>(
+      setter: React.Dispatch<React.SetStateAction<T>>,
+      nextVal?: T
+    ) => {
+      if (!nextVal) return;
+      setter(prev => (JSON.stringify(prev) === JSON.stringify(nextVal) ? prev : nextVal));
+    };
+
     const pullRemote = () => {
       StorageService.loadFromSupabase().then(remote => {
         if (!remote) return;
-        if (remote.employees) setEmployees(remote.employees);
-        if (remote.clients) setClients(remote.clients);
-        if (remote.tours) setTours(remote.tours);
-        if (remote.shifts) setShifts(remote.shifts);
-        if (remote.absences) setAbsences(remote.absences);
-        if (remote.payroll) setPayroll(remote.payroll);
-        if (remote.notifications) setNotifications(remote.notifications);
-        if (remote.messages) setMessages(remote.messages);
+        isRemoteSyncRef.current = true;
+        applyIfChanged(setEmployees, remote.employees);
+        applyIfChanged(setClients, remote.clients);
+        applyIfChanged(setTours, remote.tours);
+        applyIfChanged(setShifts, remote.shifts);
+        applyIfChanged(setAbsences, remote.absences);
+        applyIfChanged(setPayroll, remote.payroll);
+        applyIfChanged(setNotifications, remote.notifications);
+        applyIfChanged(setMessages, remote.messages);
+        window.setTimeout(() => {
+          isRemoteSyncRef.current = false;
+        }, 50);
       });
     };
     pullRemote();
@@ -215,27 +228,27 @@ export function App() {
 
   // Sync to storage
   useEffect(() => {
-    StorageService.saveEmployees(employees);
+    if (!isRemoteSyncRef.current) StorageService.saveEmployees(employees);
   }, [employees]);
 
   useEffect(() => {
-    StorageService.saveClients(clients);
+    if (!isRemoteSyncRef.current) StorageService.saveClients(clients);
   }, [clients]);
 
   useEffect(() => {
-    StorageService.saveTours(tours);
+    if (!isRemoteSyncRef.current) StorageService.saveTours(tours);
   }, [tours]);
 
   useEffect(() => {
-    StorageService.saveShifts(shifts);
+    if (!isRemoteSyncRef.current) StorageService.saveShifts(shifts);
   }, [shifts]);
 
   useEffect(() => {
-    StorageService.saveAbsences(absences);
+    if (!isRemoteSyncRef.current) StorageService.saveAbsences(absences);
   }, [absences]);
 
   useEffect(() => {
-    StorageService.savePayroll(payroll);
+    if (!isRemoteSyncRef.current) StorageService.savePayroll(payroll);
   }, [payroll]);
 
   // Reset to initial Wetzlar demo data
