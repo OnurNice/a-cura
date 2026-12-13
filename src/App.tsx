@@ -60,8 +60,10 @@ export function App() {
   const [messages, setMessages] = useState<ChatMessage[]>(() => StorageService.getMessages());
   const isRemoteSyncRef = useRef(false);
   const lastLocalMutationRef = useRef<number>(0);
+  const hasMountedRef = useRef(false);
 
   useEffect(() => {
+    if (!hasMountedRef.current) return;
     if (!isRemoteSyncRef.current) {
       lastLocalMutationRef.current = Date.now();
       StorageService.saveNotifications(notifications);
@@ -69,6 +71,7 @@ export function App() {
   }, [notifications]);
 
   useEffect(() => {
+    if (!hasMountedRef.current) return;
     if (!isRemoteSyncRef.current) {
       lastLocalMutationRef.current = Date.now();
       StorageService.saveMessages(messages);
@@ -85,10 +88,10 @@ export function App() {
       setter(prev => (JSON.stringify(prev) === JSON.stringify(nextVal) ? prev : nextVal));
     };
 
-    const pullRemote = () => {
-      if (Date.now() - lastLocalMutationRef.current < 8000) return;
+    const pullRemote = (force = false) => {
+      if (!force && Date.now() - lastLocalMutationRef.current < 8000) return;
       StorageService.loadFromSupabase().then(remote => {
-        if (!remote || Date.now() - lastLocalMutationRef.current < 8000) return;
+        if (!remote || (!force && Date.now() - lastLocalMutationRef.current < 8000)) return;
         isRemoteSyncRef.current = true;
         applyIfChanged(setEmployees, remote.employees);
         applyIfChanged(setClients, remote.clients);
@@ -103,8 +106,9 @@ export function App() {
         }, 50);
       });
     };
-    pullRemote();
-    const timer = window.setInterval(pullRemote, 15000);
+    pullRemote(true);
+    hasMountedRef.current = true;
+    const timer = window.setInterval(() => pullRemote(false), 15000);
     return () => window.clearInterval(timer);
   }, []);
 
@@ -236,6 +240,7 @@ export function App() {
 
   // Sync to storage
   useEffect(() => {
+    if (!hasMountedRef.current) return;
     if (!isRemoteSyncRef.current) {
       lastLocalMutationRef.current = Date.now();
       StorageService.saveEmployees(employees);
@@ -243,6 +248,7 @@ export function App() {
   }, [employees]);
 
   useEffect(() => {
+    if (!hasMountedRef.current) return;
     if (!isRemoteSyncRef.current) {
       lastLocalMutationRef.current = Date.now();
       StorageService.saveClients(clients);
@@ -250,6 +256,7 @@ export function App() {
   }, [clients]);
 
   useEffect(() => {
+    if (!hasMountedRef.current) return;
     if (!isRemoteSyncRef.current) {
       lastLocalMutationRef.current = Date.now();
       StorageService.saveTours(tours);
@@ -257,6 +264,7 @@ export function App() {
   }, [tours]);
 
   useEffect(() => {
+    if (!hasMountedRef.current) return;
     if (!isRemoteSyncRef.current) {
       lastLocalMutationRef.current = Date.now();
       StorageService.saveShifts(shifts);
@@ -264,6 +272,7 @@ export function App() {
   }, [shifts]);
 
   useEffect(() => {
+    if (!hasMountedRef.current) return;
     if (!isRemoteSyncRef.current) {
       lastLocalMutationRef.current = Date.now();
       StorageService.saveAbsences(absences);
@@ -271,6 +280,7 @@ export function App() {
   }, [absences]);
 
   useEffect(() => {
+    if (!hasMountedRef.current) return;
     if (!isRemoteSyncRef.current) {
       lastLocalMutationRef.current = Date.now();
       StorageService.savePayroll(payroll);
