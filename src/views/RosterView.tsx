@@ -42,6 +42,13 @@ function formatHours(minutes: number): number {
   return Math.round((minutes / 60) * 10) / 10;
 }
 
+function toLocalDateStr(d: Date): string {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 function getMondayOfDate(d: Date): Date {
   const copy = new Date(d);
   const day = copy.getDay();
@@ -72,6 +79,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
   const [modalDate, setModalDate] = useState<string>('');
   const [editMode, setEditMode] = useState<'D' | 'Frei' | 'U' | 'K'>('D');
   const [selectedClientId, setSelectedClientId] = useState<string>('');
+  const [modalClientSearch, setModalClientSearch] = useState<string>('');
   const [customTitle, setCustomTitle] = useState<string>('');
   const [startTime, setStartTime] = useState('08:15');
   const [endTime, setEndTime] = useState('10:15');
@@ -156,6 +164,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
     setModalDate(dateStr);
     setEditMode('D');
     setSelectedClientId(chosenClientId || '');
+    setModalClientSearch('');
     setCustomTitle(chosenClient ? chosenClient.name : '');
 
     if (chosenClient?.preferredTime && chosenClient.preferredTime.includes('-')) {
@@ -192,6 +201,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
     setModalDate(shift.date);
     setEditMode(isWork ? 'D' : (shift.type as 'Frei' | 'U' | 'K'));
     setSelectedClientId(shift.clientId || '');
+    setModalClientSearch('');
     setCustomTitle(shift.clientName || '');
     setStartTime(isWork && shift.startTime ? shift.startTime : '08:15');
     setEndTime(isWork && shift.endTime ? shift.endTime : '10:15');
@@ -268,8 +278,9 @@ export const RosterView: React.FC<RosterViewProps> = ({
         for (const dayIdx of repeatDays) {
           const target = new Date(startWeekMonday);
           target.setDate(target.getDate() + w * 7 + dayIdx);
+          target.setHours(12, 0, 0, 0);
           if (target < startDateObj) continue;
-          const dateStr = target.toISOString().split('T')[0];
+          const dateStr = toLocalDateStr(target);
           generated.push({
             id: `sh-${Date.now()}-${w}-${dayIdx}-${Math.random().toString(36).slice(2, 6)}`,
             date: dateStr,
@@ -453,8 +464,8 @@ export const RosterView: React.FC<RosterViewProps> = ({
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 text-xs font-extrabold text-slate-600">
-                  <th className="p-3.5 pl-4 min-w-[180px]">Pfleger & Rolle</th>
-                  <th className="p-3.5 text-center w-24">Ist / Soll</th>
+                  <th className="p-3.5 pl-4 min-w-[165px] sticky left-0 z-10 bg-slate-50 border-r border-slate-200">Pfleger & Rolle</th>
+                  <th className="p-3.5 text-center w-20">Ist / Soll</th>
                   {visibleDays.map(day => (
                     <th
                       key={day.dateStr}
@@ -496,7 +507,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
 
                   return (
                     <tr key={emp.id} className="hover:bg-slate-50/50 transition align-top">
-                      <td className="p-3.5 pl-4">
+                      <td className="p-3.5 pl-4 sticky left-0 z-10 bg-white border-r border-slate-100">
                         <div className="font-bold text-slate-900 leading-tight">{emp.name}</div>
                         <div className="text-[11px] text-slate-500 font-medium mt-0.5">
                           {emp.role} · {emp.contractHours}h/Wo
@@ -641,8 +652,8 @@ export const RosterView: React.FC<RosterViewProps> = ({
       {/* Shift / Client Assignment Modal */}
       {modalEmpId && modalEmployee && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50 shrink-0">
               <div className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-brand-600" />
                 <h2 className="text-base font-semibold text-slate-900">
@@ -658,7 +669,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
               </button>
             </div>
 
-            <div className="p-6 grid grid-cols-1 md:grid-cols-12 gap-5 text-xs">
+            <div className="p-6 grid grid-cols-1 md:grid-cols-12 gap-5 text-xs overflow-y-auto">
               {/* Left Column: Form */}
               <div className="md:col-span-8 space-y-4">
                 <div className="grid grid-cols-2 gap-3">
@@ -705,6 +716,30 @@ export const RosterView: React.FC<RosterViewProps> = ({
                       <label className="font-bold text-slate-700 block mb-1">
                         Klient / Einsatzvorlage
                       </label>
+                      <div className="relative mb-2">
+                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          value={modalClientSearch}
+                          onChange={e => {
+                            const val = e.target.value;
+                            setModalClientSearch(val);
+                            const q = val.trim().toLowerCase();
+                            if (q) {
+                              const matches = clients.filter(
+                                c =>
+                                  c.name.toLowerCase().includes(q) ||
+                                  c.address.toLowerCase().includes(q)
+                              );
+                              if (matches.length === 1) {
+                                handleSelectClientInModal(matches[0].id);
+                              }
+                            }
+                          }}
+                          placeholder={`Klient filtern (${clients.length} gesamt)...`}
+                          className="w-full pl-8 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs"
+                        />
+                      </div>
                       <select
                         value={selectedClientId}
                         onChange={e => handleSelectClientInModal(e.target.value)}
@@ -713,11 +748,22 @@ export const RosterView: React.FC<RosterViewProps> = ({
                         <option value="">— Klient auswählen oder unten frei eingeben —</option>
                         <option value="__fahrzeit__">Fahrzeit</option>
                         <option value="__buero__">Jour Fixe / Büro</option>
-                        {clients.map(c => (
-                          <option key={c.id} value={c.id}>
-                            {c.name} ({c.preferredTime || '08:00 - 10:00'})
-                          </option>
-                        ))}
+                        {[...clients]
+                          .filter(c => {
+                            const q = modalClientSearch.trim().toLowerCase();
+                            if (!q) return true;
+                            return (
+                              c.name.toLowerCase().includes(q) ||
+                              c.address.toLowerCase().includes(q) ||
+                              c.id === selectedClientId
+                            );
+                          })
+                          .sort((a, b) => a.name.localeCompare(b.name, 'de'))
+                          .map(c => (
+                            <option key={c.id} value={c.id}>
+                              {c.name} ({c.preferredTime || '08:00 - 10:00'})
+                            </option>
+                          ))}
                       </select>
                       {!selectedClientId && (
                         <input
