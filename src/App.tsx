@@ -131,11 +131,15 @@ export function App() {
         ) {
           reloading = true;
           sessionStorage.setItem('a_cura_reloaded_version', data.version);
+          if ('serviceWorker' in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map(r => r.update().catch(() => undefined)));
+          }
           if ('caches' in window) {
             const keys = await caches.keys();
             await Promise.all(keys.map(k => caches.delete(k)));
           }
-          window.location.reload();
+          window.location.replace(`${window.location.pathname}?v=${encodeURIComponent(data.version)}`);
         }
       } catch {
         // Offline ignorieren

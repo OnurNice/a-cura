@@ -5,6 +5,7 @@ const config: CapacitorConfig = {
   appName: 'A-CURA Pflege',
   webDir: 'dist',
   server: {
+    url: 'https://a-cura.onur-nice.workers.dev',
     androidScheme: 'https'
   }
 };
