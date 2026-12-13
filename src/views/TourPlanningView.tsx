@@ -1,170 +1,353 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Route,
   RotateCw,
   CheckCircle2,
   Key,
-  Clock,
-  Car,
-  X,
+  ChevronLeft,
+  ChevronRight,
+  Calendar,
   Plus,
-  Trash2
+  X,
+  Clock
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { Tour, Client, Employee } from '../types';
+import { Tour, Client, Employee, Shift, TourStop } from '../types';
 import { WetzlarMap } from '../components/WetzlarMap';
-import { optimizeTourRoute } from '../services/routeOptimizer';
+import {
+  calculateDistanceKm,
+  getDriverStartPoint,
+  optimizeTourRoute
+} from '../services/routeOptimizer';
 import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/card';
 import { Button } from '../components/ui/button';
-import { Badge } from '../components/ui/badge';
 
 interface TourPlanningViewProps {
   tours: Tour[];
   clients: Client[];
   employees: Employee[];
+  shifts: Shift[];
   onUpdateTour: (updatedTour: Tour) => void;
+  onUpdateShift: (shift: Shift) => void;
+  onAddShift: (shift: Shift) => void;
+  onDeleteShift: (shiftId: string) => void;
   onOpenMobileCaregiver: (tourId: string) => void;
   onAutoAssignAllTours: () => void;
 }
 
+function toLocalDateStr(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function addMinutesToTime(timeStr: string, minutesToAdd: number): string {
+  const [h, m] = timeStr.split(':').map(Number);
+  if (Number.isNaN(h) || Number.isNaN(m)) return timeStr;
+  const total = h * 60 + m + minutesToAdd;
+  const nh = String(Math.floor(total / 60) % 24).padStart(2, '0');
+  const nm = String(total % 60).padStart(2, '0');
+  return `${nh}:${nm}`;
+}
+
+function shiftDurationMin(s: Shift, fallback = 60): number {
+  const [sh, sm] = (s.startTime || '').split(':').map(Number);
+  const [eh, em] = (s.endTime || '').split(':').map(Number);
+  if ([sh, sm, eh, em].some(Number.isNaN)) return fallback;
+  const diff = eh * 60 + em - (sh * 60 + sm);
+  return diff > 0 ? diff : fallback;
+}
+
 export const TourPlanningView: React.FC<TourPlanningViewProps> = ({
-  tours,
   clients,
   employees,
-  onUpdateTour
+  shifts,
+  onUpdateShift,
+  onAddShift,
+  onDeleteShift
 }) => {
-  const [selectedTourId, setSelectedTourId] = useState<string>(tours[0]?.id || '');
-  const [isOptimizing, setIsOptimizing] = useState<boolean>(false);
+  const todayStr = toLocalDateStr(new Date());
+  const tomorrowStr = (() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return toLocalDateStr(d);
+  })();
+
+  // Default to today if it has scheduled client shifts, otherwise next scheduled day >= today
+  const [selectedDate, setSelectedDate] = useState<string>(() => {
+    const hasToday = shifts.some(s => s.date === todayStr && s.type === 'D' && s.clientId);
+    if (hasToday) return todayStr;
+    const nextDate = shifts
+      .filter(s => s.date >= todayStr && s.type === 'D' && s.clientId)
+      .map(s => s.date)
+      .sort()[0];
+    return nextDate || todayStr;
+  });
+
+  // Order active caregivers first (Liudmyla, Viktoriia, then Mehtap / others)
+  const routeDrivers = useMemo(() => {
+    const active = employees.filter(e => e.status === 'active');
+    return [...active].sort((a, b) => {
+      if (a.id === 'emp-1' && b.id !== 'emp-1') return 1;
+      if (b.id === 'emp-1' && a.id !== 'emp-1') return -1;
+      return a.name.localeCompare(b.name, 'de');
+    });
+  }, [employees]);
+
+  const [selectedEmpId, setSelectedEmpId] = useState<string>(
+    () => routeDrivers[0]?.id || employees[0]?.id || ''
+  );
+  const [isOptimizing, setIsOptimizing] = useState(false);
   const [optimizationSuccessMsg, setOptimizationSuccessMsg] = useState<string | null>(null);
 
-  const currentTour = tours.find(t => t.id === selectedTourId) || tours[0];
+  const stepDate = (delta: number) => {
+    const d = new Date(`${selectedDate}T12:00:00`);
+    d.setDate(d.getDate() + delta);
+    setSelectedDate(toLocalDateStr(d));
+    setOptimizationSuccessMsg(null);
+  };
+
+  // Build live daily tours directly from the Dienstplan (shifts) for selectedDate
+  const dailyTours: Tour[] = useMemo(() => {
+    return routeDrivers.map(emp => {
+      const dayShifts = shifts
+        .filter(s => s.employeeId === emp.id && s.date === selectedDate && s.type === 'D' && s.clientId)
+        .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
+
+      const stops: TourStop[] = dayShifts.map((sh, idx) => ({
+        id: sh.id,
+        clientId: sh.clientId!,
+        order: idx + 1,
+        plannedArrival: sh.startTime || '09:00',
+        plannedDeparture: sh.endTime || '10:00',
+        status: 'pending',
+        completedServices: []
+      }));
+
+      // Calculate route distance from employee start point across ordered stops and back
+      let totalKm = 0;
+      const startPt = getDriverStartPoint(emp);
+      let prevLat = startPt.lat;
+      let prevLng = startPt.lng;
+      let validStops = 0;
+      for (const st of stops) {
+        const cl = clients.find(c => c.id === st.clientId);
+        if (cl && cl.lat && cl.lng) {
+          totalKm += calculateDistanceKm(prevLat, prevLng, cl.lat, cl.lng);
+          prevLat = cl.lat;
+          prevLng = cl.lng;
+          validStops += 1;
+        }
+      }
+      if (validStops > 0) {
+        totalKm += calculateDistanceKm(prevLat, prevLng, startPt.lat, startPt.lng);
+      }
+
+      return {
+        id: `daily-${selectedDate}-${emp.id}`,
+        name: `${emp.name}`,
+        driverId: emp.id,
+        date: selectedDate,
+        vehicle: emp.assignedVehicle || 'PKW',
+        stops,
+        totalDistanceKm: Math.round(totalKm * 10) / 10,
+        totalDurationMin: stops.reduce(
+          (acc, st, i) => acc + shiftDurationMin(dayShifts[i], 60),
+          Math.round(totalKm * 2.2)
+        ),
+        optimized: false
+      };
+    });
+  }, [routeDrivers, shifts, selectedDate, clients]);
+
+  const currentTour =
+    dailyTours.find(t => t.driverId === selectedEmpId) || dailyTours[0];
+  const currentEmp = employees.find(e => e.id === currentTour?.driverId);
+  const currentDayStatusShift = shifts.find(
+    s =>
+      s.employeeId === currentTour?.driverId &&
+      s.date === selectedDate &&
+      (s.type === 'U' || s.type === 'K' || s.type === 'Frei')
+  );
+
+  const formattedDateLabel = new Date(`${selectedDate}T12:00:00`).toLocaleDateString('de-DE', {
+    weekday: 'short',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric'
+  });
+
+  const handleStopTimeChange = (shiftId: string, newArrival: string) => {
+    if (!newArrival) return;
+    const sh = shifts.find(s => s.id === shiftId);
+    if (!sh) return;
+    const cl = clients.find(c => c.id === sh.clientId);
+    const dur = shiftDurationMin(sh, cl?.durationMinutes || 60);
+    onUpdateShift({
+      ...sh,
+      startTime: newArrival,
+      endTime: addMinutesToTime(newArrival, dur)
+    });
+  };
+
+  const handleAddClientForDay = (clientId: string) => {
+    if (!clientId || !currentTour) return;
+    const cl = clients.find(c => c.id === clientId);
+    if (!cl) return;
+    const dayShifts = shifts
+      .filter(s => s.employeeId === currentTour.driverId && s.date === selectedDate && s.type === 'D')
+      .sort((a, b) => (a.endTime || '').localeCompare(b.endTime || ''));
+    const lastEnd = dayShifts[dayShifts.length - 1]?.endTime;
+    const startTime = lastEnd ? addMinutesToTime(lastEnd, 15) : (cl.preferredTime?.split('-')[0]?.trim() || '09:00');
+    const dur = cl.durationMinutes || 60;
+    onAddShift({
+      id: `sh-${Date.now()}-${currentTour.driverId}`,
+      employeeId: currentTour.driverId,
+      date: selectedDate,
+      type: 'D',
+      startTime,
+      endTime: addMinutesToTime(startTime, dur),
+      clientId: cl.id,
+      clientName: cl.name
+    });
+  };
 
   const handleRunOptimizer = () => {
-    if (!currentTour) return;
+    if (!currentTour || currentTour.stops.length < 2) return;
     setIsOptimizing(true);
     setOptimizationSuccessMsg(null);
 
     setTimeout(() => {
-      const { optimizedTour, distanceSavedKm, timeSavedMinutes } =
-        optimizeTourRoute(currentTour, clients, employees);
-
-      onUpdateTour(optimizedTour);
-      setIsOptimizing(false);
-
-      setOptimizationSuccessMsg(
-        `Optimiert: ${distanceSavedKm} km weniger Fahrstrecke & ca. ${timeSavedMinutes} Min. Fahrzeit gespart.`
+      const startHour =
+        Number((currentTour.stops[0]?.plannedArrival || '09:00').split(':')[0]) || 9;
+      const startMin =
+        Number((currentTour.stops[0]?.plannedArrival || '09:00').split(':')[1]) || 0;
+      const { optimizedTour, distanceSavedKm, timeSavedMinutes } = optimizeTourRoute(
+        currentTour,
+        clients,
+        employees,
+        startHour,
+        startMin
       );
 
-      confetti({
-        particleCount: 70,
-        spread: 60,
-        origin: { y: 0.6 }
+      // Persist optimized times/order back into the Dienstplan shifts
+      optimizedTour.stops.forEach(st => {
+        const sh = shifts.find(s => s.id === st.id);
+        if (sh) {
+          onUpdateShift({
+            ...sh,
+            startTime: st.plannedArrival,
+            endTime: st.plannedDeparture
+          });
+        }
       });
-    }, 600);
-  };
 
-  const handleDriverChange = (driverId: string) => {
-    if (!currentTour) return;
-    const newDriver = employees.find(e => e.id === driverId);
-    onUpdateTour({
-      ...currentTour,
-      driverId,
-      vehicle: newDriver?.assignedVehicle || currentTour.vehicle
-    });
-  };
+      setIsOptimizing(false);
+      setOptimizationSuccessMsg(
+        distanceSavedKm > 0
+          ? `Optimiert: ${distanceSavedKm} km weniger Fahrstrecke & ca. ${timeSavedMinutes} Min. gespart (im Dienstplan gespeichert).`
+          : 'Reihenfolge ist bereits optimal für diesen Tag.'
+      );
 
-  const handleRemoveStop = (stopId: string) => {
-    if (!currentTour) return;
-    const remaining = currentTour.stops
-      .filter(s => s.id !== stopId)
-      .map((s, idx) => ({ ...s, order: idx + 1 }));
-    onUpdateTour({
-      ...currentTour,
-      stops: remaining,
-      totalDistanceKm: remaining.length === 0 ? 0 : currentTour.totalDistanceKm
-    });
-  };
-
-  const handleClearTourStops = () => {
-    if (!currentTour) return;
-    onUpdateTour({
-      ...currentTour,
-      stops: [],
-      totalDistanceKm: 0,
-      totalDurationMin: 0
-    });
-  };
-
-  const handleAddClientStop = (clientId: string) => {
-    if (!currentTour || !clientId) return;
-    if (currentTour.stops.some(s => s.clientId === clientId)) return;
-    const c = clients.find(cl => cl.id === clientId);
-    const prefParts = (c?.preferredTime || '09:00 - 10:00').split('-').map(x => x.trim());
-    const newStop = {
-      id: `stop-${currentTour.id}-${clientId}-${Date.now()}`,
-      clientId,
-      order: currentTour.stops.length + 1,
-      plannedArrival: prefParts[0] || '09:00',
-      plannedDeparture: prefParts[1] || '10:00',
-      status: 'pending' as const,
-      completedServices: []
-    };
-    onUpdateTour({
-      ...currentTour,
-      stops: [...currentTour.stops, newStop]
-    });
-  };
-
-  const handleStopTimeChange = (stopId: string, newArrival: string) => {
-    if (!currentTour || !newArrival) return;
-    const updatedStops = currentTour.stops.map(s => {
-      if (s.id !== stopId) return s;
-      const client = clients.find(c => c.id === s.clientId);
-      const durationMin = client?.durationMinutes || 60;
-      const [h, m] = newArrival.split(':').map(Number);
-      let plannedDeparture = s.plannedDeparture;
-      if (!Number.isNaN(h) && !Number.isNaN(m)) {
-        const total = h * 60 + m + durationMin;
-        const depH = String(Math.floor(total / 60) % 24).padStart(2, '0');
-        const depM = String(total % 60).padStart(2, '0');
-        plannedDeparture = `${depH}:${depM}`;
+      if (distanceSavedKm > 0) {
+        confetti({
+          particleCount: 60,
+          spread: 60,
+          origin: { y: 0.6 }
+        });
       }
-      return {
-        ...s,
-        plannedArrival: newArrival,
-        plannedDeparture
-      };
-    });
-    onUpdateTour({
-      ...currentTour,
-      stops: updatedStops
-    });
+    }, 450);
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+    <div className="space-y-5">
+      {/* Header + Date Switcher */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Tourenplanung & KI-Routen
+            Tagesrouten aus dem Dienstplan
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Automatische Reihenfolgeberechnung für mobile Pfleger ab Ostendstraße 10, Wetzlar.
+            Zeigt automatisch alle eingetragenen Einsätze für den gewählten Tag – Änderungen werden direkt mit dem Dienstplan synchronisiert.
           </p>
         </div>
 
-        <Button
-          onClick={handleRunOptimizer}
-          disabled={isOptimizing}
-        >
-          {isOptimizing ? (
-            <RotateCw className="w-3.5 h-3.5 animate-spin" />
-          ) : (
-            <Route className="w-3.5 h-3.5" />
-          )}
-          <span>{isOptimizing ? 'Optimiere...' : 'Route optimieren'}</span>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center bg-white border border-slate-200 rounded-xl p-1 shadow-xs">
+            <button
+              type="button"
+              onClick={() => stepDate(-1)}
+              className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-600"
+              title="Vorheriger Tag"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <div className="flex items-center gap-1.5 px-2">
+              <Calendar className="w-3.5 h-3.5 text-brand-600" />
+              <input
+                type="date"
+                value={selectedDate}
+                onChange={e => {
+                  if (e.target.value) {
+                    setSelectedDate(e.target.value);
+                    setOptimizationSuccessMsg(null);
+                  }
+                }}
+                className="text-xs font-bold text-slate-800 bg-transparent outline-none cursor-pointer"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => stepDate(1)}
+              className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-600"
+              title="Nächster Tag"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedDate(todayStr);
+              setOptimizationSuccessMsg(null);
+            }}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+              selectedDate === todayStr
+                ? 'bg-brand-700 text-white border-brand-700'
+                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+            }`}
+          >
+            Heute
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedDate(tomorrowStr);
+              setOptimizationSuccessMsg(null);
+            }}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+              selectedDate === tomorrowStr
+                ? 'bg-brand-700 text-white border-brand-700'
+                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+            }`}
+          >
+            Morgen
+          </button>
+
+          <Button
+            onClick={handleRunOptimizer}
+            disabled={isOptimizing || (currentTour?.stops.length || 0) < 2}
+          >
+            {isOptimizing ? (
+              <RotateCw className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Route className="w-3.5 h-3.5" />
+            )}
+            <span>{isOptimizing ? 'Optimiere...' : 'Route optimieren'}</span>
+          </Button>
+        </div>
       </div>
 
       {/* Success Banner */}
@@ -183,40 +366,62 @@ export const TourPlanningView: React.FC<TourPlanningViewProps> = ({
         </div>
       )}
 
-      {/* Tour Selection & Driver */}
+      {/* Driver Tabs for the Selected Date */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-lg max-w-full">
-          {tours.map(tour => {
-            const isSelected = tour.id === selectedTourId;
+        <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl max-w-full">
+          {dailyTours.map(tour => {
+            const isSelected = tour.driverId === currentTour?.driverId;
+            const statusShift = shifts.find(
+              s =>
+                s.employeeId === tour.driverId &&
+                s.date === selectedDate &&
+                (s.type === 'U' || s.type === 'K' || s.type === 'Frei')
+            );
+            const badgeText = statusShift
+              ? statusShift.type === 'U'
+                ? 'Urlaub'
+                : statusShift.type === 'K'
+                  ? 'Krank'
+                  : statusShift.notes || 'Frei'
+              : `${tour.stops.length} ${tour.stops.length === 1 ? 'Stopp' : 'Stopps'}`;
+
             return (
               <button
-                key={tour.id}
-                onClick={() => setSelectedTourId(tour.id)}
-                className={`px-3.5 py-1.5 rounded-md text-xs font-medium transition ${
+                key={tour.driverId}
+                type="button"
+                onClick={() => {
+                  setSelectedEmpId(tour.driverId);
+                  setOptimizationSuccessMsg(null);
+                }}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${
                   isSelected
-                    ? 'bg-white text-slate-900 shadow-xs font-semibold'
+                    ? 'bg-white text-slate-900 shadow-xs font-bold'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                {tour.name.split(':')[0]} ({tour.stops.length} Stopps)
+                <span>{tour.name}</span>
+                <span
+                  className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                    statusShift
+                      ? 'bg-amber-100 text-amber-800'
+                      : tour.stops.length > 0
+                        ? 'bg-brand-50 text-brand-700'
+                        : 'bg-slate-200 text-slate-600'
+                  }`}
+                >
+                  {badgeText}
+                </span>
               </button>
             );
           })}
         </div>
 
-        <div className="flex items-center gap-2 text-xs">
-          <span className="text-slate-500">Fahrer:</span>
-          <select
-            value={currentTour?.driverId}
-            onChange={e => handleDriverChange(e.target.value)}
-            className="p-1.5 bg-white border border-slate-200 rounded-md text-xs text-slate-800"
-          >
-            {employees.map(emp => (
-              <option key={emp.id} value={emp.id}>
-                {emp.name} ({emp.assignedVehicle.split(' ')[0]})
-              </option>
-            ))}
-          </select>
+        <div className="text-xs text-slate-500 font-medium flex items-center gap-1.5">
+          <Clock className="w-3.5 h-3.5 text-brand-600" />
+          <span>
+            Route für <strong className="text-slate-800">{formattedDateLabel}</strong>
+            {currentEmp?.address ? ` · Start: ${currentEmp.address}` : ''}
+          </span>
         </div>
       </div>
 
@@ -227,79 +432,74 @@ export const TourPlanningView: React.FC<TourPlanningViewProps> = ({
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-3 border-b border-slate-100">
               <CardTitle className="text-xs font-semibold text-slate-900">
-                Stopps Reihenfolge ({currentTour?.stops.length})
+                {currentTour?.name} · {formattedDateLabel}
               </CardTitle>
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-500 font-mono">
-                  {currentTour?.totalDistanceKm} km gesamt
-                </span>
-                {(currentTour?.stops.length || 0) > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleClearTourStops}
-                    className="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold inline-flex items-center gap-1 transition"
-                    title="Alle Stopps aus dieser Tour entfernen (Klienten bleiben erhalten)"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                    <span>Tour leeren</span>
-                  </button>
-                )}
-              </div>
+              <span className="text-xs text-slate-600 font-mono font-bold">
+                {currentTour?.totalDistanceKm || 0} km gesamt
+              </span>
             </CardHeader>
 
             <CardContent className="p-3 space-y-2">
-              {(currentTour?.stops.length || 0) === 0 && (
-                <div className="p-4 text-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">
-                  Keine Klienten in dieser Tour. Unten kannst du Klienten hinzufügen.
+              {currentDayStatusShift && (
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900 text-center">
+                  Laut Dienstplan:{' '}
+                  {currentDayStatusShift.type === 'U'
+                    ? 'Urlaub'
+                    : currentDayStatusShift.type === 'K'
+                      ? 'Krank gemeldet'
+                      : currentDayStatusShift.notes || 'Frei / Feiertag'}
                 </div>
               )}
+
+              {(currentTour?.stops.length || 0) === 0 && !currentDayStatusShift && (
+                <div className="p-4 text-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                  Für {formattedDateLabel} sind bei {currentTour?.name} noch keine Klienten im Dienstplan eingetragen.
+                </div>
+              )}
+
               {currentTour?.stops.map(stop => {
                 const client = clients.find(c => c.id === stop.clientId);
                 if (!client) return null;
-                const isCompleted = stop.status === 'completed';
 
                 return (
                   <div
                     key={stop.id}
-                    className={`p-3 rounded-lg border text-xs transition ${
-                      isCompleted
-                        ? 'bg-emerald-50/50 border-emerald-200'
-                        : 'bg-slate-50/50 border-slate-200 text-slate-800'
-                    }`}
+                    className="p-3 rounded-lg border bg-slate-50/60 border-slate-200 text-slate-800 text-xs transition"
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2.5">
-                        <span
-                          className={`w-5 h-5 rounded-full flex items-center justify-center font-bold text-[11px] text-white ${
-                            isCompleted ? 'bg-emerald-600' : 'bg-brand-700'
-                          }`}
-                        >
-                          {isCompleted ? '✓' : stop.order}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="w-5 h-5 rounded-full shrink-0 flex items-center justify-center font-bold text-[11px] text-white bg-brand-700">
+                          {stop.order}
                         </span>
-                        <div>
-                          <div className="font-semibold text-slate-900">{client.name}</div>
-                          <div className="text-[11px] text-slate-500">
-                            {client.address}, Wetzlar
+                        <div className="min-w-0">
+                          <div className="font-semibold text-slate-900 truncate">{client.name}</div>
+                          <div className="text-[11px] text-slate-500 truncate">
+                            {client.address ? `${client.address}, ${client.city}` : client.city}
                           </div>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5 shrink-0">
                         <div className="text-right text-[11px] flex flex-col items-end gap-0.5">
-                          <input
-                            type="time"
-                            value={stop.plannedArrival}
-                            onChange={e => handleStopTimeChange(stop.id, e.target.value)}
-                            aria-label={`Uhrzeit für ${client.name}`}
-                            className="px-1.5 py-0.5 bg-white border border-slate-200 hover:border-brand-400 focus:border-brand-600 focus:outline-none rounded-md font-mono font-semibold text-slate-800 text-[11px]"
-                          />
+                          <div className="flex items-center gap-1">
+                            <input
+                              type="time"
+                              value={stop.plannedArrival}
+                              onChange={e => handleStopTimeChange(stop.id, e.target.value)}
+                              aria-label={`Startzeit für ${client.name}`}
+                              className="px-1.5 py-0.5 bg-white border border-slate-200 hover:border-brand-400 focus:border-brand-600 focus:outline-none rounded-md font-mono font-semibold text-slate-800 text-[11px]"
+                            />
+                            <span className="text-slate-400 font-mono text-[10px]">
+                              –{stop.plannedDeparture}
+                            </span>
+                          </div>
                           <span className="text-slate-400">PG {client.careLevel}</span>
                         </div>
                         <button
                           type="button"
-                          onClick={() => handleRemoveStop(stop.id)}
+                          onClick={() => onDeleteShift(stop.id)}
                           className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
-                          title="Aus dieser Tour entfernen (Klient bleibt gespeichert)"
+                          title="Einsatz für diesen Tag aus Dienstplan entfernen"
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
@@ -315,21 +515,23 @@ export const TourPlanningView: React.FC<TourPlanningViewProps> = ({
                   </div>
                 );
               })}
-              {/* Add Client to Tour */}
+
+              {/* Add Client directly to this day's Dienstplan & route */}
               {currentTour && (
                 <div className="pt-2 border-t border-slate-100 flex items-center gap-2">
                   <Plus className="w-3.5 h-3.5 text-brand-600 shrink-0" />
                   <select
                     value=""
-                    onChange={e => handleAddClientStop(e.target.value)}
+                    onChange={e => handleAddClientForDay(e.target.value)}
                     className="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700"
                   >
-                    <option value="">+ Klient zu dieser Tour hinzufügen...</option>
-                    {clients
+                    <option value="">+ Klient für {formattedDateLabel} hinzufügen...</option>
+                    {[...clients]
                       .filter(c => !currentTour.stops.some(s => s.clientId === c.id))
+                      .sort((a, b) => a.name.localeCompare(b.name, 'de'))
                       .map(c => (
                         <option key={c.id} value={c.id}>
-                          {c.name} ({c.address || 'Wetzlar'})
+                          {c.name} ({c.address || c.city || 'Wetzlar'})
                         </option>
                       ))}
                   </select>
@@ -343,10 +545,10 @@ export const TourPlanningView: React.FC<TourPlanningViewProps> = ({
         <div className="lg:col-span-7">
           <Card className="overflow-hidden h-[460px] p-0">
             <WetzlarMap
-              tours={tours}
+              tours={dailyTours}
               clients={clients}
               employees={employees}
-              activeTourId={selectedTourId}
+              activeTourId={currentTour?.id}
             />
           </Card>
         </div>

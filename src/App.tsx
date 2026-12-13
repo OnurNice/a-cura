@@ -701,7 +701,11 @@ export function App() {
                 tours={tours}
                 clients={clients}
                 employees={employees}
+                shifts={shifts}
                 onUpdateTour={handleUpdateTour}
+                onUpdateShift={handleUpdateShift}
+                onAddShift={handleAddShift}
+                onDeleteShift={handleDeleteShift}
                 onOpenMobileCaregiver={handleOpenMobileCaregiver}
                 onAutoAssignAllTours={handleAutoAssignAllTours}
               />
