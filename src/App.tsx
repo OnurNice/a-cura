@@ -59,13 +59,20 @@ export function App() {
   );
   const [messages, setMessages] = useState<ChatMessage[]>(() => StorageService.getMessages());
   const isRemoteSyncRef = useRef(false);
+  const lastLocalMutationRef = useRef<number>(0);
 
   useEffect(() => {
-    if (!isRemoteSyncRef.current) StorageService.saveNotifications(notifications);
+    if (!isRemoteSyncRef.current) {
+      lastLocalMutationRef.current = Date.now();
+      StorageService.saveNotifications(notifications);
+    }
   }, [notifications]);
 
   useEffect(() => {
-    if (!isRemoteSyncRef.current) StorageService.saveMessages(messages);
+    if (!isRemoteSyncRef.current) {
+      lastLocalMutationRef.current = Date.now();
+      StorageService.saveMessages(messages);
+    }
   }, [messages]);
 
   // Hydrate live data from Online DB (Cloudflare KV / Supabase) + 15s background sync
@@ -79,8 +86,9 @@ export function App() {
     };
 
     const pullRemote = () => {
+      if (Date.now() - lastLocalMutationRef.current < 8000) return;
       StorageService.loadFromSupabase().then(remote => {
-        if (!remote) return;
+        if (!remote || Date.now() - lastLocalMutationRef.current < 8000) return;
         isRemoteSyncRef.current = true;
         applyIfChanged(setEmployees, remote.employees);
         applyIfChanged(setClients, remote.clients);
@@ -228,27 +236,45 @@ export function App() {
 
   // Sync to storage
   useEffect(() => {
-    if (!isRemoteSyncRef.current) StorageService.saveEmployees(employees);
+    if (!isRemoteSyncRef.current) {
+      lastLocalMutationRef.current = Date.now();
+      StorageService.saveEmployees(employees);
+    }
   }, [employees]);
 
   useEffect(() => {
-    if (!isRemoteSyncRef.current) StorageService.saveClients(clients);
+    if (!isRemoteSyncRef.current) {
+      lastLocalMutationRef.current = Date.now();
+      StorageService.saveClients(clients);
+    }
   }, [clients]);
 
   useEffect(() => {
-    if (!isRemoteSyncRef.current) StorageService.saveTours(tours);
+    if (!isRemoteSyncRef.current) {
+      lastLocalMutationRef.current = Date.now();
+      StorageService.saveTours(tours);
+    }
   }, [tours]);
 
   useEffect(() => {
-    if (!isRemoteSyncRef.current) StorageService.saveShifts(shifts);
+    if (!isRemoteSyncRef.current) {
+      lastLocalMutationRef.current = Date.now();
+      StorageService.saveShifts(shifts);
+    }
   }, [shifts]);
 
   useEffect(() => {
-    if (!isRemoteSyncRef.current) StorageService.saveAbsences(absences);
+    if (!isRemoteSyncRef.current) {
+      lastLocalMutationRef.current = Date.now();
+      StorageService.saveAbsences(absences);
+    }
   }, [absences]);
 
   useEffect(() => {
-    if (!isRemoteSyncRef.current) StorageService.savePayroll(payroll);
+    if (!isRemoteSyncRef.current) {
+      lastLocalMutationRef.current = Date.now();
+      StorageService.savePayroll(payroll);
+    }
   }, [payroll]);
 
   // Reset to initial Wetzlar demo data

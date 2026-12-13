@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { HeartHandshake, RotateCcw, LogOut, Bell, RefreshCw } from 'lucide-react';
+import { HeartHandshake, LogOut, Bell, RefreshCw } from 'lucide-react';
 import { AuthSession } from '../views/LoginView';
 import { AppNotification } from '../types';
 
@@ -159,18 +159,6 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Update</span>
-            </button>
-
-            <button
-              onClick={() => {
-                if (confirm('Möchten Sie die gespeicherten A-CURA Stammdaten neu laden?')) {
-                  onResetData();
-                }
-              }}
-              title="Stammdaten neu laden"
-              className="hidden sm:inline-flex p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition"
-            >
-              <RotateCcw className="w-4 h-4" />
             </button>
 
             <div className="flex items-center gap-2 sm:pl-3 sm:border-l sm:border-slate-200">
