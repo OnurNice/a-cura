@@ -228,11 +228,10 @@ export const INITIAL_CLIENTS: Client[] = [
       "hasKey": false
     },
     "visitDays": [
-      "Mo",
-      "Do"
+      "Di"
     ],
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "preferredTime": "09:20 - 11:35",
+    "durationMinutes": 135,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -247,7 +246,9 @@ export const INITIAL_CLIENTS: Client[] = [
       "abtretungserklaerung": true,
       "agb": true,
       "vollmacht": false
-    }
+    },
+    "assignedDriverId": "emp-3",
+    "visitInterval": "biweekly"
   },
   {
     "id": "cl-4",
@@ -412,11 +413,10 @@ export const INITIAL_CLIENTS: Client[] = [
       "hasKey": false
     },
     "visitDays": [
-      "Mo",
-      "Do"
+      "Mo"
     ],
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "preferredTime": "13:00 - 16:00",
+    "durationMinutes": 180,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -431,7 +431,9 @@ export const INITIAL_CLIENTS: Client[] = [
       "abtretungserklaerung": true,
       "agb": true,
       "vollmacht": false
-    }
+    },
+    "assignedDriverId": "emp-3",
+    "visitInterval": "monthly"
   },
   {
     "id": "cl-8",
@@ -1656,11 +1658,10 @@ export const INITIAL_CLIENTS: Client[] = [
       "hasKey": false
     },
     "visitDays": [
-      "Mo",
-      "Do"
+      "Di"
     ],
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "preferredTime": "10:00 - 12:15",
+    "durationMinutes": 135,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -1675,7 +1676,9 @@ export const INITIAL_CLIENTS: Client[] = [
       "abtretungserklaerung": true,
       "agb": true,
       "vollmacht": false
-    }
+    },
+    "assignedDriverId": "emp-2",
+    "visitInterval": "weekly"
   },
   {
     "id": "cl-35",
@@ -1978,11 +1981,10 @@ export const INITIAL_CLIENTS: Client[] = [
       "hasKey": false
     },
     "visitDays": [
-      "Mo",
-      "Do"
+      "Mi"
     ],
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "preferredTime": "12:00 - 14:15",
+    "durationMinutes": 135,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen",
       "§ 39 Verhinderungspflege"
@@ -1998,7 +2000,9 @@ export const INITIAL_CLIENTS: Client[] = [
       "abtretungserklaerung": true,
       "agb": true,
       "vollmacht": false
-    }
+    },
+    "assignedDriverId": "emp-3",
+    "visitInterval": "weekly"
   },
   {
     "id": "cl-42",
@@ -2025,11 +2029,10 @@ export const INITIAL_CLIENTS: Client[] = [
       "hasKey": false
     },
     "visitDays": [
-      "Mo",
-      "Do"
+      "Fr"
     ],
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "preferredTime": "09:50 - 12:20",
+    "durationMinutes": 150,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -2044,7 +2047,9 @@ export const INITIAL_CLIENTS: Client[] = [
       "abtretungserklaerung": true,
       "agb": true,
       "vollmacht": false
-    }
+    },
+    "assignedDriverId": "emp-3",
+    "visitInterval": "monthly"
   },
   {
     "id": "cl-43",
@@ -2627,11 +2632,12 @@ export const INITIAL_CLIENTS: Client[] = [
       "hasKey": false
     },
     "visitDays": [
-      "Mo"
+      "Mo",
+      "Do"
     ],
     "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "preferredTime": "09:20 - 12:20",
+    "durationMinutes": 180,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -2647,7 +2653,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "agb": true,
       "vollmacht": false
     },
-    "birthDate": "1950-12-19"
+    "birthDate": "1950-12-19",
+    "assignedDriverId": "emp-3"
   },
   {
     "id": "cl-56",
@@ -3048,9 +3055,9 @@ export const INITIAL_CLIENTS: Client[] = [
     "visitDays": [
       "Mo"
     ],
-    "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "visitInterval": "biweekly",
+    "preferredTime": "13:30 - 15:45",
+    "durationMinutes": 135,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -3065,7 +3072,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "abtretungserklaerung": true,
       "agb": true,
       "vollmacht": false
-    }
+    },
+    "assignedDriverId": "emp-2"
   },
   {
     "id": "cl-65",
@@ -3233,11 +3241,11 @@ export const INITIAL_CLIENTS: Client[] = [
       "hasKey": false
     },
     "visitDays": [
-      "Mo"
+      "Fr"
     ],
-    "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "visitInterval": "monthly",
+    "preferredTime": "13:50 - 16:50",
+    "durationMinutes": 180,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -3252,7 +3260,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "abtretungserklaerung": true,
       "agb": true,
       "vollmacht": false
-    }
+    },
+    "assignedDriverId": "emp-3"
   },
   {
     "id": "cl-69",
@@ -3466,11 +3475,11 @@ export const INITIAL_CLIENTS: Client[] = [
       "hasKey": false
     },
     "visitDays": [
-      "Mo"
+      "Fr"
     ],
-    "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "visitInterval": "monthly",
+    "preferredTime": "09:50 - 12:20",
+    "durationMinutes": 150,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -3486,7 +3495,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "agb": true,
       "vollmacht": false
     },
-    "birthDate": "1940-05-26"
+    "birthDate": "1940-05-26",
+    "assignedDriverId": "emp-3"
   },
   {
     "id": "cl-74",
@@ -4028,9 +4038,9 @@ export const INITIAL_CLIENTS: Client[] = [
     "visitDays": [
       "Mo"
     ],
-    "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "visitInterval": "biweekly",
+    "preferredTime": "09:30 - 11:45",
+    "durationMinutes": 135,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -4046,7 +4056,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "agb": true,
       "vollmacht": false
     },
-    "birthDate": "1945-01-11"
+    "birthDate": "1945-01-11",
+    "assignedDriverId": "emp-3"
   },
   {
     "id": "cl-86",
@@ -4167,11 +4178,11 @@ export const INITIAL_CLIENTS: Client[] = [
       "hasKey": false
     },
     "visitDays": [
-      "Mo"
+      "Fr"
     ],
-    "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "visitInterval": "biweekly",
+    "preferredTime": "10:00 - 12:30",
+    "durationMinutes": 150,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -4187,7 +4198,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "agb": true,
       "vollmacht": false
     },
-    "birthDate": "1938-08-10"
+    "birthDate": "1938-08-10",
+    "assignedDriverId": "emp-2"
   },
   {
     "id": "cl-89",
@@ -4214,11 +4226,11 @@ export const INITIAL_CLIENTS: Client[] = [
       "hasKey": false
     },
     "visitDays": [
-      "Mo"
+      "Do"
     ],
-    "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "visitInterval": "monthly",
+    "preferredTime": "11:00 - 13:15",
+    "durationMinutes": 135,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -4234,7 +4246,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "agb": true,
       "vollmacht": false
     },
-    "birthDate": "1967-05-24"
+    "birthDate": "1967-05-24",
+    "assignedDriverId": "emp-2"
   },
   {
     "id": "cl-90",
@@ -4494,11 +4507,11 @@ export const INITIAL_CLIENTS: Client[] = [
       "hasKey": false
     },
     "visitDays": [
-      "Mo"
+      "Do"
     ],
-    "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "visitInterval": "biweekly",
+    "preferredTime": "09:20 - 11:35",
+    "durationMinutes": 135,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -4514,7 +4527,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "agb": true,
       "vollmacht": false
     },
-    "birthDate": "1950-01-08"
+    "birthDate": "1950-01-08",
+    "assignedDriverId": "emp-3"
   },
   {
     "id": "cl-96",
@@ -4913,11 +4927,11 @@ export const INITIAL_CLIENTS: Client[] = [
       "hasKey": false
     },
     "visitDays": [
-      "Mo"
+      "Mi"
     ],
-    "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "visitInterval": "biweekly",
+    "preferredTime": "09:20 - 11:35",
+    "durationMinutes": 135,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -4933,7 +4947,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "agb": true,
       "vollmacht": false
     },
-    "birthDate": "1945-06-18"
+    "birthDate": "1945-06-18",
+    "assignedDriverId": "emp-3"
   },
   {
     "id": "cl-105",
@@ -5101,11 +5116,11 @@ export const INITIAL_CLIENTS: Client[] = [
       "hasKey": false
     },
     "visitDays": [
-      "Mo"
+      "Do"
     ],
-    "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "visitInterval": "monthly",
+    "preferredTime": "12:45 - 15:15",
+    "durationMinutes": 150,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -5121,7 +5136,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "agb": true,
       "vollmacht": false
     },
-    "birthDate": "1952-04-08"
+    "birthDate": "1952-04-08",
+    "assignedDriverId": "emp-3"
   },
   {
     "id": "cl-109",
@@ -5289,11 +5305,11 @@ export const INITIAL_CLIENTS: Client[] = [
       "hasKey": false
     },
     "visitDays": [
-      "Mo"
+      "Do"
     ],
-    "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "visitInterval": "biweekly",
+    "preferredTime": "13:00 - 15:15",
+    "durationMinutes": 135,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -5309,7 +5325,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "agb": true,
       "vollmacht": false
     },
-    "birthDate": "1971-10-10"
+    "birthDate": "1971-10-10",
+    "assignedDriverId": "emp-2"
   },
   {
     "id": "cl-113",
@@ -5570,11 +5587,11 @@ export const INITIAL_CLIENTS: Client[] = [
       "hasKey": false
     },
     "visitDays": [
-      "Mo"
+      "Fr"
     ],
-    "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "visitInterval": "biweekly",
+    "preferredTime": "12:45 - 15:00",
+    "durationMinutes": 135,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -5589,7 +5606,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "abtretungserklaerung": true,
       "agb": true,
       "vollmacht": true
-    }
+    },
+    "assignedDriverId": "emp-2"
   },
   {
     "id": "cl-119",
@@ -5616,11 +5634,11 @@ export const INITIAL_CLIENTS: Client[] = [
       "hasKey": false
     },
     "visitDays": [
-      "Mo"
+      "Fr"
     ],
-    "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "visitInterval": "monthly",
+    "preferredTime": "12:45 - 15:00",
+    "durationMinutes": 135,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -5635,7 +5653,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "abtretungserklaerung": true,
       "agb": true,
       "vollmacht": false
-    }
+    },
+    "assignedDriverId": "emp-3"
   },
   {
     "id": "cl-120",
@@ -5662,11 +5681,12 @@ export const INITIAL_CLIENTS: Client[] = [
       "hasKey": false
     },
     "visitDays": [
+      "Di",
       "Mo"
     ],
     "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "preferredTime": "10:00 - 12:30",
+    "durationMinutes": 150,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -5682,7 +5702,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "agb": true,
       "vollmacht": true
     },
-    "birthDate": "1926-12-26"
+    "birthDate": "1926-12-26",
+    "assignedDriverId": "emp-2"
   },
   {
     "id": "cl-121",
@@ -5894,11 +5915,11 @@ export const INITIAL_CLIENTS: Client[] = [
       "hasKey": false
     },
     "visitDays": [
-      "Mo"
+      "Di"
     ],
-    "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "visitInterval": "monthly",
+    "preferredTime": "12:00 - 14:30",
+    "durationMinutes": 150,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -5914,7 +5935,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "agb": true,
       "vollmacht": false
     },
-    "birthDate": "1940-02-14"
+    "birthDate": "1940-02-14",
+    "assignedDriverId": "emp-3"
   },
   {
     "id": "cl-126",
@@ -5988,11 +6010,11 @@ export const INITIAL_CLIENTS: Client[] = [
       "hasKey": false
     },
     "visitDays": [
-      "Mo"
+      "Do"
     ],
-    "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "visitInterval": "biweekly",
+    "preferredTime": "13:30 - 15:45",
+    "durationMinutes": 135,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -6007,7 +6029,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "abtretungserklaerung": true,
       "agb": true,
       "vollmacht": true
-    }
+    },
+    "assignedDriverId": "emp-2"
   },
   {
     "id": "cl-128",
@@ -6265,11 +6288,11 @@ export const INITIAL_CLIENTS: Client[] = [
       "hasKey": false
     },
     "visitDays": [
-      "Mo"
+      "Mi"
     ],
     "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "preferredTime": "10:20 - 12:35",
+    "durationMinutes": 135,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -6285,7 +6308,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "agb": true,
       "vollmacht": false
     },
-    "birthDate": "1954-10-08"
+    "birthDate": "1954-10-08",
+    "assignedDriverId": "emp-3"
   },
   {
     "id": "cl-134",
@@ -6405,11 +6429,11 @@ export const INITIAL_CLIENTS: Client[] = [
       "hasKey": false
     },
     "visitDays": [
-      "Mo"
+      "Di"
     ],
-    "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "visitInterval": "biweekly",
+    "preferredTime": "12:00 - 14:15",
+    "durationMinutes": 135,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -6425,7 +6449,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "agb": true,
       "vollmacht": false
     },
-    "birthDate": "1962-12-19"
+    "birthDate": "1962-12-19",
+    "assignedDriverId": "emp-3"
   },
   {
     "id": "cl-137",
@@ -6452,11 +6477,11 @@ export const INITIAL_CLIENTS: Client[] = [
       "hasKey": false
     },
     "visitDays": [
-      "Mo"
+      "Mi"
     ],
-    "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "visitInterval": "biweekly",
+    "preferredTime": "12:45 - 15:00",
+    "durationMinutes": 135,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -6471,7 +6496,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "abtretungserklaerung": true,
       "agb": true,
       "vollmacht": false
-    }
+    },
+    "assignedDriverId": "emp-2"
   },
   {
     "id": "cl-138",
@@ -6918,11 +6944,11 @@ export const INITIAL_CLIENTS: Client[] = [
       "hasKey": false
     },
     "visitDays": [
-      "Mo"
+      "Di"
     ],
-    "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "visitInterval": "biweekly",
+    "preferredTime": "12:30 - 14:45",
+    "durationMinutes": 135,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -6938,7 +6964,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "agb": true,
       "vollmacht": false
     },
-    "birthDate": "1950-05-07"
+    "birthDate": "1950-05-07",
+    "assignedDriverId": "emp-2"
   },
   {
     "id": "cl-148",
@@ -7201,9 +7228,9 @@ export const INITIAL_CLIENTS: Client[] = [
     "visitDays": [
       "Mo"
     ],
-    "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "visitInterval": "monthly",
+    "preferredTime": "10:00 - 12:15",
+    "durationMinutes": 135,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -7218,7 +7245,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "abtretungserklaerung": true,
       "agb": true,
       "vollmacht": true
-    }
+    },
+    "assignedDriverId": "emp-2"
   },
   {
     "id": "cl-154",
@@ -7481,9 +7509,9 @@ export const INITIAL_CLIENTS: Client[] = [
     "visitDays": [
       "Mo"
     ],
-    "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "visitInterval": "biweekly",
+    "preferredTime": "13:00 - 15:15",
+    "durationMinutes": 135,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -7498,7 +7526,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "abtretungserklaerung": false,
       "agb": true,
       "vollmacht": false
-    }
+    },
+    "assignedDriverId": "emp-3"
   },
   {
     "id": "cl-160",
@@ -7571,11 +7600,11 @@ export const INITIAL_CLIENTS: Client[] = [
       "hasKey": false
     },
     "visitDays": [
-      "Mo"
+      "Mi"
     ],
-    "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "visitInterval": "biweekly",
+    "preferredTime": "12:45 - 15:00",
+    "durationMinutes": 135,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -7591,7 +7620,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "agb": true,
       "vollmacht": false
     },
-    "birthDate": "1962-02-13"
+    "birthDate": "1962-02-13",
+    "assignedDriverId": "emp-2"
   },
   {
     "id": "cl-162",
@@ -7618,11 +7648,11 @@ export const INITIAL_CLIENTS: Client[] = [
       "hasKey": false
     },
     "visitDays": [
-      "Mo"
+      "Mi"
     ],
     "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "preferredTime": "10:00 - 12:15",
+    "durationMinutes": 135,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -7637,7 +7667,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "abtretungserklaerung": true,
       "agb": true,
       "vollmacht": false
-    }
+    },
+    "assignedDriverId": "emp-2"
   },
   {
     "id": "cl-163",
@@ -8412,11 +8443,11 @@ export const INITIAL_CLIENTS: Client[] = [
       "hasKey": false
     },
     "visitDays": [
-      "Mo"
+      "Do"
     ],
-    "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "visitInterval": "monthly",
+    "preferredTime": "10:30 - 12:45",
+    "durationMinutes": 135,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -8432,7 +8463,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "agb": true,
       "vollmacht": false
     },
-    "birthDate": "1949-10-01"
+    "birthDate": "1949-10-01",
+    "assignedDriverId": "emp-2"
   },
   {
     "id": "cl-180",
@@ -9115,9 +9147,9 @@ export const INITIAL_CLIENTS: Client[] = [
     "visitDays": [
       "Mo"
     ],
-    "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "visitInterval": "biweekly",
+    "preferredTime": "13:30 - 16:30",
+    "durationMinutes": 180,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -9133,7 +9165,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "agb": true,
       "vollmacht": false
     },
-    "birthDate": "1988-07-07"
+    "birthDate": "1988-07-07",
+    "assignedDriverId": "emp-2"
   },
   {
     "id": "cl-195",
@@ -9624,11 +9657,11 @@ export const INITIAL_CLIENTS: Client[] = [
       "hasKey": false
     },
     "visitDays": [
-      "Mo"
+      "Do"
     ],
-    "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "visitInterval": "biweekly",
+    "preferredTime": "10:00 - 12:15",
+    "durationMinutes": 135,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -9644,7 +9677,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "agb": true,
       "vollmacht": false
     },
-    "birthDate": "1949-04-01"
+    "birthDate": "1949-04-01",
+    "assignedDriverId": "emp-2"
   },
   {
     "id": "cl-206",
@@ -9765,11 +9799,11 @@ export const INITIAL_CLIENTS: Client[] = [
       "hasKey": false
     },
     "visitDays": [
-      "Mo"
+      "Di"
     ],
-    "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "visitInterval": "biweekly",
+    "preferredTime": "12:30 - 14:45",
+    "durationMinutes": 135,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -9785,7 +9819,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "agb": true,
       "vollmacht": false
     },
-    "birthDate": "1950-08-25"
+    "birthDate": "1950-08-25",
+    "assignedDriverId": "emp-2"
   },
   {
     "id": "cl-209",
@@ -10095,9 +10130,9 @@ export const INITIAL_CLIENTS: Client[] = [
     "visitDays": [
       "Mo"
     ],
-    "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "visitInterval": "biweekly",
+    "preferredTime": "09:30 - 11:45",
+    "durationMinutes": 135,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -10113,7 +10148,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "agb": true,
       "vollmacht": false
     },
-    "birthDate": "1936-01-27"
+    "birthDate": "1936-01-27",
+    "assignedDriverId": "emp-3"
   },
   {
     "id": "cl-216",
@@ -10280,11 +10316,12 @@ export const INITIAL_CLIENTS: Client[] = [
       "hasKey": false
     },
     "visitDays": [
-      "Mo"
+      "Di",
+      "Do"
     ],
-    "visitInterval": "weekly",
-    "preferredTime": "09:00 - 10:00",
-    "durationMinutes": 60,
+    "visitInterval": "biweekly",
+    "preferredTime": "12:15 - 14:30",
+    "durationMinutes": 135,
     "sgbXI_Services": [
       "§ 45b Entlastungsleistungen"
     ],
@@ -10300,7 +10337,8 @@ export const INITIAL_CLIENTS: Client[] = [
       "agb": true,
       "vollmacht": false
     },
-    "birthDate": "1942-03-05"
+    "birthDate": "1942-03-05",
+    "assignedDriverId": "emp-3"
   },
   {
     "id": "cl-220",
@@ -10487,6 +10525,53 @@ export const INITIAL_CLIENTS: Client[] = [
       "vollmacht": true
     },
     "birthDate": "1972-05-28"
+  },
+  {
+    "id": "cl-224",
+    "name": "Emine Evlic",
+    "careLevel": 2,
+    "healthInsurance": "AOK Hessen",
+    "insuranceNumber": "",
+    "address": "Berg Str. 32",
+    "zip": "35578",
+    "city": "Wetzlar",
+    "lat": 50.5562,
+    "lng": 8.5015,
+    "phone": "",
+    "emergencyContact": {
+      "name": "",
+      "phone": "",
+      "relation": ""
+    },
+    "doctor": {
+      "name": "",
+      "phone": ""
+    },
+    "keyBox": {
+      "hasKey": false
+    },
+    "visitDays": [
+      "Di"
+    ],
+    "visitInterval": "biweekly",
+    "preferredTime": "09:20 - 11:35",
+    "durationMinutes": 135,
+    "assignedDriverId": "emp-3",
+    "sgbXI_Services": [
+      "§ 45b Entlastungsleistungen"
+    ],
+    "sgbV_Services": [],
+    "requiresQualifiedNurse": false,
+    "allergiesNotes": "Pflegegrad 2 · AOK Hessen",
+    "vitalHistory": [],
+    "documents": {
+      "kundenfragebogen": false,
+      "leistungsvereinbarung": false,
+      "betreuungsvereinbarung": false,
+      "abtretungserklaerung": false,
+      "agb": false,
+      "vollmacht": false
+    }
   }
 ];
 
@@ -10519,94 +10604,849 @@ export const INITIAL_TOURS: Tour[] = [
 
 export const INITIAL_SHIFTS: Shift[] = [
   {
-    "id": "sh-emp-2-0",
-    "employeeId": "emp-2",
-    "date": "2026-11-23",
-    "type": "F",
-    "startTime": "08:00",
-    "endTime": "14:00",
-    "tourId": "tour-1"
-  },
-  {
-    "id": "sh-emp-2-1",
-    "employeeId": "emp-2",
-    "date": "2026-11-24",
-    "type": "F",
-    "startTime": "08:00",
-    "endTime": "14:00",
-    "tourId": "tour-1"
-  },
-  {
-    "id": "sh-emp-2-2",
-    "employeeId": "emp-2",
-    "date": "2026-11-25",
-    "type": "F",
-    "startTime": "08:00",
-    "endTime": "14:00",
-    "tourId": "tour-1"
-  },
-  {
-    "id": "sh-emp-2-3",
-    "employeeId": "emp-2",
-    "date": "2026-11-26",
-    "type": "F",
-    "startTime": "08:00",
-    "endTime": "14:00",
-    "tourId": "tour-1"
-  },
-  {
-    "id": "sh-emp-2-4",
-    "employeeId": "emp-2",
-    "date": "2026-11-27",
-    "type": "F",
-    "startTime": "08:00",
-    "endTime": "14:00",
-    "tourId": "tour-1"
-  },
-  {
-    "id": "sh-emp-3-0",
+    "id": "sh-dec-emp-3-0",
     "employeeId": "emp-3",
-    "date": "2026-11-23",
-    "type": "F",
-    "startTime": "08:00",
-    "endTime": "14:00",
-    "tourId": "tour-2"
+    "date": "2026-12-01",
+    "type": "K",
+    "startTime": "00:00",
+    "endTime": "00:00",
+    "notes": "Krank"
   },
   {
-    "id": "sh-emp-3-1",
+    "id": "sh-dec-emp-3-1",
     "employeeId": "emp-3",
-    "date": "2026-11-24",
-    "type": "F",
-    "startTime": "08:00",
-    "endTime": "14:00",
-    "tourId": "tour-2"
+    "date": "2026-12-02",
+    "type": "K",
+    "startTime": "00:00",
+    "endTime": "00:00",
+    "notes": "Krank"
   },
   {
-    "id": "sh-emp-3-2",
+    "id": "sh-dec-emp-3-2",
     "employeeId": "emp-3",
-    "date": "2026-11-25",
-    "type": "F",
-    "startTime": "08:00",
-    "endTime": "14:00",
-    "tourId": "tour-2"
+    "date": "2026-12-03",
+    "type": "K",
+    "startTime": "00:00",
+    "endTime": "00:00",
+    "notes": "Krank"
   },
   {
-    "id": "sh-emp-3-3",
+    "id": "sh-dec-emp-3-3",
     "employeeId": "emp-3",
-    "date": "2026-11-26",
-    "type": "F",
-    "startTime": "08:00",
-    "endTime": "14:00",
-    "tourId": "tour-2"
+    "date": "2026-12-04",
+    "type": "K",
+    "startTime": "00:00",
+    "endTime": "00:00",
+    "notes": "Krank"
   },
   {
-    "id": "sh-emp-3-4",
+    "id": "sh-dec-emp-3-4",
     "employeeId": "emp-3",
-    "date": "2026-11-27",
-    "type": "F",
-    "startTime": "08:00",
-    "endTime": "14:00",
-    "tourId": "tour-2"
+    "date": "2026-12-07",
+    "type": "D",
+    "startTime": "09:30",
+    "endTime": "11:45",
+    "clientId": "cl-85",
+    "clientName": "Gerlinde Ahrens"
+  },
+  {
+    "id": "sh-dec-emp-3-5",
+    "employeeId": "emp-3",
+    "date": "2026-12-07",
+    "type": "D",
+    "startTime": "11:50",
+    "endTime": "12:20",
+    "clientName": "Büro"
+  },
+  {
+    "id": "sh-dec-emp-3-6",
+    "employeeId": "emp-3",
+    "date": "2026-12-07",
+    "type": "D",
+    "startTime": "12:30",
+    "endTime": "14:45",
+    "clientId": "cl-55",
+    "clientName": "Edith Schatton"
+  },
+  {
+    "id": "sh-dec-emp-3-7",
+    "employeeId": "emp-3",
+    "date": "2026-12-08",
+    "type": "D",
+    "startTime": "09:20",
+    "endTime": "11:35",
+    "clientId": "cl-3",
+    "clientName": "Ali Evlic"
+  },
+  {
+    "id": "sh-dec-emp-3-8",
+    "employeeId": "emp-3",
+    "date": "2026-12-08",
+    "type": "D",
+    "startTime": "12:00",
+    "endTime": "14:15",
+    "clientId": "cl-136",
+    "clientName": "Karin Scheid"
+  },
+  {
+    "id": "sh-dec-emp-3-9",
+    "employeeId": "emp-3",
+    "date": "2026-12-09",
+    "type": "D",
+    "startTime": "09:20",
+    "endTime": "11:35",
+    "clientId": "cl-41",
+    "clientName": "Claudia Jung"
+  },
+  {
+    "id": "sh-dec-emp-3-10",
+    "employeeId": "emp-3",
+    "date": "2026-12-09",
+    "type": "D",
+    "startTime": "12:00",
+    "endTime": "14:15",
+    "clientId": "cl-133",
+    "clientName": "Jähne Siegrid"
+  },
+  {
+    "id": "sh-dec-emp-3-11",
+    "employeeId": "emp-3",
+    "date": "2026-12-10",
+    "type": "D",
+    "startTime": "09:20",
+    "endTime": "11:50",
+    "clientId": "cl-95",
+    "clientName": "Günter Meyer"
+  },
+  {
+    "id": "sh-dec-emp-3-12",
+    "employeeId": "emp-3",
+    "date": "2026-12-10",
+    "type": "D",
+    "startTime": "12:15",
+    "endTime": "14:30",
+    "clientId": "cl-55",
+    "clientName": "Edith Schatton"
+  },
+  {
+    "id": "sh-dec-emp-3-13",
+    "employeeId": "emp-3",
+    "date": "2026-12-11",
+    "type": "D",
+    "startTime": "09:50",
+    "endTime": "12:20",
+    "clientId": "cl-73",
+    "clientName": "Erika Wagner"
+  },
+  {
+    "id": "sh-dec-emp-3-14",
+    "employeeId": "emp-3",
+    "date": "2026-12-11",
+    "type": "D",
+    "startTime": "13:50",
+    "endTime": "16:50",
+    "clientId": "cl-68",
+    "clientName": "Emine Pamukcu"
+  },
+  {
+    "id": "sh-dec-emp-3-15",
+    "employeeId": "emp-3",
+    "date": "2026-12-14",
+    "type": "D",
+    "startTime": "09:30",
+    "endTime": "11:45",
+    "clientId": "cl-215",
+    "clientName": "Werner Ahrens"
+  },
+  {
+    "id": "sh-dec-emp-3-16",
+    "employeeId": "emp-3",
+    "date": "2026-12-14",
+    "type": "D",
+    "startTime": "13:00",
+    "endTime": "16:00",
+    "clientId": "cl-7",
+    "clientName": "Andrea Rentzos"
+  },
+  {
+    "id": "sh-dec-emp-3-17",
+    "employeeId": "emp-3",
+    "date": "2026-12-15",
+    "type": "D",
+    "startTime": "09:20",
+    "endTime": "11:35",
+    "clientId": "cl-224",
+    "clientName": "Emine Evlic"
+  },
+  {
+    "id": "sh-dec-emp-3-18",
+    "employeeId": "emp-3",
+    "date": "2026-12-15",
+    "type": "D",
+    "startTime": "12:00",
+    "endTime": "14:30",
+    "clientId": "cl-219",
+    "clientName": "Yazgülü Yesilbas"
+  },
+  {
+    "id": "sh-dec-emp-3-19",
+    "employeeId": "emp-3",
+    "date": "2026-12-16",
+    "type": "D",
+    "startTime": "09:20",
+    "endTime": "12:50",
+    "clientId": "cl-104",
+    "clientName": "Heidemarie Brosch"
+  },
+  {
+    "id": "sh-dec-emp-3-20",
+    "employeeId": "emp-3",
+    "date": "2026-12-16",
+    "type": "D",
+    "startTime": "13:00",
+    "endTime": "15:15",
+    "clientId": "cl-133",
+    "clientName": "Jähne Siegrid"
+  },
+  {
+    "id": "sh-dec-emp-3-21",
+    "employeeId": "emp-3",
+    "date": "2026-12-17",
+    "type": "D",
+    "startTime": "09:20",
+    "endTime": "12:20",
+    "clientId": "cl-55",
+    "clientName": "Edith Schatton"
+  },
+  {
+    "id": "sh-dec-emp-3-22",
+    "employeeId": "emp-3",
+    "date": "2026-12-17",
+    "type": "D",
+    "startTime": "12:45",
+    "endTime": "15:15",
+    "clientId": "cl-108",
+    "clientName": "Hilde Meyer"
+  },
+  {
+    "id": "sh-dec-emp-3-23",
+    "employeeId": "emp-3",
+    "date": "2026-12-18",
+    "type": "D",
+    "startTime": "09:50",
+    "endTime": "12:20",
+    "clientId": "cl-42",
+    "clientName": "Claus Brünger"
+  },
+  {
+    "id": "sh-dec-emp-3-24",
+    "employeeId": "emp-3",
+    "date": "2026-12-18",
+    "type": "D",
+    "startTime": "12:45",
+    "endTime": "15:00",
+    "clientId": "cl-119",
+    "clientName": "Ilona Weber"
+  },
+  {
+    "id": "sh-dec-emp-3-25",
+    "employeeId": "emp-3",
+    "date": "2026-12-21",
+    "type": "D",
+    "startTime": "09:30",
+    "endTime": "11:45",
+    "clientId": "cl-85",
+    "clientName": "Gerlinde Ahrens"
+  },
+  {
+    "id": "sh-dec-emp-3-26",
+    "employeeId": "emp-3",
+    "date": "2026-12-21",
+    "type": "D",
+    "startTime": "13:00",
+    "endTime": "15:15",
+    "clientId": "cl-159",
+    "clientName": "Michael Schatton-Privatversich"
+  },
+  {
+    "id": "sh-dec-emp-3-27",
+    "employeeId": "emp-3",
+    "date": "2026-12-22",
+    "type": "D",
+    "startTime": "09:20",
+    "endTime": "11:35",
+    "clientId": "cl-3",
+    "clientName": "Ali Evlic"
+  },
+  {
+    "id": "sh-dec-emp-3-28",
+    "employeeId": "emp-3",
+    "date": "2026-12-22",
+    "type": "D",
+    "startTime": "12:00",
+    "endTime": "14:15",
+    "clientId": "cl-136",
+    "clientName": "Karin Scheid"
+  },
+  {
+    "id": "sh-dec-emp-3-29",
+    "employeeId": "emp-3",
+    "date": "2026-12-23",
+    "type": "D",
+    "startTime": "10:20",
+    "endTime": "12:35",
+    "clientId": "cl-133",
+    "clientName": "Jähne Siegrid"
+  },
+  {
+    "id": "sh-dec-emp-3-30",
+    "employeeId": "emp-3",
+    "date": "2026-12-23",
+    "type": "D",
+    "startTime": "13:00",
+    "endTime": "15:30",
+    "clientId": "cl-41",
+    "clientName": "Claudia Jung"
+  },
+  {
+    "id": "sh-dec-emp-3-31",
+    "employeeId": "emp-3",
+    "date": "2026-12-24",
+    "type": "D",
+    "startTime": "09:20",
+    "endTime": "11:35",
+    "clientId": "cl-95",
+    "clientName": "Günter Meyer"
+  },
+  {
+    "id": "sh-dec-emp-3-32",
+    "employeeId": "emp-3",
+    "date": "2026-12-24",
+    "type": "D",
+    "startTime": "12:15",
+    "endTime": "14:30",
+    "clientId": "cl-219",
+    "clientName": "Yazgülü Yesilbas"
+  },
+  {
+    "id": "sh-dec-emp-3-33",
+    "employeeId": "emp-3",
+    "date": "2026-12-25",
+    "type": "Frei",
+    "startTime": "00:00",
+    "endTime": "00:00",
+    "notes": "Nationalfeiertag"
+  },
+  {
+    "id": "sh-dec-emp-3-34",
+    "employeeId": "emp-3",
+    "date": "2026-12-26",
+    "type": "Frei",
+    "startTime": "00:00",
+    "endTime": "00:00",
+    "notes": "Nationalfeiertag"
+  },
+  {
+    "id": "sh-dec-emp-3-35",
+    "employeeId": "emp-3",
+    "date": "2026-12-28",
+    "type": "D",
+    "startTime": "09:30",
+    "endTime": "11:45",
+    "clientId": "cl-215",
+    "clientName": "Werner Ahrens"
+  },
+  {
+    "id": "sh-dec-emp-3-36",
+    "employeeId": "emp-3",
+    "date": "2026-12-28",
+    "type": "D",
+    "startTime": "13:00",
+    "endTime": "15:15",
+    "clientId": "cl-159",
+    "clientName": "Michael Schatton-Privatversich"
+  },
+  {
+    "id": "sh-dec-emp-3-37",
+    "employeeId": "emp-3",
+    "date": "2026-12-29",
+    "type": "D",
+    "startTime": "09:20",
+    "endTime": "11:35",
+    "clientId": "cl-224",
+    "clientName": "Emine Evlic"
+  },
+  {
+    "id": "sh-dec-emp-3-38",
+    "employeeId": "emp-3",
+    "date": "2026-12-29",
+    "type": "D",
+    "startTime": "12:00",
+    "endTime": "14:30",
+    "clientId": "cl-125",
+    "clientName": "Ismail Yesilbas"
+  },
+  {
+    "id": "sh-dec-emp-3-39",
+    "employeeId": "emp-3",
+    "date": "2026-12-30",
+    "type": "D",
+    "startTime": "09:20",
+    "endTime": "11:35",
+    "clientId": "cl-104",
+    "clientName": "Heidemarie Brosch"
+  },
+  {
+    "id": "sh-dec-emp-3-40",
+    "employeeId": "emp-3",
+    "date": "2026-12-30",
+    "type": "D",
+    "startTime": "12:00",
+    "endTime": "14:15",
+    "clientId": "cl-41",
+    "clientName": "Claudia Jung"
+  },
+  {
+    "id": "sh-dec-emp-3-41",
+    "employeeId": "emp-3",
+    "date": "2026-12-31",
+    "type": "U",
+    "startTime": "00:00",
+    "endTime": "00:00",
+    "notes": "Urlaub"
+  },
+  {
+    "id": "sh-dec-emp-2-42",
+    "employeeId": "emp-2",
+    "date": "2026-12-01",
+    "type": "D",
+    "startTime": "10:00",
+    "endTime": "12:15",
+    "clientId": "cl-34",
+    "clientName": "Christel Keul"
+  },
+  {
+    "id": "sh-dec-emp-2-43",
+    "employeeId": "emp-2",
+    "date": "2026-12-01",
+    "type": "D",
+    "startTime": "12:30",
+    "endTime": "14:45",
+    "clientId": "cl-147",
+    "clientName": "Lothar Schmidt"
+  },
+  {
+    "id": "sh-dec-emp-2-44",
+    "employeeId": "emp-2",
+    "date": "2026-12-01",
+    "type": "D",
+    "startTime": "14:50",
+    "endTime": "15:20",
+    "clientName": "Büro"
+  },
+  {
+    "id": "sh-dec-emp-2-45",
+    "employeeId": "emp-2",
+    "date": "2026-12-01",
+    "type": "D",
+    "startTime": "15:30",
+    "endTime": "17:45",
+    "clientId": "cl-120",
+    "clientName": "Ilse Jung"
+  },
+  {
+    "id": "sh-dec-emp-2-46",
+    "employeeId": "emp-2",
+    "date": "2026-12-02",
+    "type": "D",
+    "startTime": "10:00",
+    "endTime": "12:15",
+    "clientId": "cl-162",
+    "clientName": "Nazik Aksoy"
+  },
+  {
+    "id": "sh-dec-emp-2-47",
+    "employeeId": "emp-2",
+    "date": "2026-12-02",
+    "type": "D",
+    "startTime": "12:45",
+    "endTime": "15:00",
+    "clientId": "cl-137",
+    "clientName": "Katja Gärtner"
+  },
+  {
+    "id": "sh-dec-emp-2-48",
+    "employeeId": "emp-2",
+    "date": "2026-12-03",
+    "type": "D",
+    "startTime": "10:30",
+    "endTime": "12:45",
+    "clientId": "cl-179",
+    "clientName": "Raziye Kol"
+  },
+  {
+    "id": "sh-dec-emp-2-49",
+    "employeeId": "emp-2",
+    "date": "2026-12-03",
+    "type": "D",
+    "startTime": "14:10",
+    "endTime": "16:10",
+    "clientId": "cl-127",
+    "clientName": "Iyvenne Weingart"
+  },
+  {
+    "id": "sh-dec-emp-2-50",
+    "employeeId": "emp-2",
+    "date": "2026-12-04",
+    "type": "K",
+    "startTime": "00:00",
+    "endTime": "00:00",
+    "notes": "Krank"
+  },
+  {
+    "id": "sh-dec-emp-2-51",
+    "employeeId": "emp-2",
+    "date": "2026-12-07",
+    "type": "D",
+    "startTime": "10:00",
+    "endTime": "12:30",
+    "clientId": "cl-194",
+    "clientName": "Skirmante Hajrizaj"
+  },
+  {
+    "id": "sh-dec-emp-2-52",
+    "employeeId": "emp-2",
+    "date": "2026-12-07",
+    "type": "D",
+    "startTime": "12:45",
+    "endTime": "15:00",
+    "clientId": "cl-64",
+    "clientName": "Emine Demirkol"
+  },
+  {
+    "id": "sh-dec-emp-2-53",
+    "employeeId": "emp-2",
+    "date": "2026-12-08",
+    "type": "D",
+    "startTime": "10:00",
+    "endTime": "12:15",
+    "clientId": "cl-34",
+    "clientName": "Christel Keul"
+  },
+  {
+    "id": "sh-dec-emp-2-54",
+    "employeeId": "emp-2",
+    "date": "2026-12-08",
+    "type": "D",
+    "startTime": "12:30",
+    "endTime": "14:45",
+    "clientId": "cl-208",
+    "clientName": "Ursula Schmidt"
+  },
+  {
+    "id": "sh-dec-emp-2-55",
+    "employeeId": "emp-2",
+    "date": "2026-12-09",
+    "type": "D",
+    "startTime": "10:00",
+    "endTime": "12:15",
+    "clientId": "cl-162",
+    "clientName": "Nazik Aksoy"
+  },
+  {
+    "id": "sh-dec-emp-2-56",
+    "employeeId": "emp-2",
+    "date": "2026-12-09",
+    "type": "D",
+    "startTime": "12:45",
+    "endTime": "15:00",
+    "clientId": "cl-161",
+    "clientName": "Nasrin Ghadirian Marnani"
+  },
+  {
+    "id": "sh-dec-emp-2-57",
+    "employeeId": "emp-2",
+    "date": "2026-12-10",
+    "type": "D",
+    "startTime": "10:00",
+    "endTime": "12:15",
+    "clientId": "cl-112",
+    "clientName": "Hülya Özen"
+  },
+  {
+    "id": "sh-dec-emp-2-58",
+    "employeeId": "emp-2",
+    "date": "2026-12-10",
+    "type": "D",
+    "startTime": "13:00",
+    "endTime": "15:15",
+    "clientId": "cl-205",
+    "clientName": "Umit Bozkus"
+  },
+  {
+    "id": "sh-dec-emp-2-59",
+    "employeeId": "emp-2",
+    "date": "2026-12-11",
+    "type": "D",
+    "startTime": "10:00",
+    "endTime": "12:30",
+    "clientId": "cl-88",
+    "clientName": "Gisela Staudt"
+  },
+  {
+    "id": "sh-dec-emp-2-60",
+    "employeeId": "emp-2",
+    "date": "2026-12-11",
+    "type": "D",
+    "startTime": "12:45",
+    "endTime": "15:00",
+    "clientId": "cl-118",
+    "clientName": "Ida Putz"
+  },
+  {
+    "id": "sh-dec-emp-2-61",
+    "employeeId": "emp-2",
+    "date": "2026-12-14",
+    "type": "D",
+    "startTime": "10:00",
+    "endTime": "12:30",
+    "clientId": "cl-120",
+    "clientName": "Ilse Jung"
+  },
+  {
+    "id": "sh-dec-emp-2-62",
+    "employeeId": "emp-2",
+    "date": "2026-12-14",
+    "type": "D",
+    "startTime": "13:30",
+    "endTime": "16:30",
+    "clientId": "cl-194",
+    "clientName": "Skirmante Hajrizaj"
+  },
+  {
+    "id": "sh-dec-emp-2-63",
+    "employeeId": "emp-2",
+    "date": "2026-12-15",
+    "type": "D",
+    "startTime": "10:00",
+    "endTime": "12:15",
+    "clientId": "cl-34",
+    "clientName": "Christel Keul"
+  },
+  {
+    "id": "sh-dec-emp-2-64",
+    "employeeId": "emp-2",
+    "date": "2026-12-15",
+    "type": "D",
+    "startTime": "12:30",
+    "endTime": "14:45",
+    "clientId": "cl-147",
+    "clientName": "Lothar Schmidt"
+  },
+  {
+    "id": "sh-dec-emp-2-65",
+    "employeeId": "emp-2",
+    "date": "2026-12-16",
+    "type": "D",
+    "startTime": "10:00",
+    "endTime": "12:15",
+    "clientId": "cl-162",
+    "clientName": "Nazik Aksoy"
+  },
+  {
+    "id": "sh-dec-emp-2-66",
+    "employeeId": "emp-2",
+    "date": "2026-12-16",
+    "type": "D",
+    "startTime": "12:45",
+    "endTime": "15:00",
+    "clientId": "cl-137",
+    "clientName": "Katja Gärtner"
+  },
+  {
+    "id": "sh-dec-emp-2-67",
+    "employeeId": "emp-2",
+    "date": "2026-12-17",
+    "type": "D",
+    "startTime": "11:00",
+    "endTime": "13:15",
+    "clientId": "cl-89",
+    "clientName": "Gudrun Mohr"
+  },
+  {
+    "id": "sh-dec-emp-2-68",
+    "employeeId": "emp-2",
+    "date": "2026-12-17",
+    "type": "D",
+    "startTime": "13:30",
+    "endTime": "15:45",
+    "clientId": "cl-127",
+    "clientName": "Iyvenne Weingart"
+  },
+  {
+    "id": "sh-dec-emp-2-69",
+    "employeeId": "emp-2",
+    "date": "2026-12-18",
+    "type": "D",
+    "startTime": "10:00",
+    "endTime": "12:30",
+    "clientId": "cl-88",
+    "clientName": "Gisela Staudt"
+  },
+  {
+    "id": "sh-dec-emp-2-70",
+    "employeeId": "emp-2",
+    "date": "2026-12-18",
+    "type": "D",
+    "startTime": "12:45",
+    "endTime": "15:00",
+    "clientId": "cl-118",
+    "clientName": "Ida Putz"
+  },
+  {
+    "id": "sh-dec-emp-2-71",
+    "employeeId": "emp-2",
+    "date": "2026-12-21",
+    "type": "D",
+    "startTime": "10:00",
+    "endTime": "12:15",
+    "clientId": "cl-153",
+    "clientName": "Mechthild Pecher"
+  },
+  {
+    "id": "sh-dec-emp-2-72",
+    "employeeId": "emp-2",
+    "date": "2026-12-21",
+    "type": "D",
+    "startTime": "13:30",
+    "endTime": "15:45",
+    "clientId": "cl-64",
+    "clientName": "Emine Demirkol"
+  },
+  {
+    "id": "sh-dec-emp-2-73",
+    "employeeId": "emp-2",
+    "date": "2026-12-22",
+    "type": "D",
+    "startTime": "10:00",
+    "endTime": "12:15",
+    "clientId": "cl-34",
+    "clientName": "Christel Keul"
+  },
+  {
+    "id": "sh-dec-emp-2-74",
+    "employeeId": "emp-2",
+    "date": "2026-12-22",
+    "type": "D",
+    "startTime": "12:30",
+    "endTime": "14:45",
+    "clientId": "cl-208",
+    "clientName": "Ursula Schmidt"
+  },
+  {
+    "id": "sh-dec-emp-2-75",
+    "employeeId": "emp-2",
+    "date": "2026-12-23",
+    "type": "D",
+    "startTime": "10:00",
+    "endTime": "12:15",
+    "clientId": "cl-162",
+    "clientName": "Nazik Aksoy"
+  },
+  {
+    "id": "sh-dec-emp-2-76",
+    "employeeId": "emp-2",
+    "date": "2026-12-23",
+    "type": "D",
+    "startTime": "12:45",
+    "endTime": "15:00",
+    "clientId": "cl-161",
+    "clientName": "Nasrin Ghadirian Marnani"
+  },
+  {
+    "id": "sh-dec-emp-2-77",
+    "employeeId": "emp-2",
+    "date": "2026-12-24",
+    "type": "D",
+    "startTime": "10:00",
+    "endTime": "12:15",
+    "clientId": "cl-205",
+    "clientName": "Umit Bozkus"
+  },
+  {
+    "id": "sh-dec-emp-2-78",
+    "employeeId": "emp-2",
+    "date": "2026-12-24",
+    "type": "D",
+    "startTime": "13:00",
+    "endTime": "15:15",
+    "clientId": "cl-112",
+    "clientName": "Hülya Özen"
+  },
+  {
+    "id": "sh-dec-emp-2-79",
+    "employeeId": "emp-2",
+    "date": "2026-12-25",
+    "type": "Frei",
+    "startTime": "00:00",
+    "endTime": "00:00",
+    "notes": "Nationalfeiertag"
+  },
+  {
+    "id": "sh-dec-emp-2-80",
+    "employeeId": "emp-2",
+    "date": "2026-12-26",
+    "type": "Frei",
+    "startTime": "00:00",
+    "endTime": "00:00",
+    "notes": "Nationalfeiertag"
+  },
+  {
+    "id": "sh-dec-emp-2-81",
+    "employeeId": "emp-2",
+    "date": "2026-12-28",
+    "type": "D",
+    "startTime": "09:00",
+    "endTime": "09:30",
+    "clientName": "Büro",
+    "notes": "Büro (im PDF 00:00-00:00)"
+  },
+  {
+    "id": "sh-dec-emp-2-82",
+    "employeeId": "emp-2",
+    "date": "2026-12-28",
+    "type": "D",
+    "startTime": "10:00",
+    "endTime": "12:30",
+    "clientId": "cl-120",
+    "clientName": "Ilse Jung"
+  },
+  {
+    "id": "sh-dec-emp-2-83",
+    "employeeId": "emp-2",
+    "date": "2026-12-29",
+    "type": "U",
+    "startTime": "00:00",
+    "endTime": "00:00",
+    "notes": "Urlaub"
+  },
+  {
+    "id": "sh-dec-emp-2-84",
+    "employeeId": "emp-2",
+    "date": "2026-12-30",
+    "type": "U",
+    "startTime": "00:00",
+    "endTime": "00:00",
+    "notes": "Urlaub"
+  },
+  {
+    "id": "sh-dec-emp-2-85",
+    "employeeId": "emp-2",
+    "date": "2026-12-31",
+    "type": "U",
+    "startTime": "00:00",
+    "endTime": "00:00",
+    "notes": "Urlaub"
   }
 ];
 
