@@ -115,6 +115,32 @@ export const TourPlanningView: React.FC<TourPlanningViewProps> = ({
     });
   };
 
+  const handleStopTimeChange = (stopId: string, newArrival: string) => {
+    if (!currentTour || !newArrival) return;
+    const updatedStops = currentTour.stops.map(s => {
+      if (s.id !== stopId) return s;
+      const client = clients.find(c => c.id === s.clientId);
+      const durationMin = client?.durationMinutes || 60;
+      const [h, m] = newArrival.split(':').map(Number);
+      let plannedDeparture = s.plannedDeparture;
+      if (!Number.isNaN(h) && !Number.isNaN(m)) {
+        const total = h * 60 + m + durationMin;
+        const depH = String(Math.floor(total / 60) % 24).padStart(2, '0');
+        const depM = String(total % 60).padStart(2, '0');
+        plannedDeparture = `${depH}:${depM}`;
+      }
+      return {
+        ...s,
+        plannedArrival: newArrival,
+        plannedDeparture
+      };
+    });
+    onUpdateTour({
+      ...currentTour,
+      stops: updatedStops
+    });
+  };
+
   return (
     <div className="space-y-6">
       {/* Header bar */}
@@ -259,10 +285,14 @@ export const TourPlanningView: React.FC<TourPlanningViewProps> = ({
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <div className="text-right text-[11px]">
-                          <div className="font-mono font-medium text-slate-700">
-                            {stop.plannedArrival} Uhr
-                          </div>
+                        <div className="text-right text-[11px] flex flex-col items-end gap-0.5">
+                          <input
+                            type="time"
+                            value={stop.plannedArrival}
+                            onChange={e => handleStopTimeChange(stop.id, e.target.value)}
+                            aria-label={`Uhrzeit für ${client.name}`}
+                            className="px-1.5 py-0.5 bg-white border border-slate-200 hover:border-brand-400 focus:border-brand-600 focus:outline-none rounded-md font-mono font-semibold text-slate-800 text-[11px]"
+                          />
                           <span className="text-slate-400">PG {client.careLevel}</span>
                         </div>
                         <button
