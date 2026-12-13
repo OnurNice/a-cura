@@ -6,7 +6,6 @@ import {
   Key,
   ChevronLeft,
   ChevronRight,
-  Calendar,
   Plus,
   X,
   Clock
@@ -263,7 +262,7 @@ export const TourPlanningView: React.FC<TourPlanningViewProps> = ({
   return (
     <div className="space-y-5">
       {/* Header + Date Switcher */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-4 border-b border-slate-200">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
             Tagesrouten aus dem Dienstplan
@@ -273,7 +272,7 @@ export const TourPlanningView: React.FC<TourPlanningViewProps> = ({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <div className="flex items-center bg-white border border-slate-200 rounded-xl p-1 shadow-xs">
             <button
               type="button"
@@ -283,20 +282,17 @@ export const TourPlanningView: React.FC<TourPlanningViewProps> = ({
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <div className="flex items-center gap-1.5 px-2">
-              <Calendar className="w-3.5 h-3.5 text-brand-600" />
-              <input
-                type="date"
-                value={selectedDate}
-                onChange={e => {
-                  if (e.target.value) {
-                    setSelectedDate(e.target.value);
-                    setOptimizationSuccessMsg(null);
-                  }
-                }}
-                className="text-xs font-bold text-slate-800 bg-transparent outline-none cursor-pointer"
-              />
-            </div>
+            <input
+              type="date"
+              value={selectedDate}
+              onChange={e => {
+                if (e.target.value) {
+                  setSelectedDate(e.target.value);
+                  setOptimizationSuccessMsg(null);
+                }
+              }}
+              className="px-2 text-xs font-bold text-slate-800 bg-transparent outline-none cursor-pointer"
+            />
             <button
               type="button"
               onClick={() => stepDate(1)}
@@ -367,8 +363,8 @@ export const TourPlanningView: React.FC<TourPlanningViewProps> = ({
       )}
 
       {/* Driver Tabs for the Selected Date */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl max-w-full">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl">
           {dailyTours.map(tour => {
             const isSelected = tour.driverId === currentTour?.driverId;
             const statusShift = shifts.find(
