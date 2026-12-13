@@ -663,6 +663,7 @@ export function App() {
               tours.find(t => t.driverId === authSession.employeeId)?.id || activeCaregiverTourId
             }
             onUpdateTour={handleUpdateTour}
+            onUpdateShift={handleUpdateShift}
             onAddAbsence={handleAddAbsence}
             onSendMessageToAdmin={handleSendMessageToAdmin}
             onMarkThreadRead={empId => handleMarkThreadRead(empId, 'driver')}
@@ -722,6 +723,7 @@ export function App() {
                 messages={messages}
                 initialTourId={activeCaregiverTourId}
                 onUpdateTour={handleUpdateTour}
+                onUpdateShift={handleUpdateShift}
                 onAddAbsence={handleAddAbsence}
                 onSendMessageToAdmin={handleSendMessageToAdmin}
                 onMarkThreadRead={empId => handleMarkThreadRead(empId, 'driver')}

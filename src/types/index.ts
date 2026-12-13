@@ -162,6 +162,11 @@ export interface Shift {
   unpaidBreakMin?: number;
   tourId?: string;
   notes?: string;
+  completed?: boolean;
+  actualStartTime?: string;
+  actualEndTime?: string;
+  clientSignature?: string;
+  completedServices?: string[];
 }
 
 export interface Absence {

@@ -18,7 +18,10 @@ import {
   MapPin,
   AlertTriangle,
   PenLine,
-  RefreshCw
+  RefreshCw,
+  Search,
+  Wifi,
+  WifiOff
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import {
@@ -44,6 +47,7 @@ interface CaregiverMobileViewProps {
   loggedInEmployeeId?: string;
   initialTourId?: string;
   onUpdateTour: (tour: Tour) => void;
+  onUpdateShift?: (shift: Shift) => void;
   onAddAbsence?: (absence: Absence) => void;
   onSendMessageToAdmin?: (employeeId: string, text: string) => void;
   onMarkThreadRead?: (employeeId: string) => void;
@@ -80,6 +84,7 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
   loggedInEmployeeId,
   initialTourId,
   onUpdateTour,
+  onUpdateShift,
   onAddAbsence,
   onSendMessageToAdmin,
   onMarkThreadRead,
@@ -88,6 +93,26 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
 }) => {
   const [mobileTab, setMobileTab] = useState<MobileTab>('day');
   const [showNotifs, setShowNotifs] = useState(false);
+  const [dayViewDate, setDayViewDate] = useState<string>(() => toIsoDate(new Date()));
+  const [expandedShiftId, setExpandedShiftId] = useState<string | null>(null);
+  const [shiftActualStart, setShiftActualStart] = useState<string>('');
+  const [shiftActualEnd, setShiftActualEnd] = useState<string>('');
+  const [shiftSigned, setShiftSigned] = useState<boolean>(false);
+  const [clientFilter, setClientFilter] = useState<string>('');
+  const [isOnline, setIsOnline] = useState<boolean>(
+    () => (typeof navigator !== 'undefined' ? navigator.onLine : true)
+  );
+
+  useEffect(() => {
+    const onOn = () => setIsOnline(true);
+    const onOff = () => setIsOnline(false);
+    window.addEventListener('online', onOn);
+    window.addEventListener('offline', onOff);
+    return () => {
+      window.removeEventListener('online', onOn);
+      window.removeEventListener('offline', onOff);
+    };
+  }, []);
 
   const [selectedTourId, setSelectedTourId] = useState<string>(
     initialTourId || tours[0]?.id || ''
@@ -322,6 +347,15 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
               </div>
 
               <div className="flex items-center gap-1.5">
+                <span
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                    isOnline ? 'bg-emerald-500/25 text-emerald-100' : 'bg-amber-500/30 text-amber-100'
+                  }`}
+                  title={isOnline ? 'Online · synchronisiert' : 'Offline · lokal gespeichert'}
+                >
+                  {isOnline ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
+                  <span className="hidden xs:inline">{isOnline ? 'Online' : 'Offline'}</span>
+                </span>
                 <button
                   type="button"
                   onClick={handleForceAppUpdate}
@@ -422,286 +456,323 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
             </div>
 
             {/* TAB 1: TAGESPLAN */}
-            {mobileTab === 'day' && (
-              <>
-                {!activeTour || activeTour.stops.length === 0 || !currentClient ? (
-                  (() => {
-                    const todayStr = toIsoDate(new Date());
-                    const todayShifts = shifts
-                      .filter(
-                        s =>
-                          s.employeeId === currentEmployeeId &&
-                          s.date === todayStr &&
-                          s.type !== 'Frei' &&
-                          s.type !== 'U' &&
-                          s.type !== 'K'
-                      )
-                      .sort((a, b) => a.startTime.localeCompare(b.startTime));
+            {mobileTab === 'day' && (() => {
+              const todayIso = toIsoDate(new Date());
+              const tmrw = new Date();
+              tmrw.setDate(tmrw.getDate() + 1);
+              const tomorrowIso = toIsoDate(tmrw);
 
-                    if (todayShifts.length === 0) {
-                      return (
-                        <div className="p-6 flex-1 flex flex-col items-center justify-center text-center space-y-2 text-xs">
-                          <CalendarDays className="w-8 h-8 text-slate-300" />
-                          <div className="font-bold text-slate-800">
-                            Noch keine Einsätze für heute ({new Date().toLocaleDateString('de-DE')})
-                          </div>
-                          <div className="text-slate-500">
-                            Sobald Mehtap dir Klienten im Dienstplan oder in der Tour einträgt, erscheinen sie hier automatisch.
-                          </div>
-                        </div>
-                      );
-                    }
+              const stepDay = (delta: number) => {
+                const d = new Date(dayViewDate + 'T12:00:00');
+                d.setDate(d.getDate() + delta);
+                setDayViewDate(toIsoDate(d));
+                setExpandedShiftId(null);
+              };
 
-                    return (
-                      <div className="p-3.5 space-y-2.5 flex-1 overflow-y-auto text-xs">
-                        <div className="font-bold text-slate-800 text-[11px] flex items-center justify-between">
-                          <span>Heutiger Dienstplan ({new Date().toLocaleDateString('de-DE')})</span>
-                          <span className="text-brand-700">{todayShifts.length} Einsätze</span>
-                        </div>
-                        {todayShifts.map(s => {
-                          const c = clients.find(cl => cl.id === s.clientId);
-                          return (
-                            <div
-                              key={s.id}
-                              className="bg-white p-3 rounded-xl border border-slate-200 space-y-2"
-                            >
-                              <div className="flex items-start justify-between gap-2">
-                                <div>
-                                  <div className="font-bold text-slate-900 text-sm">
-                                    {c?.name || s.clientName || 'Einsatz'}
-                                  </div>
-                                  {c && (
-                                    <div className="text-[11px] text-slate-500">
-                                      📍 {c.address}, {c.city}
-                                    </div>
-                                  )}
-                                </div>
-                                <span className="font-mono font-bold text-[11px] bg-brand-50 text-brand-700 px-2 py-0.5 rounded shrink-0">
-                                  {s.startTime}–{s.endTime}
-                                </span>
-                              </div>
-                              {c?.keyBox?.hasKey && (
-                                <div className="bg-amber-50/70 border border-amber-200 px-2.5 py-1 rounded-lg text-[10px] flex justify-between text-amber-900">
-                                  <span className="font-semibold">🔑 Schlüsseltresor</span>
-                                  <span className="font-mono font-bold">PIN {c.keyBox.pinCode}</span>
-                                </div>
-                              )}
-                              {c?.pets?.hasPet && (
-                                <div className="bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg text-[10px] font-semibold text-amber-900">
-                                  🐾 Haustier: {c.pets.details || 'Ja'}
-                                </div>
-                              )}
-                              {c && (
-                                <div className="grid grid-cols-2 gap-2">
-                                  <a
-                                    href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
-                                      `${c.address}, ${c.zip} ${c.city}`
-                                    )}`}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="py-1.5 px-2 bg-brand-50 hover:bg-brand-100 text-brand-800 rounded-lg text-center font-semibold text-[11px] flex items-center justify-center gap-1 border border-brand-200/60"
-                                  >
-                                    <Navigation className="w-3 h-3 text-brand-600" />
-                                    <span>Route</span>
-                                  </a>
-                                  <a
-                                    href={c.phone ? `tel:${c.phone}` : undefined}
-                                    className="py-1.5 px-2 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-lg text-center font-semibold text-[11px] flex items-center justify-center gap-1 border border-slate-200/80"
-                                  >
-                                    <Phone className="w-3 h-3 text-slate-500" />
-                                    <span>{c.phone || 'Kein Tel.'}</span>
-                                  </a>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    );
-                  })()
-                ) : (
-                  <>
-                <div className="bg-white border-b border-slate-200/80 px-3 py-2 flex items-center justify-between text-xs">
-                  <button
-                    disabled={currentStopIndex === 0}
-                    onClick={() => setCurrentStopIndex(prev => prev - 1)}
-                    className="p-1 text-slate-500 disabled:opacity-20"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  <span className="font-bold text-slate-800 truncate px-2">
-                    Halt #{currentStop?.order}: {currentClient?.name}
-                  </span>
-                  <button
-                    disabled={currentStopIndex === (activeTour?.stops.length || 0) - 1}
-                    onClick={() => setCurrentStopIndex(prev => prev + 1)}
-                    className="p-1 text-slate-500 disabled:opacity-20"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
+              const dayWorkShifts = shifts
+                .filter(
+                  s =>
+                    s.employeeId === currentEmployeeId &&
+                    s.date === dayViewDate &&
+                    s.type !== 'Frei' &&
+                    s.type !== 'U' &&
+                    s.type !== 'K'
+                )
+                .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
 
-                {currentClient && (
-                  <div className="p-3.5 space-y-3 flex-1 overflow-y-auto text-xs">
-                    {/* Client Card */}
-                    <div className="bg-white p-3 rounded-xl border border-slate-200/80 space-y-2">
-                      <div className="flex justify-between items-start">
-                        <div>
-                          <div className="font-bold text-slate-900 text-sm">
-                            {currentClient.name}
-                          </div>
-                          <div className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
-                            <MapPin className="w-3 h-3 text-slate-400 shrink-0" strokeWidth={1.6} />
-                            <span>{currentClient.address}, Wetzlar</span>
-                          </div>
-                        </div>
-                        <span className="text-[10px] font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded">
-                          PG {currentClient.careLevel}
-                        </span>
-                      </div>
+              const dayStatusShift = shifts.find(
+                s =>
+                  s.employeeId === currentEmployeeId &&
+                  s.date === dayViewDate &&
+                  (s.type === 'U' || s.type === 'K' || s.type === 'Frei')
+              );
 
-                      <div className="grid grid-cols-2 gap-2 pt-1">
-                        <a
-                          href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
-                            currentClient.address + ', Wetzlar'
-                          )}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="py-1.5 px-2 bg-brand-50 hover:bg-brand-100 text-brand-800 rounded-lg text-center font-medium text-[11px] flex items-center justify-center gap-1 border border-brand-200/60"
-                        >
-                          <Navigation className="w-3 h-3 text-brand-600" />
-                          <span>Navigation</span>
-                        </a>
-                        <a
-                          href={`tel:${currentClient.phone}`}
-                          className="py-1.5 px-2 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-lg text-center font-medium text-[11px] flex items-center justify-center gap-1 border border-slate-200/80"
-                        >
-                          <Phone className="w-3 h-3 text-slate-500" />
-                          <span>Anrufen</span>
-                        </a>
-                      </div>
+              const tomorrowCount = shifts.filter(
+                s =>
+                  s.employeeId === currentEmployeeId &&
+                  s.date === tomorrowIso &&
+                  s.type !== 'Frei' &&
+                  s.type !== 'U' &&
+                  s.type !== 'K'
+              ).length;
 
-                      {currentClient.keyBox.hasKey && (
-                        <div className="bg-slate-50 p-2 rounded-lg text-[11px] flex items-center justify-between text-slate-600">
-                          <span className="flex items-center gap-1">
-                            <Key className="w-3 h-3 text-slate-400" />
-                            <span>Schlüsseltresor</span>
-                          </span>
-                          <span className="font-mono font-bold text-slate-800">
-                            PIN {currentClient.keyBox.pinCode}
-                          </span>
-                        </div>
-                      )}
+              const dateLabel = new Date(dayViewDate + 'T12:00:00').toLocaleDateString('de-DE', {
+                weekday: 'short',
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+              });
 
-                      {currentClient.pets?.hasPet && (
-                        <div className="bg-amber-50 border border-amber-200 p-2 rounded-lg text-[11px] font-medium text-amber-900">
-                          Haustier: {currentClient.pets.details || 'Ja'}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Services Check */}
-                    <div className="bg-white p-3 rounded-xl border border-slate-200/80 space-y-1.5">
-                      <div className="text-xs font-medium text-slate-500">
-                        Leistungen
-                      </div>
-                      {currentClient.sgbXI_Services.concat(currentClient.sgbV_Services).map(srv => {
-                        const isChecked = checkedServices.includes(srv);
-                        return (
-                          <label
-                            key={srv}
-                            onClick={() => toggleService(srv)}
-                            className={`flex items-start gap-2 p-2 rounded-lg border cursor-pointer text-[11px] ${
-                              isChecked
-                                ? 'bg-brand-50 border-brand-200 text-brand-900 font-medium'
-                                : 'bg-slate-50 border-slate-200/60 text-slate-600'
-                            }`}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={isChecked}
-                              onChange={() => {}}
-                              className="mt-0.5 rounded text-brand-600"
-                            />
-                            <span className="leading-tight">{srv}</span>
-                          </label>
-                        );
-                      })}
-                    </div>
-
-                    {/* Einsatzzeit */}
-                    <div className="bg-white p-3 rounded-xl border border-slate-200/80 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <div className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
-                          <Clock className="w-3.5 h-3.5 text-brand-600" strokeWidth={1.6} />
-                          <span>Einsatzzeit (Standard: {plannedDurationMin} Min.)</span>
-                        </div>
-                        <span className="text-[11px] font-mono tabular-nums font-semibold text-brand-700">
-                          {actualDurationMin} Min.
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2 text-xs">
-                        <div>
-                          <span className="text-[10px] text-slate-400 block mb-0.5">Von (Ankunft)</span>
-                          <input
-                            type="time"
-                            value={actualStart}
-                            onChange={e => setActualStart(e.target.value)}
-                            className="w-full p-1.5 bg-slate-50 border border-slate-200 rounded-lg text-center text-xs font-mono font-bold"
-                          />
-                        </div>
-                        <div>
-                          <span className="text-[10px] text-slate-400 block mb-0.5">Bis (Abfahrt)</span>
-                          <input
-                            type="time"
-                            value={actualEnd}
-                            onChange={e => setActualEnd(e.target.value)}
-                            className="w-full p-1.5 bg-slate-50 border border-slate-200 rounded-lg text-center text-xs font-mono font-bold"
-                          />
-                        </div>
-                      </div>
-
-                      {actualDurationMin < plannedDurationMin && (
-                        <div className="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5">
-                          <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-700" strokeWidth={1.6} />
-                          <span>Geplant sind {plannedDurationMin} Min. – Pfleger bleibt die volle geplante Zeit.</span>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Signature Pad */}
-                    <div
-                      onClick={() => setHasSigned(!hasSigned)}
-                      className="bg-white p-2.5 rounded-xl border border-slate-200/80 text-center cursor-pointer hover:bg-slate-50 transition-colors"
-                    >
-                      <div className="text-[11px] font-medium text-slate-500 mb-1 tabular-nums">
-                        {hasSigned
-                          ? `Quittiert (${actualStart}–${actualEnd} Uhr · ${actualDurationMin} Min.)`
-                          : `Klient unterschreibt Einsatzzeit (${actualStart}–${actualEnd} Uhr)`}
-                      </div>
-                      {hasSigned ? (
-                        <div className="text-sm font-medium text-slate-900 inline-flex items-center gap-1.5">
-                          <PenLine className="w-3.5 h-3.5 text-brand-700" strokeWidth={1.6} />
-                          <span>{currentClient.name}</span>
-                        </div>
-                      ) : (
-                        <div className="text-slate-400 text-xs">Tippen für Unterschrift</div>
-                      )}
-                    </div>
-
+              return (
+                <div className="p-3.5 space-y-2.5 flex-1 overflow-y-auto text-xs">
+                  {/* Date switcher */}
+                  <div className="bg-white p-2 rounded-xl border border-slate-200 flex items-center justify-between gap-1">
                     <button
-                      onClick={handleCompleteStop}
-                      className="w-full py-2.5 bg-brand-700 hover:bg-brand-800 text-white font-bold text-xs rounded-xl shadow-xs transition"
+                      type="button"
+                      onClick={() => stepDay(-1)}
+                      className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600"
+                      title="Vorheriger Tag"
                     >
-                      Halt #{currentStop?.order} abschließen
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDayViewDate(todayIso);
+                          setExpandedShiftId(null);
+                        }}
+                        className={`px-2 py-1 rounded-lg text-[10px] font-bold transition ${
+                          dayViewDate === todayIso
+                            ? 'bg-brand-700 text-white'
+                            : 'bg-slate-100 text-slate-700'
+                        }`}
+                      >
+                        Heute
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDayViewDate(tomorrowIso);
+                          setExpandedShiftId(null);
+                        }}
+                        className={`px-2 py-1 rounded-lg text-[10px] font-bold transition ${
+                          dayViewDate === tomorrowIso
+                            ? 'bg-brand-700 text-white'
+                            : 'bg-slate-100 text-slate-700'
+                        }`}
+                      >
+                        Morgen
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => stepDay(1)}
+                      className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600"
+                      title="Nächster Tag"
+                    >
+                      <ChevronRight className="w-4 h-4" />
                     </button>
                   </div>
-                )}
-                  </>
-                )}
-              </>
-            )}
+
+                  <div className="font-bold text-slate-800 text-[11px] flex items-center justify-between px-0.5">
+                    <span>Dienstplan · {dateLabel}</span>
+                    <span className="text-brand-700">{dayWorkShifts.length} Einsätze</span>
+                  </div>
+
+                  {dayStatusShift && (
+                    <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-center font-bold text-amber-900">
+                      {dayStatusShift.type === 'U'
+                        ? '🌴 Urlaub eingetragen'
+                        : dayStatusShift.type === 'K'
+                          ? '🤒 Krank gemeldet'
+                          : `✨ ${dayStatusShift.notes || 'Frei / Feiertag'}`}
+                    </div>
+                  )}
+
+                  {dayWorkShifts.length === 0 && !dayStatusShift && (
+                    <div className="p-5 bg-white rounded-xl border border-slate-200 flex flex-col items-center text-center space-y-2.5">
+                      <CalendarDays className="w-8 h-8 text-slate-300" />
+                      <div className="font-bold text-slate-800">
+                        Keine Einsätze für {dateLabel}
+                      </div>
+                      <div className="text-slate-500 text-[11px]">
+                        Sobald Mehtap dir Klienten im Dienstplan einträgt, erscheinen sie hier automatisch.
+                      </div>
+                      {dayViewDate === todayIso && tomorrowCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDayViewDate(tomorrowIso);
+                            setExpandedShiftId(null);
+                          }}
+                          className="px-3.5 py-2 bg-brand-700 hover:bg-brand-800 text-white font-bold rounded-xl text-xs transition"
+                        >
+                          Morgen anzeigen ({tomorrowCount} Einsätze) →
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {dayWorkShifts.map(s => {
+                    const c = clients.find(cl => cl.id === s.clientId);
+                    const isExpanded = expandedShiftId === s.id;
+                    const displayStart = s.actualStartTime || s.startTime;
+                    const displayEnd = s.actualEndTime || s.endTime;
+
+                    return (
+                      <div
+                        key={s.id}
+                        className={`p-3 rounded-xl border space-y-2 transition ${
+                          s.completed
+                            ? 'bg-emerald-50/70 border-emerald-200'
+                            : 'bg-white border-slate-200'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
+                              <span className="truncate">{c?.name || s.clientName || 'Einsatz'}</span>
+                              {s.completed && (
+                                <span className="text-[10px] font-bold bg-emerald-600 text-white px-1.5 py-0.5 rounded shrink-0">
+                                  ✓ Erledigt
+                                </span>
+                              )}
+                            </div>
+                            {c && (
+                              <div className="text-[11px] text-slate-500 truncate">
+                                📍 {c.address ? `${c.address}, ${c.city}` : c.city}
+                              </div>
+                            )}
+                          </div>
+                          <span className="font-mono font-bold text-[11px] bg-brand-50 text-brand-700 px-2 py-0.5 rounded shrink-0">
+                            {displayStart}–{displayEnd}
+                          </span>
+                        </div>
+
+                        {c?.visitNotes && (
+                          <div className="bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg text-[10px] font-semibold text-amber-900">
+                            📝 {c.visitNotes}
+                          </div>
+                        )}
+
+                        {c?.keyBox?.hasKey && (
+                          <div className="bg-amber-50/70 border border-amber-200 px-2.5 py-1 rounded-lg text-[10px] flex justify-between text-amber-900">
+                            <span className="font-semibold">🔑 Schlüsseltresor</span>
+                            <span className="font-mono font-bold">PIN {c.keyBox.pinCode}</span>
+                          </div>
+                        )}
+
+                        {c?.pets?.hasPet && (
+                          <div className="bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg text-[10px] font-semibold text-amber-900">
+                            🐾 Haustier: {c.pets.details || 'Ja'}
+                          </div>
+                        )}
+
+                        {c && (
+                          <div className="grid grid-cols-2 gap-2">
+                            <a
+                              href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+                                `${c.address}, ${c.zip} ${c.city}`
+                              )}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="py-1.5 px-2 bg-brand-50 hover:bg-brand-100 text-brand-800 rounded-lg text-center font-semibold text-[11px] flex items-center justify-center gap-1 border border-brand-200/60"
+                            >
+                              <Navigation className="w-3 h-3 text-brand-600" />
+                              <span>Route</span>
+                            </a>
+                            <a
+                              href={c.phone ? `tel:${c.phone}` : undefined}
+                              className="py-1.5 px-2 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-lg text-center font-semibold text-[11px] flex items-center justify-center gap-1 border border-slate-200/80"
+                            >
+                              <Phone className="w-3 h-3 text-slate-500" />
+                              <span>{c.phone || 'Kein Tel.'}</span>
+                            </a>
+                          </div>
+                        )}
+
+                        {onUpdateShift && (
+                          <div className="pt-1 border-t border-slate-100">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (isExpanded) {
+                                  setExpandedShiftId(null);
+                                } else {
+                                  setExpandedShiftId(s.id);
+                                  setShiftActualStart(s.actualStartTime || s.startTime || '09:00');
+                                  setShiftActualEnd(s.actualEndTime || s.endTime || '10:00');
+                                  setShiftSigned(Boolean(s.clientSignature));
+                                }
+                              }}
+                              className={`w-full py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 transition ${
+                                s.completed
+                                  ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                                  : 'bg-brand-700 text-white hover:bg-brand-800'
+                              }`}
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>
+                                {isExpanded
+                                  ? 'Schließen'
+                                  : s.completed
+                                    ? 'Besuch bearbeiten'
+                                    : 'Besuch dokumentieren & abhaken'}
+                              </span>
+                            </button>
+
+                            {isExpanded && (
+                              <div className="mt-2.5 p-2.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2.5">
+                                <div className="grid grid-cols-2 gap-2">
+                                  <div>
+                                    <label className="text-[10px] font-bold text-slate-600 block mb-0.5">
+                                      Start (tatsächlich)
+                                    </label>
+                                    <input
+                                      type="time"
+                                      value={shiftActualStart}
+                                      onChange={e => setShiftActualStart(e.target.value)}
+                                      className="w-full p-1.5 bg-white border border-slate-200 rounded-lg font-mono font-bold text-[11px]"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="text-[10px] font-bold text-slate-600 block mb-0.5">
+                                      Ende (tatsächlich)
+                                    </label>
+                                    <input
+                                      type="time"
+                                      value={shiftActualEnd}
+                                      onChange={e => setShiftActualEnd(e.target.value)}
+                                      className="w-full p-1.5 bg-white border border-slate-200 rounded-lg font-mono font-bold text-[11px]"
+                                    />
+                                  </div>
+                                </div>
+
+                                <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-800 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={shiftSigned}
+                                    onChange={e => setShiftSigned(e.target.checked)}
+                                    className="w-4 h-4 rounded accent-brand-700"
+                                  />
+                                  <PenLine className="w-3.5 h-3.5 text-brand-600" />
+                                  <span>Klient hat Besuch bestätigt / unterschrieben</span>
+                                </label>
+
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    onUpdateShift({
+                                      ...s,
+                                      startTime: shiftActualStart || s.startTime,
+                                      endTime: shiftActualEnd || s.endTime,
+                                      actualStartTime: shiftActualStart || s.startTime,
+                                      actualEndTime: shiftActualEnd || s.endTime,
+                                      clientSignature: shiftSigned ? 'signed_digital' : undefined,
+                                      completed: true
+                                    });
+                                    setExpandedShiftId(null);
+                                    confetti({
+                                      particleCount: 45,
+                                      spread: 55,
+                                      origin: { y: 0.7 }
+                                    });
+                                  }}
+                                  className="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs transition"
+                                >
+                                  ✓ Einsatz abschließen & speichern
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
 
             {/* TAB 2: WOCHENPLAN */}
             {mobileTab === 'week' && (
@@ -852,12 +923,35 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                   <span className="text-[10px] text-slate-500">Wetzlar & Umgebung</span>
                 </div>
 
+                {myClients.length > 0 && (
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={clientFilter}
+                      onChange={e => setClientFilter(e.target.value)}
+                      placeholder="Klient oder Straße suchen..."
+                      className="w-full pl-8 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs"
+                    />
+                  </div>
+                )}
+
                 {myClients.length === 0 ? (
                   <div className="bg-white p-4 rounded-xl border border-slate-200 text-center text-slate-500">
                     Noch keine Klienten fest zugeteilt.
                   </div>
                 ) : (
-                  myClients.map(c => (
+                  myClients
+                    .filter(c => {
+                      const q = clientFilter.trim().toLowerCase();
+                      if (!q) return true;
+                      return (
+                        c.name.toLowerCase().includes(q) ||
+                        c.address.toLowerCase().includes(q) ||
+                        c.city.toLowerCase().includes(q)
+                      );
+                    })
+                    .map(c => (
                     <div
                       key={c.id}
                       className="bg-white p-3 rounded-xl border border-slate-200 space-y-2"
@@ -874,6 +968,12 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                           PG {c.careLevel}
                         </span>
                       </div>
+
+                      {c.visitNotes && (
+                        <div className="bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg text-[10px] font-semibold text-amber-900">
+                          📝 {c.visitNotes}
+                        </div>
+                      )}
 
                       <div className="flex items-center justify-between text-[10px] text-slate-600 bg-slate-50 px-2.5 py-1.5 rounded-lg">
                         <span className="font-bold">{c.visitDays.join(', ')}</span>
