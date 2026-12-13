@@ -148,11 +148,18 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={async () => {
-                if ('caches' in window) {
-                  const keys = await caches.keys();
-                  await Promise.all(keys.map(k => caches.delete(k)));
+                try {
+                  if ('serviceWorker' in navigator) {
+                    const regs = await navigator.serviceWorker.getRegistrations();
+                    await Promise.all(regs.map(r => r.update().catch(() => undefined)));
+                  }
+                  if ('caches' in window) {
+                    const keys = await caches.keys();
+                    await Promise.all(keys.map(k => caches.delete(k)));
+                  }
+                } finally {
+                  window.location.replace(`${window.location.pathname}?u=${Date.now()}`);
                 }
-                window.location.reload();
               }}
               title="App aktualisieren (Update)"
               className="px-2.5 py-1.5 text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 rounded-lg transition inline-flex items-center gap-1.5"
