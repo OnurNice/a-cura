@@ -1400,10 +1400,10 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
 
       {/* Gamification 3-Step Client Wizard */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
             {/* Wizard Header + Progress */}
-            <div className="bg-brand-800 p-5 text-white border-b border-brand-900/20">
+            <div className="bg-brand-800 p-4 sm:p-5 text-white border-b border-brand-900/20 shrink-0">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <UserPlus className="w-5 h-5 text-blue-200" strokeWidth={1.6} />
@@ -1430,7 +1430,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
               </div>
             </div>
 
-            <div className="p-6 space-y-5 text-xs">
+            <div className="p-5 sm:p-6 space-y-5 text-xs overflow-y-auto flex-1">
               {wizardStep === 1 && (
                 <div className="space-y-4">
                   <div className="font-bold text-sm text-slate-900">1. Person & Pflegekasse</div>
@@ -1965,43 +1965,43 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   </div>
                 </div>
               )}
+            </div>
 
-              {/* Footer Buttons */}
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                {wizardStep > 1 ? (
-                  <button
-                    type="button"
-                    onClick={() => setWizardStep((wizardStep - 1) as 1 | 2)}
-                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl flex items-center gap-1.5"
-                  >
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                    Zurück
-                  </button>
-                ) : (
-                  <div />
-                )}
+            {/* Footer Buttons */}
+            <div className="px-5 sm:px-6 py-3.5 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between shrink-0 text-xs">
+              {wizardStep > 1 ? (
+                <button
+                  type="button"
+                  onClick={() => setWizardStep((wizardStep - 1) as 1 | 2)}
+                  className="px-4 py-2 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold rounded-xl flex items-center gap-1.5"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  Zurück
+                </button>
+              ) : (
+                <div />
+              )}
 
-                {wizardStep < 3 ? (
-                  <button
-                    type="button"
-                    disabled={wizardStep === 1 && !newName.trim()}
-                    onClick={handleWizardNext}
-                    className="px-5 py-2.5 bg-brand-700 hover:bg-brand-800 disabled:opacity-40 text-white font-bold rounded-xl flex items-center gap-1.5"
-                  >
-                    Weiter
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleCreateClient}
-                    className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl flex items-center gap-1.5 shadow-sm"
-                  >
-                    <CheckCircle2 className="w-4 h-4" />
-                    {editingClientId ? 'Änderungen speichern' : 'Klient anlegen!'}
-                  </button>
-                )}
-              </div>
+              {wizardStep < 3 ? (
+                <button
+                  type="button"
+                  disabled={wizardStep === 1 && !newName.trim()}
+                  onClick={handleWizardNext}
+                  className="px-5 py-2.5 bg-brand-700 hover:bg-brand-800 disabled:opacity-40 text-white font-bold rounded-xl flex items-center gap-1.5"
+                >
+                  Weiter
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleCreateClient}
+                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl flex items-center gap-1.5 shadow-sm"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  {editingClientId ? 'Änderungen speichern' : 'Klient anlegen!'}
+                </button>
+              )}
             </div>
           </div>
         </div>
