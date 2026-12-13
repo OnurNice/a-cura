@@ -96,6 +96,7 @@ export interface Client {
   visitDays: ('Mo' | 'Di' | 'Mi' | 'Do' | 'Fr' | 'Sa' | 'So')[];
   visitInterval?: 'weekly' | 'biweekly' | 'monthly' | 'flexible'; // Wöchentlich, Alle 14 Tage, Monatlich, Flexibel
   preferredTime: string; // e.g. '07:30 - 08:15'
+  visitNotes?: string; // e.g. 'Kunde ist im Urlaub, Nur vormittags, Nur ab 10 Uhr'
   durationMinutes: number; // standard care duration
   assignedDriverId?: string; // Stammfahrer / zugeteilte Betreuungskraft
   sgbXI_Services: string[]; // Grundpflege (Körperpflege, Ernährung, Mobilität)

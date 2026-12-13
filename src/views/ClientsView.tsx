@@ -212,6 +212,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
   const [customActivityInput, setCustomActivityInput] = useState('');
   const [newVisitDays, setNewVisitDays] = useState<('Mo' | 'Di' | 'Mi' | 'Do' | 'Fr' | 'Sa' | 'So')[]>(['Mo', 'Do']);
   const [newVisitInterval, setNewVisitInterval] = useState<'weekly' | 'biweekly' | 'monthly' | 'flexible'>('biweekly');
+  const [newVisitNotes, setNewVisitNotes] = useState<string>('');
   const longPressTimerRef = useRef<number | null>(null);
 
   const startLongPress = (client: Client) => {
@@ -292,6 +293,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     setNewServices(['§ 45b Entlastungsleistungen']);
     setNewVisitDays(['Mo', 'Do']);
     setNewVisitInterval('biweekly');
+    setNewVisitNotes('');
     setNewHas39(false);
     setNewAssignedDriverId('');
     setNewErstgespraechDone(false);
@@ -327,6 +329,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     );
     setNewVisitDays(client.visitDays || ['Mo', 'Do']);
     setNewVisitInterval(client.visitInterval || 'weekly');
+    setNewVisitNotes(client.visitNotes || '');
     setNewHas39(client.sgbXI_Services.some(s => s.includes('§ 39')));
     setNewAssignedDriverId(client.assignedDriverId || '');
     setNewErstgespraechDone(Boolean(client.erstgespraechDone));
@@ -432,6 +435,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
         visitDays: newVisitDays,
         visitInterval: newVisitInterval,
         preferredTime: newTime,
+        visitNotes: newVisitNotes.trim() || undefined,
         durationMinutes: newDurationMinutes,
         assignedDriverId: newAssignedDriverId || undefined,
         erstgespraechDone: newErstgespraechDone,
@@ -471,6 +475,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
         visitDays: newVisitDays,
         visitInterval: newVisitInterval,
         preferredTime: newTime,
+        visitNotes: newVisitNotes.trim() || undefined,
         durationMinutes: newDurationMinutes,
         assignedDriverId: newAssignedDriverId || undefined,
         erstgespraechDone: newErstgespraechDone,
@@ -811,6 +816,11 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   ⏰ {selectedClient.preferredTime} ({selectedClient.durationMinutes || 60} Min.)
                 </div>
               </div>
+              {selectedClient.visitNotes && (
+                <div className="px-2.5 py-1.5 bg-amber-50 border border-amber-200 rounded-lg text-[11px] font-semibold text-amber-900">
+                  📝 Notiz: {selectedClient.visitNotes}
+                </div>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[11px] font-bold text-slate-600">Rhythmus:</span>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -1749,6 +1759,50 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                         </div>
                       </div>
                     </div>
+                  </div>
+
+                  {/* Besuchs-Notizen & Schnell-Tags */}
+                  <div className="p-3.5 bg-amber-50/60 border border-amber-200/80 rounded-2xl space-y-2">
+                    <label className="font-bold text-slate-800 block text-xs">
+                      Notiz zu Besuchszeiten / Status
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(['Kunde ist im Urlaub', 'Nur vormittags', 'Nur ab 10 Uhr'] as const).map(
+                        tag => {
+                          const parts = newVisitNotes
+                            .split(',')
+                            .map(p => p.trim())
+                            .filter(Boolean);
+                          const isActive = parts.includes(tag);
+                          return (
+                            <button
+                              key={tag}
+                              type="button"
+                              onClick={() => {
+                                const next = isActive
+                                  ? parts.filter(p => p !== tag)
+                                  : [...parts, tag];
+                                setNewVisitNotes(next.join(', '));
+                              }}
+                              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+                                isActive
+                                  ? 'bg-amber-600 text-white border-amber-600'
+                                  : 'bg-white text-amber-900 border-amber-200 hover:bg-amber-100/60'
+                              }`}
+                            >
+                              {isActive ? `✓ ${tag}` : `+ ${tag}`}
+                            </button>
+                          );
+                        }
+                      )}
+                    </div>
+                    <input
+                      type="text"
+                      value={newVisitNotes}
+                      onChange={e => setNewVisitNotes(e.target.value)}
+                      placeholder="z.B. Kunde ist im Urlaub, Nur vormittags, Nur ab 10 Uhr..."
+                      className="w-full p-2.5 bg-white border border-amber-200 rounded-xl text-xs"
+                    />
                   </div>
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
