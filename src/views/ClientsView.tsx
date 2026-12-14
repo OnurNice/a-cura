@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { Client, ClientDocuments, Employee } from '../types';
+import { INITIAL_PFLEGEKASSEN } from '../data/pflegekassen';
 import { calculateEmployeeAssignedHours, suggestBestDriversForClient } from '../services/routeOptimizer';
 
 interface ClientsViewProps {
@@ -48,25 +49,7 @@ const DEFAULT_ACTIVITIES = [
   'Arzt- & Behördenbegleitung'
 ];
 
-const PFLEGEKASSEN_LIST = [
-  'AOK Hessen',
-  'AOK Rheinland-Pfalz / Saarland',
-  'Bahn-BKK Frankfurt',
-  'Barmer',
-  'BKK 24',
-  'BKK Freudenberg',
-  'DAK-Gesundheit',
-  'Debeka-BKK',
-  'Hanseatische Krankenkasse',
-  'IKK Brandenburg',
-  'IKK Südwest',
-  'KKH',
-  'Knappschaft',
-  'Lahn-Dill-Kreis (Sozialamt / HZP)',
-  'SBK',
-  'Techniker Krankenkasse',
-  'Privat versichert (Selbstzahler)'
-];
+const PFLEGEKASSEN_LIST = INITIAL_PFLEGEKASSEN.map(k => k.name);
 
 export const ClientsView: React.FC<ClientsViewProps> = ({
   clients,
