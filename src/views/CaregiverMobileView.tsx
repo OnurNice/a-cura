@@ -426,20 +426,22 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
           </p>
         </div>
 
-        <select
-          value={selectedTourId}
-          onChange={e => {
-            setSelectedTourId(e.target.value);
-            setCurrentStopIndex(0);
-          }}
-          className="text-xs font-medium bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700"
-        >
-          {tours.map(t => (
-            <option key={t.id} value={t.id}>
-              {t.name.split(':')[0]}
-            </option>
-          ))}
-        </select>
+        {!loggedInEmployeeId && (
+          <select
+            value={selectedTourId}
+            onChange={e => {
+              setSelectedTourId(e.target.value);
+              setCurrentStopIndex(0);
+            }}
+            className="text-xs font-medium bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700"
+          >
+            {tours.map(t => (
+              <option key={t.id} value={t.id}>
+                {t.name.split(':')[0]}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
 
       {/* Mobile App Container (Nativ randlos auf Handys, Mockup-Rahmen nur auf Desktop) */}
