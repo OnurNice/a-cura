@@ -66,7 +66,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
     { id: 'employees' as NavTab, label: 'Mitarbeiter & KFZ', shortLabel: 'Team', icon: UserCheck },
     { id: 'payroll' as NavTab, label: 'Lohnbuchhaltung', shortLabel: 'Lohn', icon: ReceiptEuro },
-    { id: 'billing' as NavTab, label: 'Kassenabrechnung', shortLabel: 'Kasse', icon: FileCheck2 }
+    { id: 'billing' as NavTab, label: 'Abrechnung & Nachweise', shortLabel: 'Kasse', icon: FileCheck2 }
   ];
 
   const primaryMobileIds: NavTab[] = ['dashboard', 'tours', 'clients', 'employees'];

@@ -42,6 +42,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
   const [activeSubTab, setActiveSubTab] = useState<'proofs' | 'overview'>('proofs');
   const [proofMonth, setProofMonth] = useState<string>(() => new Date().toISOString().slice(0, 7));
   const [proofSearch, setProofSearch] = useState('');
+  const [proofEmployeeId, setProofEmployeeId] = useState<string>('all');
   const [onlyCompletedProofs, setOnlyCompletedProofs] = useState(true);
   const [selectedProofClientId, setSelectedProofClientId] = useState<string | null>(null);
   const [selectedKasse, setSelectedKasse] = useState('all');
@@ -143,10 +144,11 @@ export const BillingView: React.FC<BillingViewProps> = ({
             s.type === 'D' &&
             Boolean(s.clientId) &&
             s.date.startsWith(proofMonth) &&
+            (proofEmployeeId === 'all' || s.employeeId === proofEmployeeId) &&
             (!onlyCompletedProofs || s.completed || Boolean(s.clientSignature))
         )
         .sort((a, b) => a.date.localeCompare(b.date) || (a.startTime || '').localeCompare(b.startTime || '')),
-    [shifts, proofMonth, onlyCompletedProofs]
+    [shifts, proofMonth, proofEmployeeId, onlyCompletedProofs]
   );
 
   const proofsByClient = useMemo(() => {
@@ -279,7 +281,24 @@ export const BillingView: React.FC<BillingViewProps> = ({
                   className="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800"
                 />
               </div>
-              <div className="relative min-w-[220px]">
+              <div>
+                <label className="text-[10px] font-bold text-slate-500 block mb-0.5">Mitarbeiterin</label>
+                <select
+                  value={proofEmployeeId}
+                  onChange={e => setProofEmployeeId(e.target.value)}
+                  className="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800"
+                >
+                  <option value="all">Alle Mitarbeiterinnen</option>
+                  {employees
+                    .filter(e => e.id !== 'emp-1')
+                    .map(e => (
+                      <option key={e.id} value={e.id}>
+                        {e.name}
+                      </option>
+                    ))}
+                </select>
+              </div>
+              <div className="relative min-w-[200px]">
                 <label className="text-[10px] font-bold text-slate-500 block mb-0.5">Klient / Kasse</label>
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 bottom-2.5" />
                 <input
@@ -311,10 +330,10 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-extrabold">
                   <tr>
                     <th className="p-3.5 pl-5">Klient</th>
-                    <th className="p-3.5">Pflegekasse / Vers.-Nr.</th>
-                    <th className="p-3.5 text-center">Besuche</th>
-                    <th className="p-3.5 text-center">Unterschrieben</th>
-                    <th className="p-3.5 text-right">Gesamtzeit</th>
+                    <th className="p-3.5">Mitarbeiterin & Datum</th>
+                    <th className="p-3.5">Pflegekasse</th>
+                    <th className="p-3.5 text-center">Unterschrift</th>
+                    <th className="p-3.5 text-right">Zeit</th>
                     <th className="p-3.5 text-right pr-5">Nachweis</th>
                   </tr>
                 </thead>
@@ -326,13 +345,36 @@ export const BillingView: React.FC<BillingViewProps> = ({
                       </td>
                     </tr>
                   ) : (
-                    proofsByClient.map(entry => (
+                    proofsByClient.map(entry => {
+                      const lastShift = entry.shifts[entry.shifts.length - 1];
+                      const empNames = Array.from(
+                        new Set(
+                          entry.shifts
+                            .map(s => employees.find(e => e.id === s.employeeId)?.name)
+                            .filter(Boolean)
+                        )
+                      ).join(', ');
+                      const sigImg = entry.shifts.find(
+                        s => s.clientSignature && s.clientSignature.startsWith('data:image/')
+                      )?.clientSignature;
+
+                      return (
                       <tr key={entry.client.id} className="hover:bg-slate-50 transition">
                         <td className="p-3.5 pl-5 font-bold text-slate-900">
-                          {entry.client.name}
-                          <span className="ml-2 font-normal text-[11px] text-brand-700 bg-brand-50 px-2 py-0.5 rounded-full border border-brand-200">
-                            PG {entry.client.careLevel}
+                          <div>{entry.client.name}</div>
+                          <span className="inline-block mt-0.5 font-normal text-[10px] text-brand-700 bg-brand-50 px-2 py-0.5 rounded-full border border-brand-200">
+                            PG {entry.client.careLevel} · {entry.completedCount}/{entry.shifts.length} Besuche
                           </span>
+                        </td>
+                        <td className="p-3.5 text-slate-700">
+                          <div className="font-semibold text-slate-900">{empNames || '—'}</div>
+                          {lastShift && (
+                            <div className="text-[11px] font-mono text-slate-500">
+                              {new Date(lastShift.date + 'T12:00:00').toLocaleDateString('de-DE')} ·{' '}
+                              {lastShift.actualStartTime || lastShift.startTime}–
+                              {lastShift.actualEndTime || lastShift.endTime}
+                            </div>
+                          )}
                         </td>
                         <td className="p-3.5 text-slate-600">
                           <div>{entry.client.healthInsurance || '—'}</div>
@@ -342,17 +384,20 @@ export const BillingView: React.FC<BillingViewProps> = ({
                             </div>
                           )}
                         </td>
-                        <td className="p-3.5 text-center font-mono font-bold text-slate-800">
-                          {entry.completedCount} / {entry.shifts.length} erledigt
-                        </td>
                         <td className="p-3.5 text-center">
-                          {entry.signedCount > 0 ? (
+                          {sigImg ? (
+                            <img
+                              src={sigImg}
+                              alt="Unterschrift"
+                              className="h-9 mx-auto object-contain border border-emerald-200 rounded bg-white p-0.5"
+                            />
+                          ) : entry.signedCount > 0 ? (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold">
                               <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                              {entry.signedCount} unterschrieben
+                              Bestätigt
                             </span>
                           ) : (
-                            <span className="text-[10px] text-slate-400">Noch offen</span>
+                            <span className="text-[10px] text-slate-400">Offen</span>
                           )}
                         </td>
                         <td className="p-3.5 text-right font-mono font-bold text-slate-800">
@@ -365,11 +410,12 @@ export const BillingView: React.FC<BillingViewProps> = ({
                             className="px-3 py-1.5 bg-brand-700 hover:bg-brand-800 text-white font-bold rounded-lg text-[11px] inline-flex items-center gap-1.5 transition"
                           >
                             <Printer className="w-3.5 h-3.5" />
-                            <span>Öffnen / PDF</span>
+                            <span>PDF / Drucken</span>
                           </button>
                         </td>
                       </tr>
-                    ))
+                      );
+                    })
                   )}
                 </tbody>
               </table>
