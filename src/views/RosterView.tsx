@@ -11,7 +11,8 @@ import {
   Search,
   Trash2,
   Repeat,
-  Users
+  Users,
+  Copy
 } from 'lucide-react';
 import { Client, Employee, Shift } from '../types';
 
@@ -303,6 +304,41 @@ export const RosterView: React.FC<RosterViewProps> = ({
     setEditingShiftId(null);
   };
 
+  const handleCopyPrevWeek = () => {
+    const curMonday = getMondayOfDate(anchorDate);
+    const prevDates = new Set<string>();
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(curMonday);
+      d.setDate(d.getDate() - 7 + i);
+      prevDates.add(toLocalDateStr(d));
+    }
+    const existingKeys = new Set(
+      shifts.map(s => `${s.employeeId}_${s.date}_${s.clientId || s.clientName || s.type}`)
+    );
+    const copied: Shift[] = [];
+    shifts.forEach(s => {
+      if (!prevDates.has(s.date) || s.type !== 'D') return;
+      const dt = new Date(s.date + 'T12:00:00');
+      dt.setDate(dt.getDate() + 7);
+      const nextDate = toLocalDateStr(dt);
+      const key = `${s.employeeId}_${nextDate}_${s.clientId || s.clientName || s.type}`;
+      if (existingKeys.has(key)) return;
+      copied.push({
+        ...s,
+        id: `sh-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        date: nextDate,
+        completed: false,
+        actualStartTime: undefined,
+        actualEndTime: undefined,
+        clientSignature: undefined,
+        completedServices: undefined
+      });
+    });
+    if (copied.length > 0) {
+      onAddShifts(copied);
+    }
+  };
+
   const modalEmployee = modalEmpId ? employees.find(e => e.id === modalEmpId) : null;
   const previewMinutes = editMode === 'D' ? calcShiftMinutes(startTime, endTime, unpaidBreakMin) : 0;
   const previewHours = formatHours(previewMinutes);
@@ -370,6 +406,16 @@ export const RosterView: React.FC<RosterViewProps> = ({
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={handleCopyPrevWeek}
+            className="px-3 py-2 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold text-xs rounded-xl border border-brand-200 transition flex items-center gap-1.5"
+            title="Alle Einsätze der vorherigen Woche in diese Woche übernehmen"
+          >
+            <Copy className="w-3.5 h-3.5" />
+            <span>Vorwoche kopieren</span>
+          </button>
 
           <button
             type="button"
@@ -865,6 +911,8 @@ export const RosterView: React.FC<RosterViewProps> = ({
                                 <option value={4}>4 Wochen</option>
                                 <option value={8}>8 Wochen (2 Monate)</option>
                                 <option value={12}>12 Wochen (3 Monate)</option>
+                                <option value={26}>26 Wochen (6 Monate)</option>
+                                <option value={52}>52 Wochen (1 Jahr)</option>
                               </select>
                             </div>
                           </div>

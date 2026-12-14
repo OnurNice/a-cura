@@ -480,6 +480,73 @@ export function App() {
   const handleUpdateClient = (client: Client) =>
     setClients(prev => prev.map(c => (c.id === client.id ? client : c)));
 
+  const handleScheduleClientToRoster = (client: Client) => {
+    const driverId =
+      client.assignedDriverId ||
+      employees.find(e => e.id !== 'emp-1' && e.status === 'active')?.id ||
+      employees[0]?.id;
+    if (!driverId) {
+      setCurrentTab('roster');
+      return;
+    }
+
+    const dayNames = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'] as const;
+    const targetDayIndices =
+      client.visitDays && client.visitDays.length > 0
+        ? client.visitDays.map(d => dayNames.indexOf(d)).filter(i => i >= 0)
+        : [0];
+
+    const stepWeeks =
+      client.visitInterval === 'biweekly' ? 2 : client.visitInterval === 'monthly' ? 4 : 1;
+    const horizonWeeks = client.visitInterval === 'flexible' ? 1 : 12;
+
+    const prefParts = (client.preferredTime || '09:00 - 10:00').split('-').map(x => x.trim());
+    const startTime = prefParts[0] || '09:00';
+    const endTime = prefParts[1] || '10:00';
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const day = today.getDay();
+    const monday = new Date(today);
+    monday.setDate(today.getDate() - ((day + 6) % 7));
+
+    const existingKeys = new Set(
+      shifts.map(s => `${s.employeeId}_${s.date}_${s.clientId || ''}`)
+    );
+    const created: Shift[] = [];
+
+    for (let w = 0; w < horizonWeeks; w += stepWeeks) {
+      for (const dIdx of targetDayIndices) {
+        const target = new Date(monday);
+        target.setDate(monday.getDate() + w * 7 + dIdx);
+        target.setHours(12, 0, 0, 0);
+        if (target < today) continue;
+        const y = target.getFullYear();
+        const m = String(target.getMonth() + 1).padStart(2, '0');
+        const dd = String(target.getDate()).padStart(2, '0');
+        const dateStr = `${y}-${m}-${dd}`;
+        const key = `${driverId}_${dateStr}_${client.id}`;
+        if (existingKeys.has(key)) continue;
+        existingKeys.add(key);
+        created.push({
+          id: `sh-${Date.now()}-${w}-${dIdx}-${Math.random().toString(36).slice(2, 6)}`,
+          employeeId: driverId,
+          date: dateStr,
+          type: 'D',
+          startTime,
+          endTime,
+          clientId: client.id,
+          clientName: client.name
+        });
+      }
+    }
+
+    if (created.length > 0) {
+      handleAddShifts(created);
+    }
+    setCurrentTab('roster');
+  };
+
   const handleAddShift = (shift: Shift) => {
     setShifts(prev => [...prev, shift]);
     pushNotification({
@@ -771,6 +838,7 @@ export function App() {
                 quickNotes={settings.clientQuickNotes}
                 onAddClient={handleAddClient}
                 onUpdateClient={handleUpdateClient}
+                onScheduleClientToRoster={handleScheduleClientToRoster}
               />
             )}
 

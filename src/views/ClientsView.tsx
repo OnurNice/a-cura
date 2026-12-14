@@ -37,6 +37,7 @@ interface ClientsViewProps {
   quickNotes?: string[];
   onAddClient: (client: Client) => void;
   onUpdateClient: (client: Client) => void;
+  onScheduleClientToRoster?: (client: Client) => void;
 }
 
 const DEFAULT_ACTIVITIES = [
@@ -57,7 +58,8 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
   employees,
   quickNotes = ['Kunde ist im Urlaub', 'Nur vormittags', 'Nur ab 10 Uhr'],
   onAddClient,
-  onUpdateClient
+  onUpdateClient,
+  onScheduleClientToRoster
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterCareLevel, setFilterCareLevel] = useState<string>('all');
@@ -369,7 +371,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     setWizardStep((wizardStep + 1) as 2 | 3);
   };
 
-  const handleCreateClient = async () => {
+  const handleCreateClient = async (andScheduleToRoster = false) => {
     if (!newName.trim()) return;
 
     const existing = editingClientId ? clients.find(c => c.id === editingClientId) : null;
@@ -438,6 +440,9 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
         sgbXI_Services: services
       };
       onUpdateClient(updated);
+      if (andScheduleToRoster) {
+        onScheduleClientToRoster?.(updated);
+      }
     } else {
       const newClientObj: Client = {
         id: `cl-${Date.now()}`,
@@ -492,6 +497,9 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
       onAddClient(newClientObj);
       setSelectedClientId(newClientObj.id);
       confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
+      if (andScheduleToRoster) {
+        onScheduleClientToRoster?.(newClientObj);
+      }
     }
 
     setIsAddModalOpen(false);
@@ -858,6 +866,16 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                     );
                   })}
                 </div>
+                {onScheduleClientToRoster && (
+                  <button
+                    type="button"
+                    onClick={() => onScheduleClientToRoster(selectedClient)}
+                    className="px-3 py-1.5 bg-brand-700 hover:bg-brand-800 text-white font-bold rounded-lg text-[11px] inline-flex items-center gap-1 transition shadow-2xs"
+                  >
+                    <Calendar className="w-3 h-3" />
+                    <span>In Dienstplan übernehmen →</span>
+                  </button>
+                )}
               </div>
               {selectedClient.visitInterval === 'flexible' && (
                 <div className="text-[11px] text-brand-700 bg-brand-50/70 border border-brand-200 rounded-lg px-2.5 py-1.5 font-medium">
@@ -1995,14 +2013,26 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               ) : (
-                <button
-                  type="button"
-                  onClick={handleCreateClient}
-                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl flex items-center gap-1.5 shadow-sm"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  {editingClientId ? 'Änderungen speichern' : 'Klient anlegen!'}
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleCreateClient(false)}
+                    className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl flex items-center gap-1.5 shadow-sm"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    {editingClientId ? 'Speichern' : 'Anlegen'}
+                  </button>
+                  {onScheduleClientToRoster && (
+                    <button
+                      type="button"
+                      onClick={() => handleCreateClient(true)}
+                      className="px-4 py-2.5 bg-brand-700 hover:bg-brand-800 text-white font-bold rounded-xl flex items-center gap-1.5 shadow-sm"
+                    >
+                      <Calendar className="w-4 h-4" />
+                      <span>& in Dienstplan →</span>
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           </div>
@@ -2089,6 +2119,16 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                     );
                   })}
                 </div>
+                {onScheduleClientToRoster && (
+                  <button
+                    type="button"
+                    onClick={() => onScheduleClientToRoster(selectedClient)}
+                    className="px-3 py-1.5 bg-brand-700 hover:bg-brand-800 text-white font-bold rounded-lg text-[11px] inline-flex items-center gap-1 transition shadow-2xs"
+                  >
+                    <Calendar className="w-3 h-3" />
+                    <span>In Dienstplan übernehmen →</span>
+                  </button>
+                )}
               </div>
 
               <div>
