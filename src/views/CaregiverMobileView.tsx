@@ -216,6 +216,7 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
   const [shiftActualEnd, setShiftActualEnd] = useState<string>('');
   const [shiftSigned, setShiftSigned] = useState<boolean>(false);
   const [shiftSignatureData, setShiftSignatureData] = useState<string | undefined>(undefined);
+  const [shiftCheckedServices, setShiftCheckedServices] = useState<string[]>([]);
   const [clientFilter, setClientFilter] = useState<string>('');
   const [isOnline, setIsOnline] = useState<boolean>(
     () => (typeof navigator !== 'undefined' ? navigator.onLine : true)
@@ -804,6 +805,7 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                                   setShiftActualStart(s.actualStartTime || s.startTime || '09:00');
                                   setShiftActualEnd(s.actualEndTime || s.endTime || '10:00');
                                   setShiftSigned(Boolean(s.clientSignature));
+                                  setShiftCheckedServices(s.completedServices || []);
                                   setShiftSignatureData(
                                     s.clientSignature && s.clientSignature.startsWith('data:image/')
                                       ? s.clientSignature
@@ -854,6 +856,51 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                                   </div>
                                 </div>
 
+                                <div>
+                                  <div className="text-[10px] font-bold text-slate-600 mb-1">
+                                    Erbrachte Leistungen abhaken:
+                                  </div>
+                                  <div className="space-y-1">
+                                    {Array.from(
+                                      new Set([
+                                        ...(c?.sgbXI_Services || []),
+                                        ...(c?.sgbV_Services || []),
+                                        'Wohnung reinigen / Haushalt',
+                                        'Einkaufen & Besorgungen',
+                                        'Wäsche waschen & bügeln',
+                                        'Spaziergang & Gesellschaft'
+                                      ])
+                                    )
+                                      .slice(0, 6)
+                                      .map(srv => {
+                                        const isDone = shiftCheckedServices.includes(srv);
+                                        return (
+                                          <button
+                                            key={srv}
+                                            type="button"
+                                            onClick={() =>
+                                              setShiftCheckedServices(prev =>
+                                                isDone
+                                                  ? prev.filter(x => x !== srv)
+                                                  : [...prev, srv]
+                                              )
+                                            }
+                                            className={`w-full px-2.5 py-1.5 rounded-lg border text-left text-[11px] font-medium flex items-center justify-between transition ${
+                                              isDone
+                                                ? 'bg-emerald-50 border-emerald-300 text-emerald-950 font-semibold'
+                                                : 'bg-white border-slate-200 text-slate-700'
+                                            }`}
+                                          >
+                                            <span>{srv}</span>
+                                            <span className="text-xs font-bold">
+                                              {isDone ? '✓' : '○'}
+                                            </span>
+                                          </button>
+                                        );
+                                      })}
+                                  </div>
+                                </div>
+
                                 <ShiftSignaturePad
                                   value={shiftSignatureData}
                                   onChange={dataUrl => {
@@ -881,6 +928,7 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                                       endTime: shiftActualEnd || s.endTime,
                                       actualStartTime: shiftActualStart || s.startTime,
                                       actualEndTime: shiftActualEnd || s.endTime,
+                                      completedServices: shiftCheckedServices,
                                       clientSignature:
                                         shiftSignatureData ||
                                         (shiftSigned ? 'signed_digital' : undefined),
