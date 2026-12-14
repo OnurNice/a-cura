@@ -814,7 +814,13 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                                   setShiftActualStart(s.actualStartTime || s.startTime || '09:00');
                                   setShiftActualEnd(s.actualEndTime || s.endTime || '10:00');
                                   setShiftSigned(Boolean(s.clientSignature));
-                                  setShiftCheckedServices(s.completedServices || []);
+                                  setShiftCheckedServices(
+                                    (s.completedServices || []).filter(
+                                      srv =>
+                                        !srv.includes('45b') &&
+                                        !srv.toLowerCase().includes('entlastungsleistung')
+                                    )
+                                  );
                                   setShiftSignatureData(
                                     s.clientSignature && s.clientSignature.startsWith('data:image/')
                                       ? s.clientSignature
@@ -880,6 +886,11 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                                         'Spaziergang & Gesellschaft'
                                       ])
                                     )
+                                      .filter(
+                                        srv =>
+                                          !srv.includes('45b') &&
+                                          !srv.toLowerCase().includes('entlastungsleistung')
+                                      )
                                       .slice(0, 6)
                                       .map(srv => {
                                         const isDone = shiftCheckedServices.includes(srv);
