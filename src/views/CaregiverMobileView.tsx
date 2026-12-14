@@ -84,6 +84,19 @@ const ShiftSignaturePad: React.FC<ShiftSignaturePadProps> = ({ value, onChange }
   const hasExistingImage = Boolean(value && value.startsWith('data:image/'));
   const [redrawing, setRedrawing] = useState(!hasExistingImage);
 
+  const fillWhite = (canvas: HTMLCanvasElement | null) => {
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  };
+
+  useEffect(() => {
+    if (redrawing) {
+      fillWhite(canvasRef.current);
+    }
+  }, [redrawing]);
+
   const getPos = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     if (!canvas) return { x: 0, y: 0 };
@@ -105,10 +118,10 @@ const ShiftSignaturePad: React.FC<ShiftSignaturePadProps> = ({ value, onChange }
     const { x, y } = getPos(e);
     ctx.beginPath();
     ctx.moveTo(x, y);
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 3;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#0f172a';
+    ctx.strokeStyle = '#000000';
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -130,11 +143,7 @@ const ShiftSignaturePad: React.FC<ShiftSignaturePadProps> = ({ value, onChange }
   };
 
   const handleClear = () => {
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d');
-    if (canvas && ctx) {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-    }
+    fillWhite(canvasRef.current);
     setRedrawing(true);
     onChange(undefined);
   };
@@ -176,8 +185,8 @@ const ShiftSignaturePad: React.FC<ShiftSignaturePadProps> = ({ value, onChange }
             onPointerMove={handlePointerMove}
             onPointerUp={finishStroke}
             onPointerCancel={finishStroke}
-            style={{ touchAction: 'none' }}
-            className="w-full h-28 block cursor-crosshair"
+            style={{ touchAction: 'none', backgroundColor: '#ffffff' }}
+            className="w-full h-28 block cursor-crosshair bg-white"
           />
           {!value && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-[10px] text-slate-400">
