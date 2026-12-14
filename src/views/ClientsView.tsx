@@ -34,6 +34,7 @@ import { calculateEmployeeAssignedHours, suggestBestDriversForClient } from '../
 interface ClientsViewProps {
   clients: Client[];
   employees: Employee[];
+  quickNotes?: string[];
   onAddClient: (client: Client) => void;
   onUpdateClient: (client: Client) => void;
 }
@@ -54,6 +55,7 @@ const PFLEGEKASSEN_LIST = INITIAL_PFLEGEKASSEN.map(k => k.name);
 export const ClientsView: React.FC<ClientsViewProps> = ({
   clients,
   employees,
+  quickNotes = ['Kunde ist im Urlaub', 'Nur vormittags', 'Nur ab 10 Uhr'],
   onAddClient,
   onUpdateClient
 }) => {
@@ -1768,8 +1770,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                       Notiz zu Besuchszeiten / Status
                     </label>
                     <div className="flex flex-wrap gap-1.5">
-                      {(['Kunde ist im Urlaub', 'Nur vormittags', 'Nur ab 10 Uhr'] as const).map(
-                        tag => {
+                      {quickNotes.map(tag => {
                           const parts = newVisitNotes
                             .split(',')
                             .map(p => p.trim())

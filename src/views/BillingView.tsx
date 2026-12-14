@@ -13,7 +13,7 @@ import {
   Search,
   X
 } from 'lucide-react';
-import { Client, Employee, Shift } from '../types';
+import { AppSettings, Client, Employee, Shift } from '../types';
 import {
   loadPflegekassenContacts,
   savePflegekassenContacts,
@@ -24,6 +24,7 @@ interface BillingViewProps {
   clients: Client[];
   shifts?: Shift[];
   employees?: Employee[];
+  settings?: AppSettings;
 }
 
 function calcMinutes(startTime?: string, endTime?: string): number {
@@ -37,7 +38,8 @@ function calcMinutes(startTime?: string, endTime?: string): number {
 export const BillingView: React.FC<BillingViewProps> = ({
   clients,
   shifts = [],
-  employees = []
+  employees = [],
+  settings
 }) => {
   const [activeSubTab, setActiveSubTab] = useState<'proofs' | 'overview'>('proofs');
   const [proofMonth, setProofMonth] = useState<string>(() => new Date().toISOString().slice(0, 7));
@@ -100,7 +102,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
   const clientBilling = filteredClients.map(c => {
     const hasAbtretung = c.documents?.abtretungserklaerung ?? false;
     const hasVerhinderung = c.sgbXI_Services.some(s => s.includes('§ 39'));
-    const entlastungsbetrag = 131.0;
+    const entlastungsbetrag = settings?.budget45bEuro || 131.0;
     const verhinderungspauschale = hasVerhinderung ? 240.0 : 0; // z. B. 12 Std. à 20 € gem. Excel-Übersicht
     const total = entlastungsbetrag + verhinderungspauschale;
 
@@ -715,13 +717,13 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 >
                   <div className="border-b border-slate-200 pb-3">
                     <div className="text-[11px] font-bold text-brand-700 uppercase tracking-wider">
-                      A-CURA Ambulanter Betreuungsdienst · IK 460616286
+                      {settings?.companyName || 'A-CURA Ambulanter Betreuungsdienst'} · IK {settings?.ikNumber || '460616286'}
                     </div>
                     <h2 className="text-lg font-bold text-slate-900 mt-0.5">
                       Leistungsnachweis für die Pflegekasse ({proofMonth})
                     </h2>
                     <p className="text-[11px] text-slate-500 mt-0.5">
-                      Ostendstraße 10, 35584 Wetzlar · Inhaberin: Mehtap Sarac · Tel. 06441 / 7869627
+                      {settings?.address || 'Ostendstraße 10'}, {settings?.zip || '35584'} {settings?.city || 'Wetzlar'} · Inhaberin: {settings?.ownerName || 'Mehtap Sarac'} · Tel. {settings?.phone || '06441 / 7869627'}
                     </p>
                   </div>
 

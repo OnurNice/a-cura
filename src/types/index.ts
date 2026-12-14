@@ -225,3 +225,20 @@ export interface ChatMessage {
   readByAdmin: boolean;
   readByEmployee: boolean;
 }
+
+export interface AppSettings {
+  id: string;
+  companyName: string;
+  ownerName: string;
+  address: string;
+  zip: string;
+  city: string;
+  phone: string;
+  mobile: string;
+  email: string;
+  ikNumber: string;
+  budget45bEuro: number;
+  adminPassword: string;
+  checklistActivities: string[];
+  clientQuickNotes: string[];
+}

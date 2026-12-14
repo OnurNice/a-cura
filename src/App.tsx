@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { StorageService } from './services/storage';
-import { Employee, Client, Tour, Shift, Absence, PayrollRecord, AppNotification, ChatMessage } from './types';
+import { Employee, Client, Tour, Shift, Absence, PayrollRecord, AppNotification, ChatMessage, AppSettings } from './types';
 import { Navbar } from './components/Navbar';
 import { Sidebar, NavTab } from './components/Sidebar';
 import { DashboardView } from './views/DashboardView';
@@ -13,6 +13,7 @@ import { AbsenceView } from './views/AbsenceView';
 import { EmployeesView } from './views/EmployeesView';
 import { PayrollView } from './views/PayrollView';
 import { BillingView } from './views/BillingView';
+import { SettingsView } from './views/SettingsView';
 import { PublicWebsiteView } from './views/PublicWebsiteView';
 import { LoginView, AuthSession } from './views/LoginView';
 import { optimizeTourRoute } from './services/routeOptimizer';
@@ -60,6 +61,7 @@ export function App() {
     StorageService.getNotifications()
   );
   const [messages, setMessages] = useState<ChatMessage[]>(() => StorageService.getMessages());
+  const [settings, setSettings] = useState<AppSettings>(() => StorageService.getSettings());
   const isRemoteSyncRef = useRef(false);
   const lastLocalMutationRef = useRef<number>(0);
   const hasMountedRef = useRef(false);
@@ -79,6 +81,14 @@ export function App() {
       StorageService.saveMessages(messages);
     }
   }, [messages]);
+
+  useEffect(() => {
+    if (!hasMountedRef.current) return;
+    if (!isRemoteSyncRef.current) {
+      lastLocalMutationRef.current = Date.now();
+      StorageService.saveSettings(settings);
+    }
+  }, [settings]);
 
   // Hydrate live data from Online DB (Cloudflare KV / Supabase) + 15s background sync
   useEffect(() => {
@@ -103,6 +113,7 @@ export function App() {
         applyIfChanged(setPayroll, remote.payroll);
         applyIfChanged(setNotifications, remote.notifications);
         applyIfChanged(setMessages, remote.messages);
+        applyIfChanged(setSettings, remote.settings);
         window.setTimeout(() => {
           isRemoteSyncRef.current = false;
         }, 50);
@@ -653,6 +664,7 @@ export function App() {
         /* Mode 2a: Auth Gate (Protects real client & employee data) */
         <LoginView
           employees={employees}
+          adminPassword={settings.adminPassword}
           onLogin={handleLogin}
           onOpenWebsite={() => setMode('website')}
         />
@@ -668,6 +680,7 @@ export function App() {
             notifications={notifications}
             messages={messages}
             loggedInEmployeeId={authSession.employeeId}
+            checklistActivities={settings.checklistActivities}
             initialTourId={
               tours.find(t => t.driverId === authSession.employeeId)?.id || activeCaregiverTourId
             }
@@ -731,6 +744,7 @@ export function App() {
                 notifications={notifications}
                 messages={messages}
                 initialTourId={activeCaregiverTourId}
+                checklistActivities={settings.checklistActivities}
                 onUpdateTour={handleUpdateTour}
                 onUpdateShift={handleUpdateShift}
                 onAddAbsence={handleAddAbsence}
@@ -754,6 +768,7 @@ export function App() {
               <ClientsView
                 clients={clients}
                 employees={employees}
+                quickNotes={settings.clientQuickNotes}
                 onAddClient={handleAddClient}
                 onUpdateClient={handleUpdateClient}
               />
@@ -804,7 +819,21 @@ export function App() {
             )}
 
             {currentTab === 'billing' && (
-              <BillingView clients={clients} shifts={shifts} employees={employees} />
+              <BillingView
+                clients={clients}
+                shifts={shifts}
+                employees={employees}
+                settings={settings}
+              />
+            )}
+
+            {currentTab === 'settings' && (
+              <SettingsView
+                settings={settings}
+                employees={employees}
+                onSaveSettings={setSettings}
+                onUpdateEmployee={handleUpdateEmployee}
+              />
             )}
           </main>
         </div>

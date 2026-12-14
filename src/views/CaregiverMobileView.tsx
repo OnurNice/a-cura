@@ -46,6 +46,7 @@ interface CaregiverMobileViewProps {
   messages?: ChatMessage[];
   loggedInEmployeeId?: string;
   initialTourId?: string;
+  checklistActivities?: string[];
   onUpdateTour: (tour: Tour) => void;
   onUpdateShift?: (shift: Shift) => void;
   onAddAbsence?: (absence: Absence) => void;
@@ -209,6 +210,7 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
   messages = [],
   loggedInEmployeeId,
   initialTourId,
+  checklistActivities,
   onUpdateTour,
   onUpdateShift,
   onAddAbsence,
@@ -883,10 +885,14 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                                       new Set([
                                         ...(c?.sgbXI_Services || []),
                                         ...(c?.sgbV_Services || []),
-                                        'Wohnung reinigen / Haushalt',
-                                        'Einkaufen & Besorgungen',
-                                        'Wäsche waschen & bügeln',
-                                        'Spaziergang & Gesellschaft'
+                                        ...(checklistActivities && checklistActivities.length > 0
+                                          ? checklistActivities
+                                          : [
+                                              'Wohnung reinigen / Haushalt',
+                                              'Einkaufen & Besorgungen',
+                                              'Wäsche waschen & bügeln',
+                                              'Spaziergang & Gesellschaft'
+                                            ])
                                       ])
                                     )
                                       .filter(
@@ -894,7 +900,7 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                                           !srv.includes('45b') &&
                                           !srv.toLowerCase().includes('entlastungsleistung')
                                       )
-                                      .slice(0, 6)
+                                      .slice(0, 8)
                                       .map(srv => {
                                         const isDone = shiftCheckedServices.includes(srv);
                                         return (

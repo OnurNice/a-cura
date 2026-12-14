@@ -11,12 +11,14 @@ export interface AuthSession {
 
 interface LoginViewProps {
   employees: Employee[];
+  adminPassword?: string;
   onLogin: (session: AuthSession) => void;
   onOpenWebsite: () => void;
 }
 
 export const LoginView: React.FC<LoginViewProps> = ({
   employees,
+  adminPassword,
   onLogin,
   onOpenWebsite
 }) => {
@@ -58,7 +60,12 @@ export const LoginView: React.FC<LoginViewProps> = ({
   const handleAdminSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = password.trim().toLowerCase();
-    if (cleaned === 'acura2026' || cleaned === 'mehtap2026') {
+    const customPass = (adminPassword || '').trim().toLowerCase();
+    if (
+      (customPass && cleaned === customPass) ||
+      cleaned === 'acura2026' ||
+      cleaned === 'mehtap2026'
+    ) {
       setError('');
       onLogin({ role: 'admin', userName: 'Mehtap Sarac', employeeId: 'emp-1' });
     } else {

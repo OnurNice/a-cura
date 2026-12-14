@@ -1,4 +1,4 @@
-import { Employee, Client, Tour, Shift, Absence, PayrollRecord, AppNotification, ChatMessage } from '../types';
+import { Employee, Client, Tour, Shift, Absence, PayrollRecord, AppNotification, ChatMessage, AppSettings } from '../types';
 import {
   INITIAL_EMPLOYEES,
   INITIAL_CLIENTS,
@@ -22,7 +22,36 @@ const STORAGE_KEYS = {
   PAYROLL: 'a_cura_payroll_v9',
   NOTIFICATIONS: 'a_cura_notifications_v9',
   MESSAGES: 'a_cura_messages_v9',
+  SETTINGS: 'a_cura_settings_v1',
   AUTH: 'a_cura_auth_v9'
+};
+
+export const DEFAULT_APP_SETTINGS: AppSettings = {
+  id: 'default',
+  companyName: 'A-CURA Ambulanter Betreuungsdienst',
+  ownerName: 'Mehtap Sarac',
+  address: 'Ostendstraße 10',
+  zip: '35584',
+  city: 'Wetzlar',
+  phone: '06441 / 7869627',
+  mobile: '0157 / 54150233',
+  email: 'sarac@a-cura.de',
+  ikNumber: '460616286',
+  budget45bEuro: 131,
+  adminPassword: '',
+  checklistActivities: [
+    'Wohnung reinigen / Haushalt',
+    'Einkaufen & Besorgungen',
+    'Wäsche waschen & bügeln',
+    'Kochen / Mahlzeiten',
+    'Spaziergang & Gesellschaft',
+    'Arzt- & Behördenbegleitung'
+  ],
+  clientQuickNotes: [
+    'Kunde ist im Urlaub',
+    'Nur vormittags',
+    'Nur ab 10 Uhr'
+  ]
 };
 
 let remoteHydrated = false;
@@ -166,6 +195,24 @@ export const StorageService = {
     if (remoteHydrated) void syncCollectionToSupabase('acura_messages', messages);
   },
 
+  getSettings(): AppSettings {
+    const data = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+    if (!data) {
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(DEFAULT_APP_SETTINGS));
+      return DEFAULT_APP_SETTINGS;
+    }
+    try {
+      return { ...DEFAULT_APP_SETTINGS, ...JSON.parse(data) };
+    } catch {
+      return DEFAULT_APP_SETTINGS;
+    }
+  },
+
+  saveSettings(settings: AppSettings): void {
+    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+    if (remoteHydrated) void syncCollectionToSupabase('acura_settings', [settings]);
+  },
+
   async loadFromSupabase(): Promise<{
     employees?: Employee[];
     clients?: Client[];
@@ -175,9 +222,10 @@ export const StorageService = {
     payroll?: PayrollRecord[];
     notifications?: AppNotification[];
     messages?: ChatMessage[];
+    settings?: AppSettings;
   } | null> {
     if (!isSupabaseConfigured) return null;
-    const [employees, clients, tours, shifts, absences, payroll, notifications, messages] =
+    const [employees, clients, tours, shifts, absences, payroll, notifications, messages, settingsList] =
       await Promise.all([
         fetchCollectionFromSupabase<Employee>('acura_employees'),
         fetchCollectionFromSupabase<Client>('acura_clients'),
@@ -186,7 +234,8 @@ export const StorageService = {
         fetchCollectionFromSupabase<Absence>('acura_absences'),
         fetchCollectionFromSupabase<PayrollRecord>('acura_payroll'),
         fetchCollectionFromSupabase<AppNotification>('acura_notifications'),
-        fetchCollectionFromSupabase<ChatMessage>('acura_messages')
+        fetchCollectionFromSupabase<ChatMessage>('acura_messages'),
+        fetchCollectionFromSupabase<AppSettings>('acura_settings')
       ]);
     remoteHydrated = true;
     return {
@@ -197,7 +246,11 @@ export const StorageService = {
       absences: absences && absences.length > 0 ? absences : undefined,
       payroll: payroll && payroll.length > 0 ? payroll : undefined,
       notifications: notifications && notifications.length > 0 ? notifications : undefined,
-      messages: messages && messages.length > 0 ? messages : undefined
+      messages: messages && messages.length > 0 ? messages : undefined,
+      settings:
+        settingsList && settingsList.length > 0
+          ? { ...DEFAULT_APP_SETTINGS, ...settingsList[0] }
+          : undefined
     };
   },
 
