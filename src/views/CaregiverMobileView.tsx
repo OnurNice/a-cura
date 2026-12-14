@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Navigation,
   Phone,
@@ -73,6 +73,123 @@ function toIsoDate(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
+interface ShiftSignaturePadProps {
+  value?: string;
+  onChange: (dataUrl?: string) => void;
+}
+
+const ShiftSignaturePad: React.FC<ShiftSignaturePadProps> = ({ value, onChange }) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const drawingRef = useRef(false);
+  const hasExistingImage = Boolean(value && value.startsWith('data:image/'));
+  const [redrawing, setRedrawing] = useState(!hasExistingImage);
+
+  const getPos = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return { x: 0, y: 0 };
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    return {
+      x: (e.clientX - rect.left) * scaleX,
+      y: (e.clientY - rect.top) * scaleY
+    };
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drawingRef.current = true;
+    const { x, y } = getPos(e);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#0f172a';
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!drawingRef.current) return;
+    const ctx = canvasRef.current?.getContext('2d');
+    if (!ctx) return;
+    const { x, y } = getPos(e);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+  };
+
+  const finishStroke = () => {
+    if (!drawingRef.current) return;
+    drawingRef.current = false;
+    const canvas = canvasRef.current;
+    if (canvas) {
+      onChange(canvas.toDataURL('image/png'));
+    }
+  };
+
+  const handleClear = () => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (canvas && ctx) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    setRedrawing(true);
+    onChange(undefined);
+  };
+
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between">
+        <span className="text-[10px] font-bold text-slate-700 flex items-center gap-1">
+          <PenLine className="w-3 h-3 text-brand-600" />
+          Unterschrift Klient (mit dem Finger unterschreiben)
+        </span>
+        <button
+          type="button"
+          onClick={handleClear}
+          className="text-[10px] font-bold text-slate-500 hover:text-rose-600 px-1.5 py-0.5 rounded bg-white border border-slate-200"
+        >
+          Löschen
+        </button>
+      </div>
+
+      {hasExistingImage && !redrawing ? (
+        <div className="bg-white border border-emerald-200 rounded-lg p-2 flex flex-col items-center gap-1">
+          <img src={value} alt="Unterschrift Klient" className="max-h-20 object-contain" />
+          <button
+            type="button"
+            onClick={handleClear}
+            className="text-[10px] font-semibold text-brand-700 underline"
+          >
+            Neu unterschreiben
+          </button>
+        </div>
+      ) : (
+        <div className="relative bg-white border-2 border-dashed border-slate-300 rounded-xl overflow-hidden">
+          <canvas
+            ref={canvasRef}
+            width={340}
+            height={110}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={finishStroke}
+            onPointerCancel={finishStroke}
+            style={{ touchAction: 'none' }}
+            className="w-full h-28 block cursor-crosshair"
+          />
+          {!value && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-[10px] text-slate-400">
+              Hier mit dem Finger unterschreiben
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
 export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
   tours,
   clients,
@@ -98,6 +215,7 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
   const [shiftActualStart, setShiftActualStart] = useState<string>('');
   const [shiftActualEnd, setShiftActualEnd] = useState<string>('');
   const [shiftSigned, setShiftSigned] = useState<boolean>(false);
+  const [shiftSignatureData, setShiftSignatureData] = useState<string | undefined>(undefined);
   const [clientFilter, setClientFilter] = useState<string>('');
   const [isOnline, setIsOnline] = useState<boolean>(
     () => (typeof navigator !== 'undefined' ? navigator.onLine : true)
@@ -684,6 +802,11 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                                   setShiftActualStart(s.actualStartTime || s.startTime || '09:00');
                                   setShiftActualEnd(s.actualEndTime || s.endTime || '10:00');
                                   setShiftSigned(Boolean(s.clientSignature));
+                                  setShiftSignatureData(
+                                    s.clientSignature && s.clientSignature.startsWith('data:image/')
+                                      ? s.clientSignature
+                                      : undefined
+                                  );
                                 }
                               }}
                               className={`w-full py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 transition ${
@@ -729,14 +852,21 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                                   </div>
                                 </div>
 
+                                <ShiftSignaturePad
+                                  value={shiftSignatureData}
+                                  onChange={dataUrl => {
+                                    setShiftSignatureData(dataUrl);
+                                    setShiftSigned(Boolean(dataUrl));
+                                  }}
+                                />
+
                                 <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-800 cursor-pointer">
                                   <input
                                     type="checkbox"
-                                    checked={shiftSigned}
+                                    checked={shiftSigned || Boolean(shiftSignatureData)}
                                     onChange={e => setShiftSigned(e.target.checked)}
                                     className="w-4 h-4 rounded accent-brand-700"
                                   />
-                                  <PenLine className="w-3.5 h-3.5 text-brand-600" />
                                   <span>Klient hat Besuch bestätigt / unterschrieben</span>
                                 </label>
 
@@ -749,7 +879,9 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                                       endTime: shiftActualEnd || s.endTime,
                                       actualStartTime: shiftActualStart || s.startTime,
                                       actualEndTime: shiftActualEnd || s.endTime,
-                                      clientSignature: shiftSigned ? 'signed_digital' : undefined,
+                                      clientSignature:
+                                        shiftSignatureData ||
+                                        (shiftSigned ? 'signed_digital' : undefined),
                                       completed: true
                                     });
                                     setExpandedShiftId(null);
