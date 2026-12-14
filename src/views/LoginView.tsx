@@ -30,14 +30,25 @@ export const LoginView: React.FC<LoginViewProps> = ({
   const [error, setError] = useState('');
   const [installHint, setInstallHint] = useState<string | null>(null);
 
+  const isIos =
+    typeof navigator !== 'undefined' && /iPhone|iPad|iPod/i.test(navigator.userAgent);
+
   const handleInstallClick = async (targetRole: 'admin' | 'driver') => {
     setLoginMode(targetRole);
+    if (isIos) {
+      setInstallHint(
+        targetRole === 'driver'
+          ? 'Auf dem iPhone gibt es keinen direkten Download-Button: 1) Tippe in Safari/Chrome auf das Teilen-Symbol (Viereck mit Pfeil nach oben ↑). 2) Wähle „Zum Home-Bildschirm“ → „Hinzufügen“. 3) Öffne danach die App vom Startbildschirm und melde dich einmalig mit deiner PIN an.'
+          : 'Auf dem iPhone: 1) Tippe auf das Teilen-Symbol (Viereck mit Pfeil ↑). 2) Wähle „Zum Home-Bildschirm“ → „Hinzufügen“. 3) Danach mit deinem Passwort anmelden.'
+      );
+      return;
+    }
     const result = await triggerPwaInstall();
     if (result === 'manual') {
       setInstallHint(
         targetRole === 'driver'
-          ? 'Pfleger-App installieren: In Chrome oben rechts auf Menü → „App installieren“ tippen (iPhone: Teilen → „Zum Home-Bildschirm“). Danach mit Ihrer PIN anmelden.'
-          : 'Leitungs-App installieren: In Chrome oben rechts auf Menü → „App installieren“ tippen (iPhone: Teilen → „Zum Home-Bildschirm“). Danach mit Ihrem Passwort anmelden.'
+          ? 'Pfleger-App installieren: In Chrome oben rechts auf Menü (⋮) → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“ tippen. Danach einmalig mit deiner PIN anmelden.'
+          : 'Leitungs-App installieren: In Chrome oben rechts auf Menü (⋮) → „App installieren“ tippen. Danach mit Ihrem Passwort anmelden.'
       );
     } else if (result === 'accepted') {
       setInstallHint('A-CURA App wird auf Ihrem Startbildschirm installiert.');
@@ -86,7 +97,11 @@ export const LoginView: React.FC<LoginViewProps> = ({
         <div className="p-4 sm:px-6 bg-slate-50/90 border-b border-slate-200 space-y-2.5">
           <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
             <Smartphone className="w-4 h-4 text-blue-700" />
-            <span>App direkt aufs Handy herunterladen</span>
+            <span>
+              {isIos
+                ? 'App auf dem iPhone zum Home-Bildschirm hinzufügen'
+                : 'App direkt auf dem Startbildschirm speichern'}
+            </span>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <button
