@@ -42,7 +42,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
   const [activeSubTab, setActiveSubTab] = useState<'proofs' | 'overview'>('proofs');
   const [proofMonth, setProofMonth] = useState<string>(() => new Date().toISOString().slice(0, 7));
   const [proofSearch, setProofSearch] = useState('');
-  const [onlyCompletedProofs, setOnlyCompletedProofs] = useState(false);
+  const [onlyCompletedProofs, setOnlyCompletedProofs] = useState(true);
   const [selectedProofClientId, setSelectedProofClientId] = useState<string | null>(null);
   const [selectedKasse, setSelectedKasse] = useState('all');
   const [kassenContacts, setKassenContacts] = useState<PflegekasseInfo[]>(() =>
