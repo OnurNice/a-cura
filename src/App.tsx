@@ -25,7 +25,8 @@ export function App() {
   const [currentTab, setCurrentTab] = useState<NavTab>('dashboard');
   const [authSession, setAuthSession] = useState<AuthSession | null>(() => {
     try {
-      const saved = sessionStorage.getItem('a_cura_session');
+      const saved =
+        localStorage.getItem('a_cura_session') || sessionStorage.getItem('a_cura_session');
       return saved ? JSON.parse(saved) : null;
     } catch {
       return null;
@@ -34,7 +35,7 @@ export function App() {
 
   const handleLogin = (session: AuthSession) => {
     setAuthSession(session);
-    sessionStorage.setItem('a_cura_session', JSON.stringify(session));
+    localStorage.setItem('a_cura_session', JSON.stringify(session));
     if (session.role === 'driver') {
       setCurrentTab('caregiver');
     } else {
@@ -44,6 +45,7 @@ export function App() {
 
   const handleLogout = () => {
     setAuthSession(null);
+    localStorage.removeItem('a_cura_session');
     sessionStorage.removeItem('a_cura_session');
   };
 
