@@ -482,13 +482,16 @@ export const AbsenceView: React.FC<AbsenceViewProps> = ({
                                   onChange={e =>
                                     setClientSubstitute(absence, client.id, e.target.value)
                                   }
-                                  className={`p-1.5 rounded-lg border text-[11px] font-bold max-w-[160px] ${
-                                    currentSub
-                                      ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
-                                      : 'bg-amber-50 border-amber-300 text-amber-900'
+                                  className={`p-1.5 rounded-lg border text-[11px] font-bold max-w-[190px] ${
+                                    currentSub === '__skip__'
+                                      ? 'bg-slate-100 border-slate-300 text-slate-600'
+                                      : currentSub
+                                        ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                                        : 'bg-amber-50 border-amber-300 text-amber-900'
                                   }`}
                                 >
                                   <option value="">Vertretung wählen...</option>
+                                  <option value="__skip__">🚫 Keine Vertretung (wird ausgelassen)</option>
                                   {activeSubstitutes.map(sub => (
                                     <option key={sub.id} value={sub.id}>
                                       {sub.name}

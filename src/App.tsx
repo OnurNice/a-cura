@@ -547,8 +547,15 @@ export function App() {
         if (s.type === 'Frei' || s.type === 'U' || s.type === 'K') return s;
 
         const subId = (s.clientId && subs[s.clientId]) || abs.substituteId;
+        if (subId === '__skip__' || (affected && s.clientId && !affected.includes(s.clientId))) {
+          movedCount += 1;
+          return {
+            ...s,
+            type: 'Frei' as const,
+            notes: 'Entfällt (Klient wünscht keine Vertretung)'
+          };
+        }
         if (!subId) return s;
-        if (affected && s.clientId && !affected.includes(s.clientId)) return s;
 
         movedCount += 1;
         return {
