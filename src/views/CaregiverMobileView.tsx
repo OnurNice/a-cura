@@ -910,13 +910,95 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                                   </div>
                                 </div>
 
-                                <ShiftSignaturePad
-                                  value={shiftSignatureData}
-                                  onChange={dataUrl => {
-                                    setShiftSignatureData(dataUrl);
-                                    setShiftSigned(Boolean(dataUrl));
-                                  }}
-                                />
+                                {/* Übersicht für Klienten vor der Unterschrift */}
+                                {(() => {
+                                  const [sh, sm] = (shiftActualStart || '09:00').split(':').map(Number);
+                                  const [eh, em] = (shiftActualEnd || '10:00').split(':').map(Number);
+                                  const diffMin =
+                                    !Number.isNaN(sh) && !Number.isNaN(sm) && !Number.isNaN(eh) && !Number.isNaN(em)
+                                      ? Math.max(0, eh * 60 + em - (sh * 60 + sm))
+                                      : 0;
+                                  const hrs = Math.floor(diffMin / 60);
+                                  const mins = diffMin % 60;
+                                  const durLabel =
+                                    diffMin > 0
+                                      ? hrs > 0
+                                        ? `${hrs} Std.${mins > 0 ? ` ${mins} Min.` : ''}`
+                                        : `${mins} Min.`
+                                      : '—';
+
+                                  return (
+                                    <div className="bg-white border border-brand-200 rounded-xl p-3 space-y-2 shadow-2xs">
+                                      <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
+                                        <span className="text-[11px] font-bold text-brand-800">
+                                          Leistungsnachweis · Übersicht für Klient
+                                        </span>
+                                        <span className="text-[10px] font-mono text-slate-500">
+                                          {dateLabel}
+                                        </span>
+                                      </div>
+
+                                      <div className="grid grid-cols-2 gap-2 text-[11px]">
+                                        <div>
+                                          <div className="text-[10px] text-slate-400">Klient</div>
+                                          <div className="font-bold text-slate-900 truncate">
+                                            {c?.name || s.clientName || 'Klient'}
+                                          </div>
+                                        </div>
+                                        <div>
+                                          <div className="text-[10px] text-slate-400">Betreuungskraft</div>
+                                          <div className="font-semibold text-slate-800 truncate">
+                                            {driver?.name}
+                                          </div>
+                                        </div>
+                                      </div>
+
+                                      <div className="bg-brand-50/70 border border-brand-100 rounded-lg px-2.5 py-1.5 flex items-center justify-between text-[11px]">
+                                        <span className="font-semibold text-brand-900">
+                                          Geleistete Zeit:
+                                        </span>
+                                        <span className="font-mono font-bold text-brand-800">
+                                          {shiftActualStart || s.startTime} – {shiftActualEnd || s.endTime} Uhr ({durLabel})
+                                        </span>
+                                      </div>
+
+                                      <div className="text-[11px]">
+                                        <div className="text-[10px] font-bold text-slate-500 mb-1">
+                                          Erbrachte Leistungen ({shiftCheckedServices.length}):
+                                        </div>
+                                        {shiftCheckedServices.length === 0 ? (
+                                          <div className="text-[10px] text-amber-700 bg-amber-50 px-2 py-1 rounded">
+                                            Bitte oben mindestens eine Leistung abhaken.
+                                          </div>
+                                        ) : (
+                                          <ul className="space-y-0.5">
+                                            {shiftCheckedServices.map(srv => (
+                                              <li
+                                                key={srv}
+                                                className="text-[11px] text-slate-800 flex items-center gap-1.5"
+                                              >
+                                                <span className="text-emerald-600 font-bold">✓</span>
+                                                <span>{srv}</span>
+                                              </li>
+                                            ))}
+                                          </ul>
+                                        )}
+                                      </div>
+
+                                      <p className="text-[10px] text-slate-500 pt-1 border-t border-slate-100">
+                                        Mit meiner Unterschrift bestätige ich die oben aufgeführte Zeit und die erbrachten Leistungen.
+                                      </p>
+
+                                      <ShiftSignaturePad
+                                        value={shiftSignatureData}
+                                        onChange={dataUrl => {
+                                          setShiftSignatureData(dataUrl);
+                                          setShiftSigned(Boolean(dataUrl));
+                                        }}
+                                      />
+                                    </div>
+                                  );
+                                })()}
 
                                 <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-800 cursor-pointer">
                                   <input
