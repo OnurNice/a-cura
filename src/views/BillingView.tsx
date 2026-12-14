@@ -1,6 +1,19 @@
-import React, { useState } from 'react';
-import { Download, CheckCircle2, AlertTriangle, Filter, Phone, Mail, ChevronDown, ChevronUp } from 'lucide-react';
-import { Client } from '../types';
+import React, { useMemo, useState } from 'react';
+import {
+  Download,
+  CheckCircle2,
+  AlertTriangle,
+  Filter,
+  Phone,
+  Mail,
+  ChevronDown,
+  ChevronUp,
+  FileCheck2,
+  Printer,
+  Search,
+  X
+} from 'lucide-react';
+import { Client, Employee, Shift } from '../types';
 import {
   loadPflegekassenContacts,
   savePflegekassenContacts,
@@ -9,9 +22,28 @@ import {
 
 interface BillingViewProps {
   clients: Client[];
+  shifts?: Shift[];
+  employees?: Employee[];
 }
 
-export const BillingView: React.FC<BillingViewProps> = ({ clients }) => {
+function calcMinutes(startTime?: string, endTime?: string): number {
+  if (!startTime || !endTime) return 0;
+  const [sh, sm] = startTime.split(':').map(Number);
+  const [eh, em] = endTime.split(':').map(Number);
+  if ([sh, sm, eh, em].some(Number.isNaN)) return 0;
+  return Math.max(0, eh * 60 + em - (sh * 60 + sm));
+}
+
+export const BillingView: React.FC<BillingViewProps> = ({
+  clients,
+  shifts = [],
+  employees = []
+}) => {
+  const [activeSubTab, setActiveSubTab] = useState<'proofs' | 'overview'>('proofs');
+  const [proofMonth, setProofMonth] = useState<string>(() => new Date().toISOString().slice(0, 7));
+  const [proofSearch, setProofSearch] = useState('');
+  const [onlyCompletedProofs, setOnlyCompletedProofs] = useState(false);
+  const [selectedProofClientId, setSelectedProofClientId] = useState<string | null>(null);
   const [selectedKasse, setSelectedKasse] = useState('all');
   const [kassenContacts, setKassenContacts] = useState<PflegekasseInfo[]>(() =>
     loadPflegekassenContacts()
@@ -103,6 +135,80 @@ export const BillingView: React.FC<BillingViewProps> = ({ clients }) => {
     URL.revokeObjectURL(url);
   };
 
+  const monthProofShifts = useMemo(
+    () =>
+      shifts
+        .filter(
+          s =>
+            s.type === 'D' &&
+            Boolean(s.clientId) &&
+            s.date.startsWith(proofMonth) &&
+            (!onlyCompletedProofs || s.completed || Boolean(s.clientSignature))
+        )
+        .sort((a, b) => a.date.localeCompare(b.date) || (a.startTime || '').localeCompare(b.startTime || '')),
+    [shifts, proofMonth, onlyCompletedProofs]
+  );
+
+  const proofsByClient = useMemo(() => {
+    const map = new Map<string, Shift[]>();
+    for (const s of monthProofShifts) {
+      if (!s.clientId) continue;
+      const list = map.get(s.clientId) || [];
+      list.push(s);
+      map.set(s.clientId, list);
+    }
+    const q = proofSearch.trim().toLowerCase();
+    return Array.from(map.entries())
+      .map(([clientId, clientShifts]) => {
+        const client = clients.find(c => c.id === clientId);
+        if (!client) return null;
+        if (
+          selectedKasse !== 'all' &&
+          (client.healthInsurance || 'Nicht angegeben') !== selectedKasse
+        ) {
+          return null;
+        }
+        if (
+          q &&
+          !client.name.toLowerCase().includes(q) &&
+          !(client.healthInsurance || '').toLowerCase().includes(q)
+        ) {
+          return null;
+        }
+        const totalMin = clientShifts.reduce(
+          (acc, s) => acc + calcMinutes(s.actualStartTime || s.startTime, s.actualEndTime || s.endTime),
+          0
+        );
+        const signedCount = clientShifts.filter(s => Boolean(s.clientSignature)).length;
+        const completedCount = clientShifts.filter(s => Boolean(s.completed)).length;
+        return {
+          client,
+          shifts: clientShifts,
+          totalHours: Math.round((totalMin / 60) * 100) / 100,
+          signedCount,
+          completedCount
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => Boolean(x))
+      .sort((a, b) => b.signedCount - a.signedCount || a.client.name.localeCompare(b.client.name, 'de'));
+  }, [monthProofShifts, clients, selectedKasse, proofSearch]);
+
+  const totalSignedProofs = shifts.filter(
+    s => s.type === 'D' && s.date.startsWith(proofMonth) && (s.completed || Boolean(s.clientSignature))
+  ).length;
+
+  const selectedProofEntry = selectedProofClientId
+    ? proofsByClient.find(p => p.client.id === selectedProofClientId) || null
+    : null;
+
+  const handlePrintProof = () => {
+    document.body.classList.add('print-leistungsnachweis-only');
+    window.print();
+    window.setTimeout(() => {
+      document.body.classList.remove('print-leistungsnachweis-only');
+    }, 300);
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -129,6 +235,151 @@ export const BillingView: React.FC<BillingViewProps> = ({ clients }) => {
           <span>Lexware-CSV exportieren</span>
         </button>
       </div>
+
+      {/* Sub-Tabs: Kunden-Leistungsnachweise vs. Kassenübersicht */}
+      <div className="flex flex-wrap items-center gap-2 bg-slate-100 p-1 rounded-xl w-fit">
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('proofs')}
+          className={`px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 ${
+            activeSubTab === 'proofs'
+              ? 'bg-white text-brand-700 shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <FileCheck2 className="w-3.5 h-3.5" />
+          <span>Kunden-Leistungsnachweise (mit Unterschrift)</span>
+          <span className="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px]">
+            {totalSignedProofs}
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('overview')}
+          className={`px-3.5 py-2 rounded-lg text-xs font-bold transition ${
+            activeSubTab === 'overview'
+              ? 'bg-white text-brand-700 shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          Kassenübersicht & Budgets ({filteredClients.length})
+        </button>
+      </div>
+
+      {activeSubTab === 'proofs' && (
+        <div className="space-y-4">
+          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex flex-wrap items-center gap-3">
+              <div>
+                <label className="text-[10px] font-bold text-slate-500 block mb-0.5">Monat</label>
+                <input
+                  type="month"
+                  value={proofMonth}
+                  onChange={e => e.target.value && setProofMonth(e.target.value)}
+                  className="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800"
+                />
+              </div>
+              <div className="relative min-w-[220px]">
+                <label className="text-[10px] font-bold text-slate-500 block mb-0.5">Klient / Kasse</label>
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 bottom-2.5" />
+                <input
+                  type="text"
+                  value={proofSearch}
+                  onChange={e => setProofSearch(e.target.value)}
+                  placeholder="Klient oder Pflegekasse suchen..."
+                  className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl"
+                />
+              </div>
+              <label className="flex items-center gap-2 pt-4 cursor-pointer font-semibold text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={onlyCompletedProofs}
+                  onChange={e => setOnlyCompletedProofs(e.target.checked)}
+                  className="w-4 h-4 rounded accent-brand-700"
+                />
+                <span>Nur erledigte / unterschriebene Besuche</span>
+              </label>
+            </div>
+            <div className="text-[11px] text-slate-500">
+              {proofsByClient.length} Klienten im Monat {proofMonth}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-extrabold">
+                  <tr>
+                    <th className="p-3.5 pl-5">Klient</th>
+                    <th className="p-3.5">Pflegekasse / Vers.-Nr.</th>
+                    <th className="p-3.5 text-center">Besuche</th>
+                    <th className="p-3.5 text-center">Unterschrieben</th>
+                    <th className="p-3.5 text-right">Gesamtzeit</th>
+                    <th className="p-3.5 text-right pr-5">Nachweis</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {proofsByClient.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="p-6 text-center text-slate-500">
+                        Für {proofMonth} liegen noch keine passenden Einsätze vor.
+                      </td>
+                    </tr>
+                  ) : (
+                    proofsByClient.map(entry => (
+                      <tr key={entry.client.id} className="hover:bg-slate-50 transition">
+                        <td className="p-3.5 pl-5 font-bold text-slate-900">
+                          {entry.client.name}
+                          <span className="ml-2 font-normal text-[11px] text-brand-700 bg-brand-50 px-2 py-0.5 rounded-full border border-brand-200">
+                            PG {entry.client.careLevel}
+                          </span>
+                        </td>
+                        <td className="p-3.5 text-slate-600">
+                          <div>{entry.client.healthInsurance || '—'}</div>
+                          {entry.client.insuranceNumber && (
+                            <div className="text-[10px] font-mono text-slate-400">
+                              {entry.client.insuranceNumber}
+                            </div>
+                          )}
+                        </td>
+                        <td className="p-3.5 text-center font-mono font-bold text-slate-800">
+                          {entry.completedCount} / {entry.shifts.length} erledigt
+                        </td>
+                        <td className="p-3.5 text-center">
+                          {entry.signedCount > 0 ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold">
+                              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                              {entry.signedCount} unterschrieben
+                            </span>
+                          ) : (
+                            <span className="text-[10px] text-slate-400">Noch offen</span>
+                          )}
+                        </td>
+                        <td className="p-3.5 text-right font-mono font-bold text-slate-800">
+                          {entry.totalHours.toFixed(2)} Std.
+                        </td>
+                        <td className="p-3.5 text-right pr-5">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedProofClientId(entry.client.id)}
+                            className="px-3 py-1.5 bg-brand-700 hover:bg-brand-800 text-white font-bold rounded-lg text-[11px] inline-flex items-center gap-1.5 transition"
+                          >
+                            <Printer className="w-3.5 h-3.5" />
+                            <span>Öffnen / PDF</span>
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeSubTab === 'overview' && (
+        <>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -318,6 +569,160 @@ export const BillingView: React.FC<BillingViewProps> = ({ clients }) => {
           </table>
         </div>
       </div>
+        </>
+      )}
+
+      {/* Printable Client Service Proof Modal (Leistungsnachweis für Krankenkasse) */}
+      {selectedProofEntry && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div
+            id="leistungsnachweis-printable"
+            className="bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden"
+          >
+            <div className="p-5 sm:p-6 border-b border-slate-200 flex items-start justify-between gap-4 shrink-0">
+              <div>
+                <div className="text-[11px] font-bold text-brand-700 uppercase tracking-wider">
+                  A-CURA Ambulanter Betreuungsdienst · IK 460616286
+                </div>
+                <h2 className="text-xl font-bold text-slate-900 mt-0.5">
+                  Leistungsnachweis für die Pflegekasse ({proofMonth})
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Ostendstraße 10, 35584 Wetzlar · Inhaberin: Mehtap Sarac · Tel. 06441 / 7869627
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedProofClientId(null)}
+                className="no-print p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-5 sm:p-6 space-y-5 overflow-y-auto flex-1 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                <div>
+                  <div className="text-[10px] font-bold text-slate-400 uppercase">Leistungsempfänger</div>
+                  <div className="font-bold text-sm text-slate-900 mt-0.5">
+                    {selectedProofEntry.client.name} (PG {selectedProofEntry.client.careLevel})
+                  </div>
+                  <div className="text-slate-600">
+                    {selectedProofEntry.client.address}, {selectedProofEntry.client.zip}{' '}
+                    {selectedProofEntry.client.city}
+                  </div>
+                  {selectedProofEntry.client.birthDate && (
+                    <div className="text-slate-500 mt-0.5">
+                      Geb.: {new Date(selectedProofEntry.client.birthDate + 'T12:00:00').toLocaleDateString('de-DE')}
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <div className="text-[10px] font-bold text-slate-400 uppercase">Pflegekasse & Versichertennummer</div>
+                  <div className="font-bold text-sm text-slate-900 mt-0.5">
+                    {selectedProofEntry.client.healthInsurance || '—'}
+                  </div>
+                  <div className="font-mono text-slate-700 mt-0.5">
+                    Vers.-Nr.: {selectedProofEntry.client.insuranceNumber || '—'}
+                  </div>
+                  <div className="text-emerald-700 font-bold mt-1">
+                    Gesamtzeit im Monat: {selectedProofEntry.totalHours.toFixed(2)} Std. ({selectedProofEntry.shifts.length} Einsätze)
+                  </div>
+                </div>
+              </div>
+
+              <div className="border border-slate-200 rounded-2xl overflow-hidden">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
+                    <tr>
+                      <th className="p-2.5 pl-3">Datum</th>
+                      <th className="p-2.5">Uhrzeit & Dauer</th>
+                      <th className="p-2.5">Betreuungskraft</th>
+                      <th className="p-2.5">Erbrachte Leistungen</th>
+                      <th className="p-2.5 pr-3 text-center">Unterschrift Klient</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {selectedProofEntry.shifts.map(sh => {
+                      const emp = employees.find(e => e.id === sh.employeeId);
+                      const sTime = sh.actualStartTime || sh.startTime;
+                      const eTime = sh.actualEndTime || sh.endTime;
+                      const mins = calcMinutes(sTime, eTime);
+                      const srvList = (sh.completedServices || []).filter(
+                        x => !x.includes('45b') && !x.toLowerCase().includes('entlastungsleistung')
+                      );
+                      return (
+                        <tr key={sh.id} className="align-top">
+                          <td className="p-2.5 pl-3 font-mono font-bold text-slate-900 whitespace-nowrap">
+                            {new Date(sh.date + 'T12:00:00').toLocaleDateString('de-DE')}
+                          </td>
+                          <td className="p-2.5 font-mono text-slate-700 whitespace-nowrap">
+                            <div>
+                              {sTime}–{eTime}
+                            </div>
+                            <div className="text-[10px] text-slate-400">
+                              {(mins / 60).toFixed(2)} Std.
+                            </div>
+                          </td>
+                          <td className="p-2.5 text-slate-800 font-medium">
+                            {emp?.name || 'Mitarbeiter'}
+                          </td>
+                          <td className="p-2.5 text-slate-700">
+                            {srvList.length > 0 ? (
+                              <ul className="space-y-0.5">
+                                {srvList.map(item => (
+                                  <li key={item}>✓ {item}</li>
+                                ))}
+                              </ul>
+                            ) : (
+                              <span className="text-slate-400">
+                                {sh.completed ? 'Alltagsbegleitung durchgeführt' : 'Geplant'}
+                              </span>
+                            )}
+                          </td>
+                          <td className="p-2.5 pr-3 text-center">
+                            {sh.clientSignature && sh.clientSignature.startsWith('data:image/') ? (
+                              <img
+                                src={sh.clientSignature}
+                                alt="Unterschrift"
+                                className="h-10 mx-auto object-contain border border-slate-200 rounded bg-white p-0.5"
+                              />
+                            ) : sh.clientSignature ? (
+                              <span className="text-emerald-700 font-bold text-[10px]">
+                                ✓ Digital bestätigt
+                              </span>
+                            ) : (
+                              <span className="text-slate-400 text-[10px]">Offen</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="no-print p-4 sm:px-6 border-t border-slate-200 bg-slate-50 flex items-center justify-between shrink-0 text-xs">
+              <button
+                type="button"
+                onClick={() => setSelectedProofClientId(null)}
+                className="px-4 py-2 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold rounded-xl"
+              >
+                Schließen
+              </button>
+              <button
+                type="button"
+                onClick={handlePrintProof}
+                className="px-5 py-2 bg-brand-700 hover:bg-brand-800 text-white font-bold rounded-xl flex items-center gap-2 shadow-sm"
+              >
+                <Printer className="w-4 h-4" />
+                <span>Drucken / Als PDF speichern</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

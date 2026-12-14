@@ -796,7 +796,7 @@ export function App() {
             )}
 
             {currentTab === 'billing' && (
-              <BillingView clients={clients} />
+              <BillingView clients={clients} shifts={shifts} employees={employees} />
             )}
           </main>
         </div>
