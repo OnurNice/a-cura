@@ -529,7 +529,10 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                   {unreadCount > 0 && (
                     <button
                       type="button"
-                      onClick={() => onMarkAllNotificationsRead?.()}
+                      onClick={() => {
+                        onMarkAllNotificationsRead?.();
+                        setShowNotifs(false);
+                      }}
                       className="text-[10px] font-bold text-brand-700 hover:underline"
                     >
                       Alle gelesen
@@ -539,8 +542,8 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                 {myNotifications.length === 0 ? (
                   <div className="text-slate-500 text-[10px]">Keine neuen Meldungen.</div>
                 ) : (
-                  <div className="space-y-1 max-h-28 overflow-y-auto">
-                    {myNotifications.slice(0, 4).map(n => (
+                  <div className="space-y-1 max-h-24 overflow-y-auto">
+                    {myNotifications.slice(0, showNotifs ? 4 : 2).map(n => (
                       <div
                         key={n.id}
                         onClick={() => onMarkNotificationRead?.(n.id)}

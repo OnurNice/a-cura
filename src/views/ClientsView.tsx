@@ -61,6 +61,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
   const [filterCareLevel, setFilterCareLevel] = useState<string>('all');
   const [filterDay, setFilterDay] = useState<string>('all');
   const [filterDriver, setFilterDriver] = useState<string>('all');
+  const [onlyMissingData, setOnlyMissingData] = useState(false);
   const [selectedClientId, setSelectedClientId] = useState<string>(clients[0]?.id || '');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingClientId, setEditingClientId] = useState<string | null>(null);
@@ -249,8 +250,13 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
           ? !c.assignedDriverId
           : c.assignedDriverId === filterDriver;
 
-    return matchesSearch && matchesLevel && matchesDay && matchesDriver;
+    const matchesMissing =
+      !onlyMissingData || !c.address?.trim() || !c.phone?.trim();
+
+    return matchesSearch && matchesLevel && matchesDay && matchesDriver && matchesMissing;
   });
+
+  const missingDataCount = clients.filter(c => !c.address?.trim() || !c.phone?.trim()).length;
 
   const selectedClient = clients.find(c => c.id === selectedClientId) || clients[0];
 
@@ -582,6 +588,18 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
             ))}
           </select>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setOnlyMissingData(prev => !prev)}
+          className={`px-3 py-2 rounded-xl text-xs font-bold border transition ${
+            onlyMissingData
+              ? 'bg-amber-600 text-white border-amber-600'
+              : 'bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100'
+          }`}
+        >
+          Adresse/Tel fehlt ({missingDataCount})
+        </button>
       </div>
 
       {/* Main Grid: Client List on Left, Active Client Dossier on Right */}

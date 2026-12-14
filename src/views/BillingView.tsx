@@ -45,7 +45,29 @@ export const BillingView: React.FC<BillingViewProps> = ({
   const [proofEmployeeId, setProofEmployeeId] = useState<string>('all');
   const [onlyCompletedProofs, setOnlyCompletedProofs] = useState(true);
   const [selectedProofClientId, setSelectedProofClientId] = useState<string | null>(null);
+  const [batchPrintOpen, setBatchPrintOpen] = useState(false);
+  const [billedProofKeys, setBilledProofKeys] = useState<Record<string, boolean>>(() => {
+    try {
+      const raw = localStorage.getItem('a_cura_billed_proofs_v1');
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
   const [selectedKasse, setSelectedKasse] = useState('all');
+
+  const toggleProofBilled = (clientId: string) => {
+    const key = `${proofMonth}_${clientId}`;
+    setBilledProofKeys(prev => {
+      const next = { ...prev, [key]: !prev[key] };
+      try {
+        localStorage.setItem('a_cura_billed_proofs_v1', JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
   const [kassenContacts, setKassenContacts] = useState<PflegekasseInfo[]>(() =>
     loadPflegekassenContacts()
   );
@@ -319,8 +341,23 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 <span>Nur erledigte / unterschriebene Besuche</span>
               </label>
             </div>
-            <div className="text-[11px] text-slate-500">
-              {proofsByClient.length} Klienten im Monat {proofMonth}
+            <div className="flex items-center gap-3">
+              <span className="text-[11px] text-slate-500">
+                {proofsByClient.length} Klienten im Monat {proofMonth}
+              </span>
+              {proofsByClient.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedProofClientId(null);
+                    setBatchPrintOpen(true);
+                  }}
+                  className="px-3.5 py-2 bg-brand-700 hover:bg-brand-800 text-white font-bold rounded-xl text-xs inline-flex items-center gap-1.5 shadow-xs transition"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Sammel-PDF ({proofsByClient.length})</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -404,14 +441,33 @@ export const BillingView: React.FC<BillingViewProps> = ({
                           {entry.totalHours.toFixed(2)} Std.
                         </td>
                         <td className="p-3.5 text-right pr-5">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedProofClientId(entry.client.id)}
-                            className="px-3 py-1.5 bg-brand-700 hover:bg-brand-800 text-white font-bold rounded-lg text-[11px] inline-flex items-center gap-1.5 transition"
-                          >
-                            <Printer className="w-3.5 h-3.5" />
-                            <span>PDF / Drucken</span>
-                          </button>
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => toggleProofBilled(entry.client.id)}
+                              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition ${
+                                billedProofKeys[`${proofMonth}_${entry.client.id}`]
+                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                              }`}
+                              title="Als an Pflegekasse gesendet / abgerechnet markieren"
+                            >
+                              {billedProofKeys[`${proofMonth}_${entry.client.id}`]
+                                ? '✓ Abgerechnet'
+                                : 'Offen'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setBatchPrintOpen(false);
+                                setSelectedProofClientId(entry.client.id);
+                              }}
+                              className="px-3 py-1.5 bg-brand-700 hover:bg-brand-800 text-white font-bold rounded-lg text-[11px] inline-flex items-center gap-1.5 transition"
+                            >
+                              <Printer className="w-3.5 h-3.5" />
+                              <span>PDF / Drucken</span>
+                            </button>
+                          </div>
                         </td>
                       </tr>
                       );
@@ -618,141 +674,160 @@ export const BillingView: React.FC<BillingViewProps> = ({
         </>
       )}
 
-      {/* Printable Client Service Proof Modal (Leistungsnachweis für Krankenkasse) */}
-      {selectedProofEntry && (
+      {/* Printable Client Service Proof Modal (Einzeln oder Sammel-PDF für Krankenkasse) */}
+      {(selectedProofEntry || (batchPrintOpen && proofsByClient.length > 0)) && (() => {
+        const modalEntries = batchPrintOpen
+          ? proofsByClient
+          : selectedProofEntry
+            ? [selectedProofEntry]
+            : [];
+        const closeProofModal = () => {
+          setSelectedProofClientId(null);
+          setBatchPrintOpen(false);
+        };
+        return (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
           <div
             id="leistungsnachweis-printable"
             className="bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden"
           >
-            <div className="p-5 sm:p-6 border-b border-slate-200 flex items-start justify-between gap-4 shrink-0">
-              <div>
-                <div className="text-[11px] font-bold text-brand-700 uppercase tracking-wider">
-                  A-CURA Ambulanter Betreuungsdienst · IK 460616286
-                </div>
-                <h2 className="text-xl font-bold text-slate-900 mt-0.5">
-                  Leistungsnachweis für die Pflegekasse ({proofMonth})
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Ostendstraße 10, 35584 Wetzlar · Inhaberin: Mehtap Sarac · Tel. 06441 / 7869627
-                </p>
+            <div className="no-print p-4 sm:px-6 border-b border-slate-200 flex items-center justify-between gap-4 shrink-0 bg-slate-50">
+              <div className="text-xs font-bold text-slate-800">
+                {batchPrintOpen
+                  ? `Sammel-Leistungsnachweis (${modalEntries.length} Klienten · ${proofMonth})`
+                  : `Leistungsnachweis · ${modalEntries[0]?.client.name} (${proofMonth})`}
               </div>
               <button
                 type="button"
-                onClick={() => setSelectedProofClientId(null)}
-                className="no-print p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                onClick={closeProofModal}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-5 sm:p-6 space-y-5 overflow-y-auto flex-1 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
-                <div>
-                  <div className="text-[10px] font-bold text-slate-400 uppercase">Leistungsempfänger</div>
-                  <div className="font-bold text-sm text-slate-900 mt-0.5">
-                    {selectedProofEntry.client.name} (PG {selectedProofEntry.client.careLevel})
-                  </div>
-                  <div className="text-slate-600">
-                    {selectedProofEntry.client.address}, {selectedProofEntry.client.zip}{' '}
-                    {selectedProofEntry.client.city}
-                  </div>
-                  {selectedProofEntry.client.birthDate && (
-                    <div className="text-slate-500 mt-0.5">
-                      Geb.: {new Date(selectedProofEntry.client.birthDate + 'T12:00:00').toLocaleDateString('de-DE')}
+            <div className="p-5 sm:p-6 space-y-8 overflow-y-auto flex-1 text-xs">
+              {modalEntries.map((entry, entryIdx) => (
+                <div
+                  key={entry.client.id}
+                  style={entryIdx < modalEntries.length - 1 ? { pageBreakAfter: 'always' } : undefined}
+                  className={`space-y-4 ${entryIdx < modalEntries.length - 1 ? 'pb-6 border-b border-dashed border-slate-300' : ''}`}
+                >
+                  <div className="border-b border-slate-200 pb-3">
+                    <div className="text-[11px] font-bold text-brand-700 uppercase tracking-wider">
+                      A-CURA Ambulanter Betreuungsdienst · IK 460616286
                     </div>
-                  )}
-                </div>
-                <div>
-                  <div className="text-[10px] font-bold text-slate-400 uppercase">Pflegekasse & Versichertennummer</div>
-                  <div className="font-bold text-sm text-slate-900 mt-0.5">
-                    {selectedProofEntry.client.healthInsurance || '—'}
+                    <h2 className="text-lg font-bold text-slate-900 mt-0.5">
+                      Leistungsnachweis für die Pflegekasse ({proofMonth})
+                    </h2>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Ostendstraße 10, 35584 Wetzlar · Inhaberin: Mehtap Sarac · Tel. 06441 / 7869627
+                    </p>
                   </div>
-                  <div className="font-mono text-slate-700 mt-0.5">
-                    Vers.-Nr.: {selectedProofEntry.client.insuranceNumber || '—'}
-                  </div>
-                  <div className="text-emerald-700 font-bold mt-1">
-                    Gesamtzeit im Monat: {selectedProofEntry.totalHours.toFixed(2)} Std. ({selectedProofEntry.shifts.length} Einsätze)
-                  </div>
-                </div>
-              </div>
 
-              <div className="border border-slate-200 rounded-2xl overflow-hidden">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
-                    <tr>
-                      <th className="p-2.5 pl-3">Datum</th>
-                      <th className="p-2.5">Uhrzeit & Dauer</th>
-                      <th className="p-2.5">Betreuungskraft</th>
-                      <th className="p-2.5">Erbrachte Leistungen</th>
-                      <th className="p-2.5 pr-3 text-center">Unterschrift Klient</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {selectedProofEntry.shifts.map(sh => {
-                      const emp = employees.find(e => e.id === sh.employeeId);
-                      const sTime = sh.actualStartTime || sh.startTime;
-                      const eTime = sh.actualEndTime || sh.endTime;
-                      const mins = calcMinutes(sTime, eTime);
-                      const srvList = (sh.completedServices || []).filter(
-                        x => !x.includes('45b') && !x.toLowerCase().includes('entlastungsleistung')
-                      );
-                      return (
-                        <tr key={sh.id} className="align-top">
-                          <td className="p-2.5 pl-3 font-mono font-bold text-slate-900 whitespace-nowrap">
-                            {new Date(sh.date + 'T12:00:00').toLocaleDateString('de-DE')}
-                          </td>
-                          <td className="p-2.5 font-mono text-slate-700 whitespace-nowrap">
-                            <div>
-                              {sTime}–{eTime}
-                            </div>
-                            <div className="text-[10px] text-slate-400">
-                              {(mins / 60).toFixed(2)} Std.
-                            </div>
-                          </td>
-                          <td className="p-2.5 text-slate-800 font-medium">
-                            {emp?.name || 'Mitarbeiter'}
-                          </td>
-                          <td className="p-2.5 text-slate-700">
-                            {srvList.length > 0 ? (
-                              <ul className="space-y-0.5">
-                                {srvList.map(item => (
-                                  <li key={item}>✓ {item}</li>
-                                ))}
-                              </ul>
-                            ) : (
-                              <span className="text-slate-400">
-                                {sh.completed ? 'Alltagsbegleitung durchgeführt' : 'Geplant'}
-                              </span>
-                            )}
-                          </td>
-                          <td className="p-2.5 pr-3 text-center">
-                            {sh.clientSignature && sh.clientSignature.startsWith('data:image/') ? (
-                              <img
-                                src={sh.clientSignature}
-                                alt="Unterschrift"
-                                className="h-10 mx-auto object-contain border border-slate-200 rounded bg-white p-0.5"
-                              />
-                            ) : sh.clientSignature ? (
-                              <span className="text-emerald-700 font-bold text-[10px]">
-                                ✓ Digital bestätigt
-                              </span>
-                            ) : (
-                              <span className="text-slate-400 text-[10px]">Offen</span>
-                            )}
-                          </td>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                    <div>
+                      <div className="text-[10px] font-bold text-slate-400 uppercase">Leistungsempfänger</div>
+                      <div className="font-bold text-sm text-slate-900 mt-0.5">
+                        {entry.client.name} (PG {entry.client.careLevel})
+                      </div>
+                      <div className="text-slate-600">
+                        {entry.client.address}, {entry.client.zip} {entry.client.city}
+                      </div>
+                      {entry.client.birthDate && (
+                        <div className="text-slate-500 mt-0.5">
+                          Geb.: {new Date(entry.client.birthDate + 'T12:00:00').toLocaleDateString('de-DE')}
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <div className="text-[10px] font-bold text-slate-400 uppercase">Pflegekasse & Versichertennummer</div>
+                      <div className="font-bold text-sm text-slate-900 mt-0.5">
+                        {entry.client.healthInsurance || '—'}
+                      </div>
+                      <div className="font-mono text-slate-700 mt-0.5">
+                        Vers.-Nr.: {entry.client.insuranceNumber || '—'}
+                      </div>
+                      <div className="text-emerald-700 font-bold mt-1">
+                        Gesamtzeit im Monat: {entry.totalHours.toFixed(2)} Std. ({entry.shifts.length} Einsätze)
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="border border-slate-200 rounded-2xl overflow-hidden">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
+                        <tr>
+                          <th className="p-2.5 pl-3">Datum</th>
+                          <th className="p-2.5">Uhrzeit & Dauer</th>
+                          <th className="p-2.5">Betreuungskraft</th>
+                          <th className="p-2.5">Erbrachte Leistungen</th>
+                          <th className="p-2.5 pr-3 text-center">Unterschrift Klient</th>
                         </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {entry.shifts.map(sh => {
+                          const emp = employees.find(e => e.id === sh.employeeId);
+                          const sTime = sh.actualStartTime || sh.startTime;
+                          const eTime = sh.actualEndTime || sh.endTime;
+                          const mins = calcMinutes(sTime, eTime);
+                          const srvList = (sh.completedServices || []).filter(
+                            x => !x.includes('45b') && !x.toLowerCase().includes('entlastungsleistung')
+                          );
+                          return (
+                            <tr key={sh.id} className="align-top">
+                              <td className="p-2.5 pl-3 font-mono font-bold text-slate-900 whitespace-nowrap">
+                                {new Date(sh.date + 'T12:00:00').toLocaleDateString('de-DE')}
+                              </td>
+                              <td className="p-2.5 font-mono text-slate-700 whitespace-nowrap">
+                                <div>{sTime}–{eTime}</div>
+                                <div className="text-[10px] text-slate-400">{(mins / 60).toFixed(2)} Std.</div>
+                              </td>
+                              <td className="p-2.5 text-slate-800 font-medium">
+                                {emp?.name || 'Mitarbeiter'}
+                              </td>
+                              <td className="p-2.5 text-slate-700">
+                                {srvList.length > 0 ? (
+                                  <ul className="space-y-0.5">
+                                    {srvList.map(item => (
+                                      <li key={item}>✓ {item}</li>
+                                    ))}
+                                  </ul>
+                                ) : (
+                                  <span className="text-slate-400">
+                                    {sh.completed ? 'Alltagsbegleitung durchgeführt' : 'Geplant'}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="p-2.5 pr-3 text-center">
+                                {sh.clientSignature && sh.clientSignature.startsWith('data:image/') ? (
+                                  <img
+                                    src={sh.clientSignature}
+                                    alt="Unterschrift"
+                                    className="h-10 mx-auto object-contain border border-slate-200 rounded bg-white p-0.5"
+                                  />
+                                ) : sh.clientSignature ? (
+                                  <span className="text-emerald-700 font-bold text-[10px]">
+                                    ✓ Digital bestätigt
+                                  </span>
+                                ) : (
+                                  <span className="text-slate-400 text-[10px]">Offen</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ))}
             </div>
 
             <div className="no-print p-4 sm:px-6 border-t border-slate-200 bg-slate-50 flex items-center justify-between shrink-0 text-xs">
               <button
                 type="button"
-                onClick={() => setSelectedProofClientId(null)}
+                onClick={closeProofModal}
                 className="px-4 py-2 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold rounded-xl"
               >
                 Schließen
@@ -768,7 +843,8 @@ export const BillingView: React.FC<BillingViewProps> = ({
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 };
