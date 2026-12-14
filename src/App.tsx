@@ -776,6 +776,7 @@ export function App() {
                 absences={absences}
                 employees={employees}
                 clients={clients}
+                shifts={shifts}
                 onAddAbsence={handleAddAbsence}
                 onUpdateAbsence={handleUpdateAbsence}
                 onSyncToRoster={applyAbsenceSubstitutionsToRoster}

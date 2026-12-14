@@ -9,12 +9,13 @@ import {
   ChevronDown,
   ChevronUp
 } from 'lucide-react';
-import { Absence, Client, Employee } from '../types';
+import { Absence, Client, Employee, Shift } from '../types';
 
 interface AbsenceViewProps {
   absences: Absence[];
   employees: Employee[];
   clients: Client[];
+  shifts?: Shift[];
   onAddAbsence: (absence: Absence) => void;
   onUpdateAbsence: (absence: Absence) => void;
   onSyncToRoster?: (absence: Absence) => number;
@@ -24,6 +25,7 @@ export const AbsenceView: React.FC<AbsenceViewProps> = ({
   absences,
   employees,
   clients,
+  shifts = [],
   onAddAbsence,
   onUpdateAbsence,
   onSyncToRoster
@@ -36,8 +38,8 @@ export const AbsenceView: React.FC<AbsenceViewProps> = ({
   // Form states
   const [selectedEmpId, setSelectedEmpId] = useState<string>(employees[0]?.id || '');
   const [absenceType, setAbsenceType] = useState<'Krankheit' | 'Urlaub' | 'Fortbildung'>('Urlaub');
-  const [startDate, setStartDate] = useState<string>('2026-11-15');
-  const [endDate, setEndDate] = useState<string>('2026-11-20');
+  const [startDate, setStartDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
+  const [endDate, setEndDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
   const [hasDoctorCert, setHasDoctorCert] = useState<boolean>(true);
   const [reason, setReason] = useState<string>('');
   const [modalAffectedIds, setModalAffectedIds] = useState<string[]>(() =>
@@ -45,13 +47,31 @@ export const AbsenceView: React.FC<AbsenceViewProps> = ({
   );
   const [modalSubstitutions, setModalSubstitutions] = useState<Record<string, string>>({});
 
-  const getEmployeeClients = (empId: string) =>
-    clients.filter(c => c.assignedDriverId === empId);
+  const getEmployeeClients = (empId: string, sDate?: string, eDate?: string) => {
+    if (sDate && eDate && shifts.length > 0) {
+      const scheduledIds = new Set(
+        shifts
+          .filter(
+            s =>
+              s.employeeId === empId &&
+              s.date >= sDate &&
+              s.date <= eDate &&
+              s.type === 'D' &&
+              Boolean(s.clientId)
+          )
+          .map(s => s.clientId!)
+      );
+      if (scheduledIds.size > 0) {
+        return clients.filter(c => scheduledIds.has(c.id));
+      }
+    }
+    return clients.filter(c => c.assignedDriverId === empId);
+  };
 
   const openModal = () => {
     const defaultEmpId = employees[0]?.id || '';
     setSelectedEmpId(defaultEmpId);
-    setModalAffectedIds(getEmployeeClients(defaultEmpId).map(c => c.id));
+    setModalAffectedIds(getEmployeeClients(defaultEmpId, startDate, endDate).map(c => c.id));
     setModalSubstitutions({});
     setReason('');
     setIsModalOpen(true);
@@ -59,7 +79,7 @@ export const AbsenceView: React.FC<AbsenceViewProps> = ({
 
   const handleSelectEmployeeInModal = (empId: string) => {
     setSelectedEmpId(empId);
-    setModalAffectedIds(getEmployeeClients(empId).map(c => c.id));
+    setModalAffectedIds(getEmployeeClients(empId, startDate, endDate).map(c => c.id));
     setModalSubstitutions({});
   };
 
@@ -90,7 +110,7 @@ export const AbsenceView: React.FC<AbsenceViewProps> = ({
   const assignGlobalSubstitute = (absenceId: string, substituteId: string) => {
     const existing = absences.find(a => a.id === absenceId);
     if (!existing) return;
-    const empClients = getEmployeeClients(existing.employeeId);
+    const empClients = getEmployeeClients(existing.employeeId, existing.startDate, existing.endDate);
     const affected =
       existing.affectedClientIds && existing.affectedClientIds.length > 0
         ? existing.affectedClientIds
@@ -111,7 +131,7 @@ export const AbsenceView: React.FC<AbsenceViewProps> = ({
   };
 
   const toggleClientAffected = (absence: Absence, clientId: string) => {
-    const empClients = getEmployeeClients(absence.employeeId);
+    const empClients = getEmployeeClients(absence.employeeId, absence.startDate, absence.endDate);
     const currentAffected =
       absence.affectedClientIds !== undefined
         ? absence.affectedClientIds
@@ -128,7 +148,7 @@ export const AbsenceView: React.FC<AbsenceViewProps> = ({
   };
 
   const setClientSubstitute = (absence: Absence, clientId: string, subId: string) => {
-    const empClients = getEmployeeClients(absence.employeeId);
+    const empClients = getEmployeeClients(absence.employeeId, absence.startDate, absence.endDate);
     const currentAffected =
       absence.affectedClientIds !== undefined
         ? absence.affectedClientIds
@@ -151,7 +171,7 @@ export const AbsenceView: React.FC<AbsenceViewProps> = ({
   // Calculate coverage KPI across all absences
   const coverageStats = absences.reduce(
     (acc, abs) => {
-      const empClients = getEmployeeClients(abs.employeeId);
+      const empClients = getEmployeeClients(abs.employeeId, abs.startDate, abs.endDate);
       const affected =
         abs.affectedClientIds !== undefined
           ? abs.affectedClientIds
@@ -172,7 +192,7 @@ export const AbsenceView: React.FC<AbsenceViewProps> = ({
       ? 100
       : Math.round((coverageStats.covered / coverageStats.total) * 100);
 
-  const modalEmpClients = getEmployeeClients(selectedEmpId);
+  const modalEmpClients = getEmployeeClients(selectedEmpId, startDate, endDate);
 
   return (
     <div className="space-y-6">
@@ -280,7 +300,7 @@ export const AbsenceView: React.FC<AbsenceViewProps> = ({
           {filteredAbsences.map(absence => {
             const employee = employees.find(e => e.id === absence.employeeId);
             const isSick = absence.type === 'Krankheit';
-            const empClients = getEmployeeClients(absence.employeeId);
+            const empClients = getEmployeeClients(absence.employeeId, absence.startDate, absence.endDate);
             const affectedIds =
               absence.affectedClientIds !== undefined
                 ? absence.affectedClientIds
