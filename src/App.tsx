@@ -198,14 +198,22 @@ export function App() {
     );
   };
 
-  const handleSendMessageToAdmin = (employeeId: string, text: string) => {
+  const handleSendMessageToAdmin = (
+    employeeId: string,
+    text: string,
+    imageDataUrl?: string,
+    imageName?: string
+  ) => {
     const empName = employees.find(e => e.id === employeeId)?.name || 'Mitarbeiter';
+    const displayMsg = text || (imageDataUrl ? '📷 Foto gesendet' : '');
     const newMsg: ChatMessage = {
       id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       employeeId,
       senderRole: 'driver',
       senderName: empName,
-      text,
+      text: displayMsg,
+      imageDataUrl,
+      imageName,
       createdAt: new Date().toISOString(),
       readByAdmin: false,
       readByEmployee: true
@@ -216,17 +224,25 @@ export function App() {
       employeeId,
       type: 'employee_message',
       title: `Nachricht von ${empName}`,
-      message: text
+      message: displayMsg
     });
   };
 
-  const handleSendAdminReply = (employeeId: string, text: string) => {
+  const handleSendAdminReply = (
+    employeeId: string,
+    text: string,
+    imageDataUrl?: string,
+    imageName?: string
+  ) => {
+    const displayMsg = text || (imageDataUrl ? '📷 Foto gesendet' : '');
     const newMsg: ChatMessage = {
       id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       employeeId,
       senderRole: 'admin',
       senderName: 'Mehtap Sarac',
-      text,
+      text: displayMsg,
+      imageDataUrl,
+      imageName,
       createdAt: new Date().toISOString(),
       readByAdmin: true,
       readByEmployee: false
@@ -237,7 +253,7 @@ export function App() {
       employeeId,
       type: 'employee_message',
       title: 'Neue Nachricht von Mehtap Sarac',
-      message: text
+      message: displayMsg
     });
   };
 
@@ -695,7 +711,38 @@ export function App() {
   };
 
   const handleUpdatePayroll = (rec: PayrollRecord) =>
-    setPayroll(prev => prev.map(p => (p.id === rec.id ? rec : p)));
+    setPayroll(prev =>
+      prev.some(p => p.id === rec.id)
+        ? prev.map(p => (p.id === rec.id ? rec : p))
+        : [...prev, rec]
+    );
+
+  const handlePublishPayrollBatch = (records: PayrollRecord[]) => {
+    if (records.length === 0) return;
+    const nowIso = new Date().toISOString();
+    const publishedMap = new Map(
+      records.map(r => [
+        r.id,
+        { ...r, status: 'freigegeben' as const, publishedToApp: true, publishedAt: nowIso }
+      ])
+    );
+    setPayroll(prev => {
+      const updated = prev.map(p => publishedMap.get(p.id) || p);
+      publishedMap.forEach((rec, id) => {
+        if (!prev.some(p => p.id === id)) updated.push(rec);
+      });
+      return updated;
+    });
+    records.forEach(r => {
+      pushNotification({
+        recipientRole: 'driver',
+        employeeId: r.employeeId,
+        type: 'payslip_ready',
+        title: `Lohnabrechnung ${r.month} verfügbar`,
+        message: `Deine Lohnabrechnung für ${r.month} liegt jetzt in deiner Mitarbeiter-App unter „Stunden & Lohn“ bereit.`
+      });
+    });
+  };
 
   // Counts for badges
   const activeToursCount = tours.filter(t => t.status === 'unterwegs').length;
@@ -746,6 +793,8 @@ export function App() {
             absences={absences}
             notifications={notifications}
             messages={messages}
+            payrollRecords={payroll}
+            settings={settings}
             loggedInEmployeeId={authSession.employeeId}
             checklistActivities={settings.checklistActivities}
             initialTourId={
@@ -810,6 +859,8 @@ export function App() {
                 absences={absences}
                 notifications={notifications}
                 messages={messages}
+                payrollRecords={payroll}
+                settings={settings}
                 initialTourId={activeCaregiverTourId}
                 checklistActivities={settings.checklistActivities}
                 onUpdateTour={handleUpdateTour}
@@ -835,6 +886,7 @@ export function App() {
               <ClientsView
                 clients={clients}
                 employees={employees}
+                settings={settings}
                 quickNotes={settings.clientQuickNotes}
                 onAddClient={handleAddClient}
                 onUpdateClient={handleUpdateClient}
@@ -870,6 +922,7 @@ export function App() {
               <EmployeesView
                 employees={employees}
                 clients={clients}
+                settings={settings}
                 onAddEmployee={handleAddEmployee}
                 onUpdateEmployee={handleUpdateEmployee}
                 onCreateTourForEmployee={handleCreateTourForEmployee}
@@ -882,7 +935,9 @@ export function App() {
                 employees={employees}
                 clients={clients}
                 shifts={shifts}
+                settings={settings}
                 onUpdatePayroll={handleUpdatePayroll}
+                onPublishPayrollBatch={handlePublishPayrollBatch}
               />
             )}
 

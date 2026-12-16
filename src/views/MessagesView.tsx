@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { MessageSquare, Send, Search } from 'lucide-react';
+import { MessageSquare, Send, Search, ImagePlus, X } from 'lucide-react';
 import { ChatMessage, Employee } from '../types';
+import { readAndCompressFile } from '../lib/imageUtils';
 
 interface MessagesViewProps {
   employees: Employee[];
   messages: ChatMessage[];
-  onSendMessage: (employeeId: string, text: string) => void;
+  onSendMessage: (employeeId: string, text: string, imageDataUrl?: string, imageName?: string) => void;
   onMarkThreadRead: (employeeId: string) => void;
 }
 
@@ -19,6 +20,8 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
   const [selectedEmpId, setSelectedEmpId] = useState<string>(staff[0]?.id || employees[0]?.id || '');
   const [search, setSearch] = useState('');
   const [replyText, setReplyText] = useState('');
+  const [pendingPhoto, setPendingPhoto] = useState<{ dataUrl: string; name: string } | null>(null);
+  const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
 
   useEffect(() => {
     if (selectedEmpId) {
@@ -37,9 +40,10 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!replyText.trim() || !selectedEmpId) return;
-    onSendMessage(selectedEmpId, replyText.trim());
+    if ((!replyText.trim() && !pendingPhoto) || !selectedEmpId) return;
+    onSendMessage(selectedEmpId, replyText.trim(), pendingPhoto?.dataUrl, pendingPhoto?.name);
     setReplyText('');
+    setPendingPhoto(null);
   };
 
   return (
@@ -150,7 +154,20 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                           minute: '2-digit'
                         })}
                       </div>
-                      <div className="whitespace-pre-wrap leading-relaxed">{msg.text}</div>
+                      {msg.imageDataUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setLightboxSrc(msg.imageDataUrl || null)}
+                          className="block mb-1.5 rounded-xl overflow-hidden border border-black/10"
+                        >
+                          <img
+                            src={msg.imageDataUrl}
+                            alt={msg.imageName || 'Foto-Anhang'}
+                            className="max-h-52 w-auto object-cover"
+                          />
+                        </button>
+                      )}
+                      {msg.text && <div className="whitespace-pre-wrap leading-relaxed">{msg.text}</div>}
                     </div>
                   </div>
                 );
@@ -158,10 +175,49 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
             )}
           </div>
 
+          {pendingPhoto && (
+            <div className="px-4 py-2 border-t border-slate-100 bg-slate-50 flex items-center gap-3">
+              <img
+                src={pendingPhoto.dataUrl}
+                alt={pendingPhoto.name}
+                className="h-12 w-12 rounded-lg object-cover border border-slate-200"
+              />
+              <span className="text-[11px] font-medium text-slate-600 truncate flex-1">
+                {pendingPhoto.name}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPendingPhoto(null)}
+                className="p-1 text-slate-400 hover:text-rose-600"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
           <form
             onSubmit={handleSend}
             className="p-3.5 border-t border-slate-200 bg-white flex items-center gap-2"
           >
+            <label
+              className="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl cursor-pointer transition shrink-0"
+              title="Foto anhängen"
+            >
+              <ImagePlus className="w-4 h-4" />
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={e => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  readAndCompressFile(file, (dataUrl, fileName) =>
+                    setPendingPhoto({ dataUrl, name: fileName })
+                  );
+                  e.target.value = '';
+                }}
+              />
+            </label>
             <input
               type="text"
               value={replyText}
@@ -171,7 +227,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
             />
             <button
               type="submit"
-              disabled={!replyText.trim()}
+              disabled={!replyText.trim() && !pendingPhoto}
               className="px-4 py-2.5 bg-brand-700 hover:bg-brand-800 disabled:opacity-40 text-white font-bold text-xs rounded-xl flex items-center gap-1.5"
             >
               <Send className="w-3.5 h-3.5" />
@@ -180,6 +236,28 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
           </form>
         </div>
       </div>
+
+      {lightboxSrc && (
+        <div
+          onClick={() => setLightboxSrc(null)}
+          className="fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-4"
+        >
+          <div className="relative max-w-3xl max-h-[90vh]" onClick={e => e.stopPropagation()}>
+            <button
+              type="button"
+              onClick={() => setLightboxSrc(null)}
+              className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-white text-slate-900 font-bold shadow flex items-center justify-center"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <img
+              src={lightboxSrc}
+              alt="Foto Großansicht"
+              className="max-h-[85vh] rounded-2xl shadow-2xl object-contain bg-white"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

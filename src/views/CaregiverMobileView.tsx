@@ -21,20 +21,29 @@ import {
   RefreshCw,
   Search,
   Wifi,
-  WifiOff
+  WifiOff,
+  ImagePlus,
+  Maximize2,
+  X,
+  FileText,
+  Printer,
+  Download
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import {
   Absence,
   AppNotification,
+  AppSettings,
   ChatMessage,
   Client,
   Employee,
+  PayrollRecord,
   Shift,
   Tour,
   TourStop
 } from '../types';
 import { calculateEmployeeMonthlyTimeAccount } from '../services/routeOptimizer';
+import { escapeHtml, openPrintableDocument, readAndCompressFile } from '../lib/imageUtils';
 
 interface CaregiverMobileViewProps {
   tours: Tour[];
@@ -44,13 +53,15 @@ interface CaregiverMobileViewProps {
   absences?: Absence[];
   notifications?: AppNotification[];
   messages?: ChatMessage[];
+  payrollRecords?: PayrollRecord[];
+  settings?: AppSettings;
   loggedInEmployeeId?: string;
   initialTourId?: string;
   checklistActivities?: string[];
   onUpdateTour: (tour: Tour) => void;
   onUpdateShift?: (shift: Shift) => void;
   onAddAbsence?: (absence: Absence) => void;
-  onSendMessageToAdmin?: (employeeId: string, text: string) => void;
+  onSendMessageToAdmin?: (employeeId: string, text: string, imageDataUrl?: string, imageName?: string) => void;
   onMarkThreadRead?: (employeeId: string) => void;
   onMarkNotificationRead?: (id: string) => void;
   onMarkAllNotificationsRead?: () => void;
@@ -81,9 +92,13 @@ interface ShiftSignaturePadProps {
 
 const ShiftSignaturePad: React.FC<ShiftSignaturePadProps> = ({ value, onChange }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const fullCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef(false);
+  const fullDrawingRef = useRef(false);
   const hasExistingImage = Boolean(value && value.startsWith('data:image/'));
   const [redrawing, setRedrawing] = useState(!hasExistingImage);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [fullHasStroke, setFullHasStroke] = useState(false);
 
   const fillWhite = (canvas: HTMLCanvasElement | null) => {
     const ctx = canvas?.getContext('2d');
@@ -98,8 +113,14 @@ const ShiftSignaturePad: React.FC<ShiftSignaturePadProps> = ({ value, onChange }
     }
   }, [redrawing]);
 
-  const getPos = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current;
+  useEffect(() => {
+    if (isFullscreen) {
+      fillWhite(fullCanvasRef.current);
+      setFullHasStroke(false);
+    }
+  }, [isFullscreen]);
+
+  const getPos = (e: React.PointerEvent<HTMLCanvasElement>, canvas: HTMLCanvasElement | null) => {
     if (!canvas) return { x: 0, y: 0 };
     const rect = canvas.getBoundingClientRect();
     const scaleX = canvas.width / rect.width;
@@ -110,26 +131,37 @@ const ShiftSignaturePad: React.FC<ShiftSignaturePadProps> = ({ value, onChange }
     };
   };
 
-  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current;
+  const handlePointerDown = (
+    e: React.PointerEvent<HTMLCanvasElement>,
+    ref: React.RefObject<HTMLCanvasElement | null>,
+    flagRef: React.MutableRefObject<boolean>,
+    onStroke?: () => void
+  ) => {
+    const canvas = ref.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    drawingRef.current = true;
-    const { x, y } = getPos(e);
+    flagRef.current = true;
+    const { x, y } = getPos(e, canvas);
     ctx.beginPath();
     ctx.moveTo(x, y);
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 3.5;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#000000';
+    ctx.strokeStyle = '#0f172a';
+    onStroke?.();
   };
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!drawingRef.current) return;
-    const ctx = canvasRef.current?.getContext('2d');
-    if (!ctx) return;
-    const { x, y } = getPos(e);
+  const handlePointerMove = (
+    e: React.PointerEvent<HTMLCanvasElement>,
+    ref: React.RefObject<HTMLCanvasElement | null>,
+    flagRef: React.MutableRefObject<boolean>
+  ) => {
+    if (!flagRef.current) return;
+    const canvas = ref.current;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
+    const { x, y } = getPos(e, canvas);
     ctx.lineTo(x, y);
     ctx.stroke();
   };
@@ -149,51 +181,141 @@ const ShiftSignaturePad: React.FC<ShiftSignaturePadProps> = ({ value, onChange }
     onChange(undefined);
   };
 
-  return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between">
-        <span className="text-[10px] font-bold text-slate-700 flex items-center gap-1">
-          <PenLine className="w-3 h-3 text-brand-600" />
-          Unterschrift Klient (mit dem Finger unterschreiben)
-        </span>
-        <button
-          type="button"
-          onClick={handleClear}
-          className="text-[10px] font-bold text-slate-500 hover:text-rose-600 px-1.5 py-0.5 rounded bg-white border border-slate-200"
-        >
-          Löschen
-        </button>
-      </div>
+  const handleAcceptFullscreen = () => {
+    const canvas = fullCanvasRef.current;
+    if (canvas && fullHasStroke) {
+      onChange(canvas.toDataURL('image/png'));
+      setRedrawing(false);
+    }
+    setIsFullscreen(false);
+  };
 
-      {hasExistingImage && !redrawing ? (
-        <div className="bg-white border border-emerald-200 rounded-lg p-2 flex flex-col items-center gap-1">
-          <img src={value} alt="Unterschrift Klient" className="max-h-20 object-contain" />
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
+          <PenLine className="w-3.5 h-3.5 text-brand-600" />
+          Unterschrift Klient (mit Finger unterschreiben)
+        </span>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setIsFullscreen(true)}
+            className="text-[10px] font-bold text-brand-700 hover:bg-brand-50 px-2 py-1 rounded-lg bg-white border border-brand-200 inline-flex items-center gap-1"
+          >
+            <Maximize2 className="w-3 h-3" />
+            <span>Großfeld</span>
+          </button>
           <button
             type="button"
             onClick={handleClear}
-            className="text-[10px] font-semibold text-brand-700 underline"
+            className="text-[10px] font-bold text-slate-500 hover:text-rose-600 px-2 py-1 rounded-lg bg-white border border-slate-200"
           >
-            Neu unterschreiben
+            Löschen
           </button>
         </div>
+      </div>
+
+      {hasExistingImage && !redrawing ? (
+        <div className="bg-white border border-emerald-200 rounded-xl p-2.5 flex flex-col items-center gap-1.5">
+          <img src={value} alt="Unterschrift Klient" className="max-h-28 object-contain" />
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={handleClear}
+              className="text-[11px] font-semibold text-brand-700 underline"
+            >
+              Neu unterschreiben
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsFullscreen(true)}
+              className="text-[11px] font-semibold text-slate-600 underline"
+            >
+              Im Großfeld neu
+            </button>
+          </div>
+        </div>
       ) : (
-        <div className="relative bg-white border-2 border-dashed border-slate-300 rounded-xl overflow-hidden">
+        <div className="relative bg-white border-2 border-dashed border-slate-300 rounded-2xl overflow-hidden overscroll-contain">
           <canvas
             ref={canvasRef}
-            width={340}
-            height={110}
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
+            width={640}
+            height={260}
+            onPointerDown={e => handlePointerDown(e, canvasRef, drawingRef)}
+            onPointerMove={e => handlePointerMove(e, canvasRef, drawingRef)}
             onPointerUp={finishStroke}
             onPointerCancel={finishStroke}
             style={{ touchAction: 'none', backgroundColor: '#ffffff' }}
-            className="w-full h-28 block cursor-crosshair bg-white"
+            className="w-full h-48 block cursor-crosshair bg-white"
           />
           {!value && (
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-[10px] text-slate-400">
-              Hier mit dem Finger unterschreiben
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-xs text-slate-400">
+              <span>Hier groß mit dem Finger unterschreiben</span>
+              <span className="text-[10px] text-slate-300 mt-0.5">oder oben auf „Großfeld“ tippen</span>
             </div>
           )}
+        </div>
+      )}
+
+      {isFullscreen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/85 backdrop-blur-xs flex flex-col p-3 sm:p-6">
+          <div className="bg-white rounded-3xl flex-1 flex flex-col overflow-hidden shadow-2xl border border-slate-200">
+            <div className="px-4 py-3 bg-brand-700 text-white flex items-center justify-between">
+              <div>
+                <div className="text-sm font-bold">Großes Unterschriftenfeld</div>
+                <div className="text-[11px] text-blue-100">
+                  Bequem mit dem Finger unterschreiben – danach auf „Übernehmen“ tippen
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsFullscreen(false)}
+                className="p-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1 p-3 bg-slate-100 flex flex-col overscroll-contain">
+              <canvas
+                ref={fullCanvasRef}
+                width={960}
+                height={480}
+                onPointerDown={e =>
+                  handlePointerDown(e, fullCanvasRef, fullDrawingRef, () => setFullHasStroke(true))
+                }
+                onPointerMove={e => handlePointerMove(e, fullCanvasRef, fullDrawingRef)}
+                onPointerUp={() => {
+                  fullDrawingRef.current = false;
+                }}
+                onPointerCancel={() => {
+                  fullDrawingRef.current = false;
+                }}
+                style={{ touchAction: 'none', backgroundColor: '#ffffff' }}
+                className="w-full flex-1 rounded-2xl border-2 border-dashed border-slate-300 bg-white cursor-crosshair"
+              />
+            </div>
+            <div className="px-4 py-3 bg-white border-t border-slate-200 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  fillWhite(fullCanvasRef.current);
+                  setFullHasStroke(false);
+                }}
+                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs"
+              >
+                Löschen
+              </button>
+              <button
+                type="button"
+                disabled={!fullHasStroke}
+                onClick={handleAcceptFullscreen}
+                className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-bold text-xs"
+              >
+                ✓ Unterschrift übernehmen
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
@@ -208,6 +330,8 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
   absences = [],
   notifications = [],
   messages = [],
+  payrollRecords = [],
+  settings,
   loggedInEmployeeId,
   initialTourId,
   checklistActivities,
@@ -281,8 +405,11 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
   const [reqEndDate, setReqEndDate] = useState(() => toIsoDate(new Date()));
   const [reqNote, setReqNote] = useState('');
   const [reqEau, setReqEau] = useState(true);
+  const [reqPhoto, setReqPhoto] = useState<{ dataUrl: string; name: string } | null>(null);
   const [reqSentMsg, setReqSentMsg] = useState<string | null>(null);
   const [msgText, setMsgText] = useState('');
+  const [pendingChatPhoto, setPendingChatPhoto] = useState<{ dataUrl: string; name: string } | null>(null);
+  const [chatLightboxSrc, setChatLightboxSrc] = useState<string | null>(null);
 
   useEffect(() => {
     setCheckedServices(currentStop?.completedServices || []);
@@ -373,6 +500,16 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
         (requestFormType === 'Urlaub' ? 'Urlaubsantrag über Pfleger-App' : 'Krankmeldung über Pfleger-App')
     });
 
+    if (reqPhoto && onSendMessageToAdmin) {
+      const label = requestFormType === 'Krankheit' ? 'Krankmeldung / eAU-Beleg' : 'Urlaubsantrag';
+      onSendMessageToAdmin(
+        currentEmployeeId,
+        `${label} (${reqStartDate} – ${reqEndDate})${reqNote.trim() ? `: ${reqNote.trim()}` : ''}`,
+        reqPhoto.dataUrl,
+        reqPhoto.name
+      );
+    }
+
     setReqSentMsg(
       requestFormType === 'Urlaub'
         ? 'Urlaubsantrag an Mehtap Sarac gesendet!'
@@ -380,6 +517,7 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
     );
     setRequestFormType('none');
     setReqNote('');
+    setReqPhoto(null);
     setTimeout(() => setReqSentMsg(null), 4000);
   };
 
@@ -572,7 +710,7 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                   { id: 'week', label: 'Woche' },
                   { id: 'month', label: 'Monat' },
                   { id: 'clients', label: `Klienten (${myClients.length})` },
-                  { id: 'hours_leave', label: 'Stunden' }
+                  { id: 'hours_leave', label: 'Stunden/Lohn' }
                 ] as const
               ).map(t => (
                 <button
@@ -1362,6 +1500,129 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                   </div>
                 )}
 
+                {/* Meine Lohnabrechnungen (automatisch freigegeben) */}
+                {(() => {
+                  const myPayslips = payrollRecords
+                    .filter(
+                      r =>
+                        r.employeeId === currentEmployeeId &&
+                        (r.publishedToApp || r.status === 'freigegeben')
+                    )
+                    .sort((a, b) => b.month.localeCompare(a.month));
+
+                  const openPayslipPrint = (rec: PayrollRecord) => {
+                    const company = settings?.companyName || 'A-CURA Ambulanter Betreuungsdienst';
+                    const addr = `${settings?.address || 'Ostendstraße 10'}, ${settings?.zip || '35584'} ${settings?.city || 'Wetzlar'}`;
+                    openPrintableDocument(
+                      `Lohnabrechnung ${rec.month} - ${driver?.name || ''}`,
+                      `<div class="header">
+                        <div>
+                          <div class="brand">${escapeHtml(company)}</div>
+                          <div class="muted">${escapeHtml(addr)} · Tel: ${escapeHtml(settings?.phone || '06441 / 7869627')}</div>
+                        </div>
+                        <div style="text-align:right">
+                          <strong>Lohnabrechnung ${escapeHtml(rec.month)}</strong><br/>
+                          <span class="muted">Freigegeben am ${rec.publishedAt ? new Date(rec.publishedAt).toLocaleDateString('de-DE') : rec.payoutDate}</span>
+                        </div>
+                      </div>
+                      <div class="box">
+                        <h3>Mitarbeiterin</h3>
+                        <div><strong>${escapeHtml(driver?.name || '')}</strong> · ${escapeHtml(driver?.role || '')}</div>
+                        <div class="muted">${escapeHtml(driver?.address || '')} · StKl. ${escapeHtml(driver?.taxClass || 'I')} · ${escapeHtml(driver?.healthInsurance || 'AOK Hessen')}</div>
+                      </div>
+                      <div class="box">
+                        <h3>Abrechnungsdetails</h3>
+                        <table>
+                          <tr><th>Sollstunden / Iststunden</th><td>${rec.baseHours} h / ${rec.actualHours} h</td></tr>
+                          <tr><th>Stundenlohn</th><td>${rec.hourlyWage.toFixed(2)} €</td></tr>
+                          <tr><th>Grundbrutto</th><td>${rec.baseGross.toFixed(2)} €</td></tr>
+                          <tr><th>SFN-Zuschläge (§ 3b EStG)</th><td>${rec.sfnBonuses.toFixed(2)} €</td></tr>
+                          <tr><th>Gesamtbrutto</th><td><strong>${rec.totalGross.toFixed(2)} €</strong></td></tr>
+                          <tr><th>Netto-Auszahlung (ca.)</th><td><strong>${rec.estimatedNet.toFixed(2)} €</strong></td></tr>
+                          <tr><th>Auszahlungsdatum</th><td>${escapeHtml(rec.payoutDate)}</td></tr>
+                        </table>
+                      </div>`
+                    );
+                  };
+
+                  return (
+                    <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-slate-900 flex items-center gap-1.5">
+                          <FileText className="w-3.5 h-3.5 text-brand-600" />
+                          <span>Meine Lohnabrechnungen</span>
+                        </span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-brand-50 text-brand-700">
+                          {myPayslips.length} verfügbar
+                        </span>
+                      </div>
+
+                      {myPayslips.length === 0 ? (
+                        <div className="text-[11px] text-slate-500 bg-slate-50 border border-slate-100 rounded-lg p-2.5 leading-relaxed">
+                          Noch keine Lohnabrechnung freigegeben. Sobald Mehtap Sarac deine monatliche Abrechnung freigibt, erscheint sie automatisch hier.
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          {myPayslips.map(rec => (
+                            <div
+                              key={rec.id}
+                              className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2"
+                            >
+                              <div className="flex items-center justify-between">
+                                <div>
+                                  <div className="font-bold text-slate-900 text-xs">
+                                    Monat {rec.month}
+                                  </div>
+                                  <div className="text-[10px] text-slate-500">
+                                    {rec.actualHours}h / {rec.baseHours}h · Auszahlung: {rec.payoutDate}
+                                  </div>
+                                </div>
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                                  Freigegeben
+                                </span>
+                              </div>
+                              <div className="grid grid-cols-2 gap-2 text-[11px] bg-white p-2 rounded-lg border border-slate-200">
+                                <div>
+                                  <div className="text-[9px] text-slate-400">Gesamtbrutto</div>
+                                  <div className="font-mono font-bold text-slate-800">
+                                    {rec.totalGross.toFixed(2)} €
+                                  </div>
+                                </div>
+                                <div>
+                                  <div className="text-[9px] text-slate-400">Netto (ca.)</div>
+                                  <div className="font-mono font-bold text-brand-700">
+                                    {rec.estimatedNet.toFixed(2)} €
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="flex flex-wrap gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => openPayslipPrint(rec)}
+                                  className="flex-1 py-1.5 px-2.5 bg-brand-700 hover:bg-brand-800 text-white font-bold rounded-lg text-[10px] inline-flex items-center justify-center gap-1"
+                                >
+                                  <Printer className="w-3 h-3" />
+                                  <span>Lohnschein PDF / Drucken</span>
+                                </button>
+                                {rec.payslipDocument && (
+                                  <a
+                                    href={rec.payslipDocument.dataUrl}
+                                    download={rec.payslipDocument.fileName || `Lohnabrechnung_${rec.month}.pdf`}
+                                    className="py-1.5 px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-[10px] inline-flex items-center justify-center gap-1"
+                                  >
+                                    <Download className="w-3 h-3" />
+                                    <span>Beleg</span>
+                                  </a>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+
                 {/* Resturlaub & Buttons */}
                 <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-2.5">
                   <div className="flex items-center justify-between">
@@ -1447,6 +1708,41 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                       placeholder="Bemerkung (optional)..."
                       className="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-[11px]"
                     />
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer">
+                        <ImagePlus className="w-3.5 h-3.5 text-brand-600" />
+                        <span>{reqPhoto ? 'Foto ersetzen' : 'Foto / Beleg anhängen'}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={e => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            readAndCompressFile(file, (dataUrl, fileName) =>
+                              setReqPhoto({ dataUrl, name: fileName })
+                            );
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                      {reqPhoto && (
+                        <div className="flex items-center gap-1.5">
+                          <img
+                            src={reqPhoto.dataUrl}
+                            alt={reqPhoto.name}
+                            className="h-8 w-8 rounded object-cover border border-slate-200"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setReqPhoto(null)}
+                            className="text-rose-600 p-0.5"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
                     <button
                       type="submit"
                       className="w-full py-2 bg-brand-700 hover:bg-brand-800 text-white font-bold rounded-xl"
@@ -1460,9 +1756,16 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                 <form
                   onSubmit={e => {
                     e.preventDefault();
-                    if (!msgText.trim() || !currentEmployeeId || !onSendMessageToAdmin) return;
-                    onSendMessageToAdmin(currentEmployeeId, msgText.trim());
+                    if ((!msgText.trim() && !pendingChatPhoto) || !currentEmployeeId || !onSendMessageToAdmin)
+                      return;
+                    onSendMessageToAdmin(
+                      currentEmployeeId,
+                      msgText.trim(),
+                      pendingChatPhoto?.dataUrl,
+                      pendingChatPhoto?.name
+                    );
                     setMsgText('');
+                    setPendingChatPhoto(null);
                   }}
                   className="bg-white p-3 rounded-xl border border-slate-200 space-y-2"
                 >
@@ -1476,7 +1779,7 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                     </span>
                   </div>
 
-                  <div className="max-h-36 overflow-y-auto space-y-1.5 bg-slate-50 p-2 rounded-lg border border-slate-100">
+                  <div className="max-h-44 overflow-y-auto space-y-1.5 bg-slate-50 p-2 rounded-lg border border-slate-100">
                     {myChatMessages.length === 0 ? (
                       <div className="text-[10px] text-slate-400 text-center py-2">
                         Noch keine Nachrichten. Verlauf wird gespeichert.
@@ -1503,7 +1806,20 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                                   minute: '2-digit'
                                 })}
                               </div>
-                              <div>{m.text}</div>
+                              {m.imageDataUrl && (
+                                <button
+                                  type="button"
+                                  onClick={() => setChatLightboxSrc(m.imageDataUrl || null)}
+                                  className="block my-1 rounded-lg overflow-hidden border border-black/10"
+                                >
+                                  <img
+                                    src={m.imageDataUrl}
+                                    alt={m.imageName || 'Foto'}
+                                    className="max-h-36 w-auto object-cover"
+                                  />
+                                </button>
+                              )}
+                              {m.text && <div>{m.text}</div>}
                             </div>
                           </div>
                         );
@@ -1511,7 +1827,46 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                     )}
                   </div>
 
+                  {pendingChatPhoto && (
+                    <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg p-1.5">
+                      <img
+                        src={pendingChatPhoto.dataUrl}
+                        alt={pendingChatPhoto.name}
+                        className="h-10 w-10 rounded object-cover"
+                      />
+                      <span className="text-[10px] text-slate-600 truncate flex-1">
+                        {pendingChatPhoto.name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setPendingChatPhoto(null)}
+                        className="p-1 text-slate-400 hover:text-rose-600"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+
                   <div className="flex items-center gap-1.5">
+                    <label
+                      className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg cursor-pointer shrink-0"
+                      title="Foto aufnehmen oder anhängen"
+                    >
+                      <ImagePlus className="w-4 h-4 text-brand-600" />
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={e => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          readAndCompressFile(file, (dataUrl, fileName) =>
+                            setPendingChatPhoto({ dataUrl, name: fileName })
+                          );
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
                     <input
                       type="text"
                       value={msgText}
@@ -1521,13 +1876,35 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                     />
                     <button
                       type="submit"
-                      disabled={!msgText.trim()}
+                      disabled={!msgText.trim() && !pendingChatPhoto}
                       className="p-2 bg-brand-700 hover:bg-brand-800 disabled:opacity-40 text-white font-bold rounded-lg"
                     >
                       <Send className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </form>
+
+                {chatLightboxSrc && (
+                  <div
+                    onClick={() => setChatLightboxSrc(null)}
+                    className="fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-4"
+                  >
+                    <div className="relative max-w-lg max-h-[85vh]" onClick={e => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        onClick={() => setChatLightboxSrc(null)}
+                        className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-white text-slate-900 shadow flex items-center justify-center"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                      <img
+                        src={chatLightboxSrc}
+                        alt="Foto Vorschau"
+                        className="max-h-[80vh] rounded-2xl bg-white object-contain"
+                      />
+                    </div>
+                  </div>
+                )}
 
                 {/* My Requests History */}
                 <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-2">

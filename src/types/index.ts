@@ -21,6 +21,22 @@ export interface EmployeeDocuments {
   ersteHilfe: boolean;
   bgwUnterweisung: boolean;
   fuehrerschein: boolean;
+  krankenversicherungskarte?: boolean;
+  sozialversicherungsausweis?: boolean;
+  steuerIdMeldung?: boolean;
+}
+
+export interface StoredDocumentFile {
+  dataUrl: string;
+  fileName: string;
+  uploadedAt: string;
+}
+
+export interface DigitalSignatureRecord {
+  dataUrl: string;
+  signedAt: string;
+  signedBy: string;
+  docs: string[];
 }
 
 export interface Employee {
@@ -36,6 +52,10 @@ export interface Employee {
   lat?: number;
   lng?: number;
   contractHours: number; // e.g. 38.5
+  birthDate?: string; // YYYY-MM-DD
+  birthPlace?: string;
+  nationality?: string;
+  maritalStatus?: string;
   entryDate?: string; // YYYY-MM-DD Eintrittsdatum
   exitDate?: string; // YYYY-MM-DD Austrittsdatum
   availableDays?: ('Mo' | 'Di' | 'Mi' | 'Do' | 'Fr' | 'Sa' | 'So')[];
@@ -52,9 +72,14 @@ export interface Employee {
   allergiesNotes?: string;
   employmentType?: 'Minijob' | 'Teilzeit' | 'Vollzeit';
   taxClass?: 'I' | 'II' | 'III' | 'IV' | 'V' | 'VI';
+  taxId?: string;
+  socialSecurityNumber?: string;
   healthInsurance?: string;
   iban?: string;
+  bankName?: string;
   documents?: EmployeeDocuments;
+  documentFiles?: Partial<Record<keyof EmployeeDocuments, StoredDocumentFile>>;
+  digitalSignature?: DigitalSignatureRecord;
 }
 
 export interface ClientDocuments {
@@ -79,6 +104,7 @@ export interface Client {
   lat: number;
   lng: number;
   phone: string;
+  email?: string;
   emergencyContact: {
     name: string;
     phone: string;
@@ -111,6 +137,7 @@ export interface Client {
   documents?: ClientDocuments;
   erstgespraechDone?: boolean;
   erstgespraechPhoto?: string; // Base64 Data-URL
+  documentPhotos?: Partial<Record<keyof ClientDocuments | 'pflegebescheid' | 'krankenkassenkarte', StoredDocumentFile>>;
   digitalSignature?: {
     dataUrl: string;
     signedAt: string;
@@ -202,6 +229,9 @@ export interface PayrollRecord {
   employerTotal: number;
   payoutDate: string;
   status: 'entwurf' | 'geprüft' | 'freigegeben';
+  publishedToApp?: boolean;
+  publishedAt?: string;
+  payslipDocument?: StoredDocumentFile;
 }
 
 export interface AppNotification {
@@ -210,7 +240,7 @@ export interface AppNotification {
   employeeId?: string;
   title: string;
   message: string;
-  type: 'shift_change' | 'vacation_request' | 'vacation_status' | 'sick_report' | 'employee_message';
+  type: 'shift_change' | 'vacation_request' | 'vacation_status' | 'sick_report' | 'employee_message' | 'payslip_ready';
   createdAt: string;
   read: boolean;
 }
@@ -221,6 +251,8 @@ export interface ChatMessage {
   senderRole: 'admin' | 'driver';
   senderName: string;
   text: string;
+  imageDataUrl?: string;
+  imageName?: string;
   createdAt: string;
   readByAdmin: boolean;
   readByEmployee: boolean;

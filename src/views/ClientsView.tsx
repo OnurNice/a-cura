@@ -24,16 +24,20 @@ import {
   Trash2,
   AlertTriangle,
   PenLine,
-  RotateCcw
+  RotateCcw,
+  Printer,
+  Mail
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { Client, ClientDocuments, Employee } from '../types';
+import { AppSettings, Client, ClientDocuments, Employee, StoredDocumentFile } from '../types';
 import { INITIAL_PFLEGEKASSEN } from '../data/pflegekassen';
 import { calculateEmployeeAssignedHours, suggestBestDriversForClient } from '../services/routeOptimizer';
+import { escapeHtml, openPrintableDocument, readAndCompressFile } from '../lib/imageUtils';
 
 interface ClientsViewProps {
   clients: Client[];
   employees: Employee[];
+  settings?: AppSettings;
   quickNotes?: string[];
   onAddClient: (client: Client) => void;
   onUpdateClient: (client: Client) => void;
@@ -56,6 +60,7 @@ const PFLEGEKASSEN_LIST = INITIAL_PFLEGEKASSEN.map(k => k.name);
 export const ClientsView: React.FC<ClientsViewProps> = ({
   clients,
   employees,
+  settings,
   quickNotes = ['Kunde ist im Urlaub', 'Nur vormittags', 'Nur ab 10 Uhr'],
   onAddClient,
   onUpdateClient,
@@ -82,12 +87,15 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     'vollmacht'
   ]);
   const [signedByName, setSignedByName] = useState('');
+  const [signClientEmail, setSignClientEmail] = useState('');
   const [hasDrawnSignature, setHasDrawnSignature] = useState(false);
   const signCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const isDrawingRef = useRef(false);
 
   const openSignModal = (client: Client) => {
+    setSelectedClientId(client.id);
     setSignedByName(client.name);
+    setSignClientEmail(client.email || '');
     setHasDrawnSignature(false);
     setSignDocs([
       'kundenfragebogen',
@@ -100,32 +108,97 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     setIsSignModalOpen(true);
   };
 
-  const getCanvasPoint = (e: React.MouseEvent | React.TouchEvent) => {
+  const DOC_LABEL_MAP: Record<keyof ClientDocuments, string> = {
+    kundenfragebogen: 'Kundenfragebogen',
+    leistungsvereinbarung: 'Leistungsvereinbarung',
+    betreuungsvereinbarung: 'Beratungs- & Betreuungsvereinbarung',
+    abtretungserklaerung: 'Abtretungserklärung (§ 45b SGB XI)',
+    agb: 'AGBs & Dokumentenerhalt',
+    vollmacht: 'Vollmacht'
+  };
+
+  const printClientContract = (client: Client) => {
+    const company = settings?.companyName || 'A-CURA Ambulanter Betreuungsdienst';
+    const addr = `${settings?.address || 'Ostendstraße 10'}, ${settings?.zip || '35584'} ${settings?.city || 'Wetzlar'}`;
+    const docNames = (client.digitalSignature?.docs || signDocs).map(k => DOC_LABEL_MAP[k] || k);
+    openPrintableDocument(
+      `Beratungs- & Betreuungsvereinbarung - ${client.name}`,
+      `<div class="header">
+        <div>
+          <div class="brand">${escapeHtml(company)}</div>
+          <div class="muted">${escapeHtml(addr)} · IK: ${escapeHtml(settings?.ikNumber || '460616286')} · Tel: ${escapeHtml(settings?.phone || '06441 / 7869627')}</div>
+        </div>
+        <div style="text-align:right">
+          <strong>Beratungs- &amp; Betreuungsvereinbarung</strong><br/>
+          <span class="muted">Datum: ${new Date().toLocaleDateString('de-DE')}</span>
+        </div>
+      </div>
+      <div class="box">
+        <h3>Klientendaten</h3>
+        <table>
+          <tr><th>Name</th><td><strong>${escapeHtml(client.name)}</strong>${client.birthDate ? ` (geb. ${new Date(client.birthDate + 'T12:00:00').toLocaleDateString('de-DE')})` : ''}</td></tr>
+          <tr><th>Anschrift</th><td>${escapeHtml(`${client.address}, ${client.zip} ${client.city}`)}</td></tr>
+          <tr><th>Pflegegrad / Kasse</th><td>Pflegegrad ${client.careLevel} · ${escapeHtml(client.healthInsurance)} (${escapeHtml(client.insuranceNumber || '—')})</td></tr>
+          <tr><th>Telefon / E-Mail</th><td>${escapeHtml(client.phone || '—')} · ${escapeHtml(client.email || signClientEmail || '—')}</td></tr>
+          <tr><th>Vereinbarte Leistungen</th><td>${escapeHtml(client.sgbXI_Services.join(', '))}</td></tr>
+          <tr><th>Besuchszeiten</th><td>${escapeHtml(client.visitDays.join(', '))} · ${escapeHtml(client.preferredTime)} (${client.durationMinutes} Min.)</td></tr>
+        </table>
+      </div>
+      <div class="box">
+        <h3>Unterzeichnete Vertragsunterlagen</h3>
+        <ul>${docNames.map(n => `<li>✓ ${escapeHtml(n)}</li>`).join('')}</ul>
+        <p class="muted">Entlastungsbudget nach § 45b SGB XI: ${settings?.budget45bEuro ?? 131} € / Monat.</p>
+      </div>
+      ${
+        client.digitalSignature
+          ? `<div class="sig-box">
+              <strong>Digitale Unterschrift (vor Ort am Laptop / Gerät erfasst):</strong><br/>
+              <span class="muted">Unterzeichnet von ${escapeHtml(client.digitalSignature.signedBy)} am ${new Date(client.digitalSignature.signedAt).toLocaleString('de-DE')}</span>
+              <img class="sig-img" src="${client.digitalSignature.dataUrl}" alt="Unterschrift" />
+            </div>`
+          : ''
+      }`
+    );
+  };
+
+  const sendContractByEmail = (client: Client) => {
+    const recipient = (signClientEmail || client.email || '').trim();
+    const docNames = (client.digitalSignature?.docs || signDocs).map(k => DOC_LABEL_MAP[k] || k);
+    const subject = encodeURIComponent(
+      `Ihre Beratungs- & Betreuungsvereinbarung – ${settings?.companyName || 'A-CURA'}`
+    );
+    const body = encodeURIComponent(
+      `Guten Tag ${client.name},\n\nvielen Dank für das heutige Beratungsgespräch.\n\nHiermit bestätigen wir Ihre digital unterzeichneten Unterlagen:\n${docNames.map(d => `- ${d}`).join('\n')}\n\nVereinbarte Leistungen: ${client.sgbXI_Services.join(', ')}\nBesuchstage: ${client.visitDays.join(', ')} (${client.preferredTime})\nPflegekasse: ${client.healthInsurance} (Pflegegrad ${client.careLevel})\n\n(Das unterschriebene PDF-Dokument können wir Ihnen direkt anhängen.)\n\nMit freundlichen Grüßen\n${settings?.ownerName || 'Mehtap Sarac'}\n${settings?.companyName || 'A-CURA Ambulanter Betreuungsdienst'}\nTel: ${settings?.phone || '06441 / 7869627'}`
+    );
+    window.location.href = `mailto:${encodeURIComponent(recipient)}?subject=${subject}&body=${body}`;
+  };
+
+  const getCanvasPoint = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = signCanvasRef.current;
     if (!canvas) return { x: 0, y: 0 };
     const rect = canvas.getBoundingClientRect();
-    const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
-    const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
     return {
-      x: ((clientX - rect.left) / rect.width) * canvas.width,
-      y: ((clientY - rect.top) / rect.height) * canvas.height
+      x: ((e.clientX - rect.left) / rect.width) * canvas.width,
+      y: ((e.clientY - rect.top) / rect.height) * canvas.height
     };
   };
 
-  const startDrawing = (e: React.MouseEvent | React.TouchEvent) => {
+  const startDrawing = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = signCanvasRef.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
     isDrawingRef.current = true;
     const { x, y } = getCanvasPoint(e);
     ctx.beginPath();
     ctx.moveTo(x, y);
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 3;
     ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
     ctx.strokeStyle = '#0f172a';
   };
 
-  const drawMove = (e: React.MouseEvent | React.TouchEvent) => {
+  const drawMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!isDrawingRef.current) return;
     const canvas = signCanvasRef.current;
     const ctx = canvas?.getContext('2d');
@@ -164,8 +237,9 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     signDocs.forEach(k => {
       updatedDocs[k] = true;
     });
-    onUpdateClient({
+    const updatedClient: Client = {
       ...selectedClient,
+      email: signClientEmail.trim() || selectedClient.email,
       documents: updatedDocs,
       digitalSignature: {
         dataUrl,
@@ -173,9 +247,9 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
         signedBy: signedByName.trim() || selectedClient.name,
         docs: signDocs
       }
-    });
+    };
+    onUpdateClient(updatedClient);
     confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
-    setIsSignModalOpen(false);
   };
 
   // Client wizard form state
@@ -188,6 +262,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
   const [newZip, setNewZip] = useState('35578');
   const [newCity, setNewCity] = useState('Wetzlar');
   const [newPhone, setNewPhone] = useState('');
+  const [newEmail, setNewEmail] = useState('');
   const [newKeyPin, setNewKeyPin] = useState('');
   const [newContactName, setNewContactName] = useState('');
   const [newContactPhone, setNewContactPhone] = useState('');
@@ -221,6 +296,9 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
   const [newAssignedDriverId, setNewAssignedDriverId] = useState<string>('');
   const [newErstgespraechDone, setNewErstgespraechDone] = useState(false);
   const [newErstgespraechPhoto, setNewErstgespraechPhoto] = useState<string | undefined>(undefined);
+  const [newDocPhotos, setNewDocPhotos] = useState<
+    Partial<Record<keyof ClientDocuments | 'pflegebescheid' | 'krankenkassenkarte', StoredDocumentFile>>
+  >({});
   const [wizardCoords, setWizardCoords] = useState<{ lat: number; lng: number }>({ lat: 50.562, lng: 8.505 });
 
   const driverOptions = employees.filter(e => e.status === 'active');
@@ -275,6 +353,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     setNewZip('35578');
     setNewCity('Wetzlar');
     setNewPhone('');
+    setNewEmail('');
     setNewKeyPin('');
     setNewContactName('');
     setNewContactPhone('');
@@ -291,6 +370,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     setNewAssignedDriverId('');
     setNewErstgespraechDone(false);
     setNewErstgespraechPhoto(undefined);
+    setNewDocPhotos({});
     setWizardCoords({ lat: 50.562, lng: 8.505 });
     setWizardStep(1);
     setIsAddModalOpen(true);
@@ -307,6 +387,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     setNewZip(client.zip || '35578');
     setNewCity(client.city || 'Wetzlar');
     setNewPhone(client.phone || '');
+    setNewEmail(client.email || '');
     setNewKeyPin(client.keyBox?.pinCode || '');
     setNewContactName(client.emergencyContact?.name || '');
     setNewContactPhone(client.emergencyContact?.phone || '');
@@ -327,19 +408,14 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     setNewAssignedDriverId(client.assignedDriverId || '');
     setNewErstgespraechDone(Boolean(client.erstgespraechDone));
     setNewErstgespraechPhoto(client.erstgespraechPhoto);
+    setNewDocPhotos(client.documentPhotos || {});
     setWizardCoords({ lat: client.lat || 50.562, lng: client.lng || 8.505 });
     setWizardStep(1);
     setIsAddModalOpen(true);
   };
 
-  const readImageAsDataUrl = (file: File, onDone: (dataUrl: string) => void) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        onDone(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+  const readImageAsDataUrl = (file: File, onDone: (dataUrl: string, fileName: string) => void) => {
+    readAndCompressFile(file, onDone);
   };
 
   const handleWizardNext = async () => {
@@ -371,7 +447,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     setWizardStep((wizardStep + 1) as 2 | 3);
   };
 
-  const handleCreateClient = async (andScheduleToRoster = false) => {
+  const handleCreateClient = async (andScheduleToRoster = false, andSignNow = false) => {
     if (!newName.trim()) return;
 
     const existing = editingClientId ? clients.find(c => c.id === editingClientId) : null;
@@ -401,8 +477,10 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
       ])
     );
 
+    let savedClientObj: Client;
+
     if (existing) {
-      const updated: Client = {
+      savedClientObj = {
         ...existing,
         name: newName.trim(),
         birthDate: newBirthDate || undefined,
@@ -415,6 +493,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
         lat,
         lng,
         phone: newPhone,
+        email: newEmail.trim() || undefined,
         emergencyContact: {
           name: newContactName.trim(),
           phone: newContactPhone.trim(),
@@ -433,18 +512,19 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
         assignedDriverId: newAssignedDriverId || undefined,
         erstgespraechDone: newErstgespraechDone,
         erstgespraechPhoto: newErstgespraechPhoto,
+        documentPhotos: newDocPhotos,
         pets: {
           hasPet: newHasPet,
           details: newHasPet ? newPetDetails.trim() || undefined : undefined
         },
         sgbXI_Services: services
       };
-      onUpdateClient(updated);
+      onUpdateClient(savedClientObj);
       if (andScheduleToRoster) {
-        onScheduleClientToRoster?.(updated);
+        onScheduleClientToRoster?.(savedClientObj);
       }
     } else {
-      const newClientObj: Client = {
+      savedClientObj = {
         id: `cl-${Date.now()}`,
         name: newName.trim(),
         birthDate: newBirthDate || undefined,
@@ -457,6 +537,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
         lat,
         lng,
         phone: newPhone,
+        email: newEmail.trim() || undefined,
         emergencyContact: {
           name: newContactName.trim(),
           phone: newContactPhone.trim(),
@@ -476,6 +557,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
         assignedDriverId: newAssignedDriverId || undefined,
         erstgespraechDone: newErstgespraechDone,
         erstgespraechPhoto: newErstgespraechPhoto,
+        documentPhotos: newDocPhotos,
         pets: {
           hasPet: newHasPet,
           details: newHasPet ? newPetDetails.trim() || undefined : undefined
@@ -494,15 +576,18 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
           vollmacht: false
         }
       };
-      onAddClient(newClientObj);
-      setSelectedClientId(newClientObj.id);
+      onAddClient(savedClientObj);
+      setSelectedClientId(savedClientObj.id);
       confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
       if (andScheduleToRoster) {
-        onScheduleClientToRoster?.(newClientObj);
+        onScheduleClientToRoster?.(savedClientObj);
       }
     }
 
     setIsAddModalOpen(false);
+    if (andSignNow) {
+      openSignModal(savedClientObj);
+    }
   };
 
   const daysOfWeek = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
@@ -1281,7 +1366,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                     })}
                   </div>
                   {selectedClient.digitalSignature && (
-                    <div className="mt-2 pt-2.5 border-t border-slate-200 flex items-center justify-between gap-3 bg-white p-2.5 rounded-xl border">
+                    <div className="mt-2 pt-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-white p-2.5 rounded-xl border">
                       <div className="text-[11px]">
                         <div className="font-bold text-emerald-800">
                           ✓ Digital unterschrieben von {selectedClient.digitalSignature.signedBy}
@@ -1297,14 +1382,87 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                           })}{' '}
                           · {selectedClient.digitalSignature.docs.length} Dokumente bestätigt
                         </div>
+                        <div className="flex flex-wrap gap-1.5 mt-1.5">
+                          <button
+                            type="button"
+                            onClick={() => printClientContract(selectedClient)}
+                            className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[10px] inline-flex items-center gap-1"
+                          >
+                            <Printer className="w-3 h-3 text-brand-600" />
+                            <span>Vertrag PDF / Drucken</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => sendContractByEmail(selectedClient)}
+                            className="px-2.5 py-1 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-bold text-[10px] inline-flex items-center gap-1"
+                          >
+                            <Mail className="w-3 h-3" />
+                            <span>Per E-Mail senden</span>
+                          </button>
+                        </div>
                       </div>
                       <img
                         src={selectedClient.digitalSignature.dataUrl}
                         alt="Unterschrift"
-                        className="h-10 border border-slate-200 rounded-lg bg-slate-50 px-2"
+                        className="h-12 border border-slate-200 rounded-lg bg-slate-50 px-2"
                       />
                     </div>
                   )}
+
+                  {/* Zusätzliche Vor-Ort-Dokumentenfotos */}
+                  <div className="pt-2 border-t border-slate-200/80 space-y-2">
+                    <div className="text-[11px] font-bold text-slate-700">
+                      Unterlagen direkt vor Ort fotografieren / hochladen:
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(
+                        [
+                          { key: 'pflegebescheid', label: 'Pflegegradbescheid' },
+                          { key: 'krankenkassenkarte', label: 'Krankenkassenkarte' },
+                          { key: 'vollmacht', label: 'Vollmacht' },
+                          { key: 'betreuungsvereinbarung', label: 'Beratungsvereinbarung' }
+                        ] as const
+                      ).map(item => {
+                        const file = selectedClient.documentPhotos?.[item.key];
+                        return (
+                          <label
+                            key={item.key}
+                            className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition ${
+                              file
+                                ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                                : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                            }`}
+                          >
+                            <Camera className="w-3 h-3 text-brand-600" />
+                            <span>{file ? `✓ ${item.label}` : `+ ${item.label}`}</span>
+                            <input
+                              type="file"
+                              accept="image/*,application/pdf"
+                              className="hidden"
+                              onChange={e => {
+                                const f = e.target.files?.[0];
+                                if (!f) return;
+                                readAndCompressFile(f, (dataUrl, fileName) => {
+                                  onUpdateClient({
+                                    ...selectedClient,
+                                    documentPhotos: {
+                                      ...(selectedClient.documentPhotos || {}),
+                                      [item.key]: {
+                                        dataUrl,
+                                        fileName,
+                                        uploadedAt: new Date().toISOString()
+                                      }
+                                    }
+                                  });
+                                });
+                                e.target.value = '';
+                              }}
+                            />
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               );
             })()}
@@ -1576,7 +1734,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                       />
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">Telefonnummer</label>
                       <input
@@ -1584,6 +1742,16 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                         value={newPhone}
                         onChange={e => setNewPhone(e.target.value)}
                         placeholder="06441 / ..."
+                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">E-Mail (für Vertrag per Mail)</label>
+                      <input
+                        type="email"
+                        value={newEmail}
+                        onChange={e => setNewEmail(e.target.value)}
+                        placeholder="kunde@beispiel.de"
                         className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
                       />
                     </div>
@@ -1932,7 +2100,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                     <div className="flex items-center justify-between gap-2">
                       <div className="font-bold text-slate-800 flex items-center gap-1.5">
                         <Camera className="w-3.5 h-3.5 text-brand-600" />
-                        <span>Bild nach Erstgespräch</span>
+                        <span>Bild nach Erstgespräch &amp; Vor-Ort-Fotos</span>
                       </div>
                       <div className="flex items-center gap-1.5">
                         <button
@@ -1949,7 +2117,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                         </button>
                         <label className="px-2.5 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold inline-flex items-center gap-1 cursor-pointer">
                           <Upload className="w-3 h-3" />
-                          <span>{newErstgespraechPhoto ? 'Ersetzen' : 'Upload'}</span>
+                          <span>{newErstgespraechPhoto ? 'Ersetzen' : 'Bild schießen / Upload'}</span>
                           <input
                             type="file"
                             accept="image/*"
@@ -1965,6 +2133,50 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                           />
                         </label>
                       </div>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(
+                        [
+                          { key: 'pflegebescheid', label: 'Pflegebescheid Foto' },
+                          { key: 'krankenkassenkarte', label: 'Kassenkarte Foto' },
+                          { key: 'vollmacht', label: 'Vollmacht Foto' }
+                        ] as const
+                      ).map(docItem => {
+                        const existingPhoto = newDocPhotos[docItem.key];
+                        return (
+                          <label
+                            key={docItem.key}
+                            className={`px-2 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
+                              existingPhoto
+                                ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                                : 'bg-white border-slate-200 text-slate-600'
+                            }`}
+                          >
+                            <Camera className="w-3 h-3 text-brand-600" />
+                            <span>{existingPhoto ? `✓ ${docItem.label}` : `+ ${docItem.label}`}</span>
+                            <input
+                              type="file"
+                              accept="image/*,application/pdf"
+                              className="hidden"
+                              onChange={e => {
+                                const file = e.target.files?.[0];
+                                if (!file) return;
+                                readAndCompressFile(file, (dataUrl, fileName) => {
+                                  setNewDocPhotos(prev => ({
+                                    ...prev,
+                                    [docItem.key]: {
+                                      dataUrl,
+                                      fileName,
+                                      uploadedAt: new Date().toISOString()
+                                    }
+                                  }));
+                                });
+                                e.target.value = '';
+                              }}
+                            />
+                          </label>
+                        );
+                      })}
                     </div>
                     {newErstgespraechPhoto && (
                       <div className="relative inline-block">
@@ -2013,10 +2225,18 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               ) : (
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => handleCreateClient(false)}
+                    onClick={() => handleCreateClient(false, true)}
+                    className="px-4 py-2.5 bg-brand-700 hover:bg-brand-800 text-white font-bold rounded-xl flex items-center gap-1.5 shadow-sm"
+                  >
+                    <PenLine className="w-4 h-4" />
+                    <span>{editingClientId ? 'Speichern & signieren' : 'Anlegen & direkt signieren'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleCreateClient(false, false)}
                     className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl flex items-center gap-1.5 shadow-sm"
                   >
                     <CheckCircle2 className="w-4 h-4" />
@@ -2025,8 +2245,8 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   {onScheduleClientToRoster && (
                     <button
                       type="button"
-                      onClick={() => handleCreateClient(true)}
-                      className="px-4 py-2.5 bg-brand-700 hover:bg-brand-800 text-white font-bold rounded-xl flex items-center gap-1.5 shadow-sm"
+                      onClick={() => handleCreateClient(true, false)}
+                      className="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl flex items-center gap-1.5 shadow-sm"
                     >
                       <Calendar className="w-4 h-4" />
                       <span>& in Dienstplan →</span>
@@ -2042,12 +2262,12 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
       {/* Digital Contract Signature Modal (kein Ausdrucken nötig!) */}
       {isSignModalOpen && selectedClient && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="bg-gradient-to-r from-blue-900 to-blue-700 p-5 text-white flex items-center justify-between">
+          <div className="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
+            <div className="bg-gradient-to-r from-blue-900 to-blue-700 p-5 text-white flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
                 <PenLine className="w-5 h-5 text-blue-200" />
                 <div>
-                  <h2 className="text-base font-bold">Digitale Vertragsunterzeichnung</h2>
+                  <h2 className="text-base font-bold">Digitale Vertrags- &amp; Beratungsunterzeichnung</h2>
                   <p className="text-[11px] text-blue-100">
                     {selectedClient.name} · {selectedClient.healthInsurance}
                   </p>
@@ -2062,7 +2282,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
               </button>
             </div>
 
-            <div className="p-5 space-y-4 text-xs">
+            <div className="p-5 space-y-4 text-xs overflow-y-auto">
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-[11px]">
                 <div className="font-bold text-slate-900">Klientendaten:</div>
                 <div className="text-slate-600">
@@ -2088,7 +2308,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                     [
                       { key: 'kundenfragebogen', label: 'Kundenfragebogen' },
                       { key: 'leistungsvereinbarung', label: 'Leistungsvereinbarung' },
-                      { key: 'betreuungsvereinbarung', label: 'Betreuungsvereinbarung' },
+                      { key: 'betreuungsvereinbarung', label: 'Beratungs- & Betreuungsvereinbarung' },
                       { key: 'abtretungserklaerung', label: 'Abtretungserklärung (§ 45b)' },
                       { key: 'agb', label: 'AGBs & Dokumentenerhalt' },
                       { key: 'vollmacht', label: 'Vollmacht' }
@@ -2123,7 +2343,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onScheduleClientToRoster(selectedClient)}
-                    className="px-3 py-1.5 bg-brand-700 hover:bg-brand-800 text-white font-bold rounded-lg text-[11px] inline-flex items-center gap-1 transition shadow-2xs"
+                    className="mt-2 px-3 py-1.5 bg-brand-700 hover:bg-brand-800 text-white font-bold rounded-lg text-[11px] inline-flex items-center gap-1 transition shadow-2xs"
                   >
                     <Calendar className="w-3 h-3" />
                     <span>In Dienstplan übernehmen →</span>
@@ -2131,22 +2351,36 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                 )}
               </div>
 
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">
-                  Name des Unterzeichners (Klient / Bevollmächtigter)
-                </label>
-                <input
-                  type="text"
-                  value={signedByName}
-                  onChange={e => setSignedByName(e.target.value)}
-                  className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Name des Unterzeichners (Klient / Bevollmächtigter)
+                  </label>
+                  <input
+                    type="text"
+                    value={signedByName}
+                    onChange={e => setSignedByName(e.target.value)}
+                    className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    E-Mail des Kunden (für sofortigen Versand vor Ort)
+                  </label>
+                  <input
+                    type="email"
+                    value={signClientEmail}
+                    onChange={e => setSignClientEmail(e.target.value)}
+                    placeholder="kunde@beispiel.de"
+                    className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl"
+                  />
+                </div>
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="font-bold text-slate-700">
-                    Unterschrift (mit Finger, Stift oder Maus)
+                    Großes Unterschriftenfeld (Trackpad, Finger, Stift oder Maus)
                   </label>
                   <button
                     type="button"
@@ -2159,36 +2393,80 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                 </div>
                 <canvas
                   ref={signCanvasRef}
-                  width={460}
-                  height={150}
-                  onMouseDown={startDrawing}
-                  onMouseMove={drawMove}
-                  onMouseUp={stopDrawing}
-                  onMouseLeave={stopDrawing}
-                  onTouchStart={startDrawing}
-                  onTouchMove={drawMove}
-                  onTouchEnd={stopDrawing}
-                  className="w-full h-36 bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl touch-none cursor-crosshair"
+                  width={720}
+                  height={260}
+                  onPointerDown={startDrawing}
+                  onPointerMove={drawMove}
+                  onPointerUp={stopDrawing}
+                  onPointerCancel={stopDrawing}
+                  style={{ touchAction: 'none' }}
+                  className="w-full h-56 bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl cursor-crosshair"
                 />
               </div>
 
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsSignModalOpen(false)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl"
-                >
-                  Abbrechen
-                </button>
-                <button
-                  type="button"
-                  disabled={!hasDrawnSignature || signDocs.length === 0}
-                  onClick={handleSaveDigitalSignature}
-                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-bold rounded-xl flex items-center gap-1.5 shadow-sm"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  Digital speichern & abhaken
-                </button>
+              {selectedClient.digitalSignature && (
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-bold text-emerald-900 text-[11px]">
+                    ✓ Unterschrift gespeichert! Jetzt direkt PDF drucken oder per Mail senden:
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => printClientContract(selectedClient)}
+                      className="px-3 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-900 font-bold text-[11px] inline-flex items-center gap-1"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      <span>Beratungsvereinbarung PDF</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => sendContractByEmail(selectedClient)}
+                      className="px-3 py-1.5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-bold text-[11px] inline-flex items-center gap-1"
+                    >
+                      <Mail className="w-3.5 h-3.5" />
+                      <span>Vor Ort per E-Mail senden</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => printClientContract(selectedClient)}
+                    className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl inline-flex items-center gap-1.5"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>Vorschau / PDF</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => sendContractByEmail(selectedClient)}
+                    className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl inline-flex items-center gap-1.5"
+                  >
+                    <Mail className="w-3.5 h-3.5" />
+                    <span>E-Mail öffnen</span>
+                  </button>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsSignModalOpen(false)}
+                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl"
+                  >
+                    Schließen
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!hasDrawnSignature || signDocs.length === 0}
+                    onClick={handleSaveDigitalSignature}
+                    className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-bold rounded-xl flex items-center gap-1.5 shadow-sm"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    Digital speichern &amp; abhaken
+                  </button>
+                </div>
               </div>
             </div>
           </div>
