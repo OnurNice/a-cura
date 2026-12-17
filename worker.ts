@@ -13,7 +13,7 @@ declare const __APP_VERSION__: string;
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization'
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-lexware-key'
 };
 
 export default {
@@ -74,6 +74,43 @@ export default {
           });
         }
       }
+    }
+
+    if (url.pathname.startsWith('/api/lexware/')) {
+      if (request.method === 'OPTIONS') {
+        return new Response(null, { status: 204, headers: CORS_HEADERS });
+      }
+      const apiKey = request.headers.get('x-lexware-key')?.trim();
+      if (!apiKey) {
+        return new Response(JSON.stringify({ error: 'Lexware API-Key fehlt.' }), {
+          status: 401,
+          headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }
+        });
+      }
+      const subPath = url.pathname.replace('/api/lexware/', '');
+      const allowedPaths = ['profile', 'contacts', 'invoices'];
+      if (!allowedPaths.includes(subPath)) {
+        return new Response(JSON.stringify({ error: 'Nicht unterstützter Lexware-Endpunkt.' }), {
+          status: 400,
+          headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }
+        });
+      }
+      const targetUrl = `https://api.lexoffice.io/v1/${subPath}${url.search}`;
+      const bodyText = request.method === 'POST' ? await request.text() : undefined;
+      const upstream = await fetch(targetUrl, {
+        method: request.method,
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          Accept: 'application/json',
+          ...(bodyText ? { 'Content-Type': 'application/json' } : {})
+        },
+        body: bodyText
+      });
+      const respText = await upstream.text();
+      return new Response(respText, {
+        status: upstream.status,
+        headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }
+      });
     }
 
     const res = await env.ASSETS.fetch(request);

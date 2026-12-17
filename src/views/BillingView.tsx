@@ -11,7 +11,9 @@ import {
   FileCheck2,
   Printer,
   Search,
-  X
+  X,
+  Link2,
+  Send
 } from 'lucide-react';
 import { AppSettings, Client, Employee, Shift } from '../types';
 import {
@@ -25,6 +27,7 @@ interface BillingViewProps {
   shifts?: Shift[];
   employees?: Employee[];
   settings?: AppSettings;
+  onSaveSettings?: (next: AppSettings) => void;
 }
 
 function calcMinutes(startTime?: string, endTime?: string): number {
@@ -39,9 +42,16 @@ export const BillingView: React.FC<BillingViewProps> = ({
   clients,
   shifts = [],
   employees = [],
-  settings
+  settings,
+  onSaveSettings
 }) => {
-  const [activeSubTab, setActiveSubTab] = useState<'proofs' | 'overview'>('proofs');
+  const [activeSubTab, setActiveSubTab] = useState<'proofs' | 'overview' | 'lexware'>('proofs');
+  const [lexwareKeyInput, setLexwareKeyInput] = useState<string>(settings?.lexwareApiKey || '');
+  const [lexwareStatus, setLexwareStatus] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
+  const [lexwareBusy, setLexwareBusy] = useState(false);
   const [proofMonth, setProofMonth] = useState<string>(() => new Date().toISOString().slice(0, 7));
   const [proofSearch, setProofSearch] = useState('');
   const [proofEmployeeId, setProofEmployeeId] = useState<string>('all');
@@ -235,6 +245,164 @@ export const BillingView: React.FC<BillingViewProps> = ({
     }, 300);
   };
 
+  const handleSaveAndTestLexware = async () => {
+    const key = lexwareKeyInput.trim();
+    if (settings && onSaveSettings) {
+      onSaveSettings({ ...settings, lexwareApiKey: key });
+    }
+    if (!key) {
+      setLexwareStatus({ ok: false, message: 'Bitte zuerst einen Lexware Office API-Key eingeben.' });
+      return;
+    }
+    setLexwareBusy(true);
+    setLexwareStatus(null);
+    try {
+      const res = await fetch('/api/lexware/profile', {
+        headers: { 'x-lexware-key': key }
+      });
+      const json = await res.json();
+      if (res.ok) {
+        setLexwareStatus({
+          ok: true,
+          message: `Verbunden mit Lexware Office: ${json.companyName || json.organizationId || 'Erfolgreich'}`
+        });
+      } else {
+        setLexwareStatus({
+          ok: false,
+          message: json.message || json.error || `Fehler (${res.status}): API-Key bitte prüfen.`
+        });
+      }
+    } catch {
+      setLexwareStatus({ ok: false, message: 'Verbindung zu Lexware fehlgeschlagen.' });
+    } finally {
+      setLexwareBusy(false);
+    }
+  };
+
+  const handleSendInvoiceToLexware = async (client: Client, totalHours: number) => {
+    const key = (settings?.lexwareApiKey || lexwareKeyInput).trim();
+    if (!key) {
+      setActiveSubTab('lexware');
+      setLexwareStatus({ ok: false, message: 'Bitte zuerst unter „Lexware Connect“ den API-Key eintragen.' });
+      return;
+    }
+    setLexwareBusy(true);
+    try {
+      const budget = settings?.budget45bEuro || 131;
+      const voucherDate = `${new Date().toISOString().slice(0, 10)}T00:00:00.000+01:00`;
+      const payload = {
+        voucherDate,
+        address: {
+          name: `${client.healthInsurance || 'Pflegekasse'} (f. ${client.name})`,
+          street: client.address || 'Ostendstraße 10',
+          city: client.city || 'Wetzlar',
+          zip: client.zip || '35584',
+          countryCode: 'DE'
+        },
+        lineItems: [
+          {
+            type: 'custom',
+            name: `Entlastungsleistungen § 45b SGB XI (${proofMonth})`,
+            description: `Klient: ${client.name} (PG ${client.careLevel}, Vers.-Nr. ${client.insuranceNumber || '—'}) · ${totalHours.toFixed(2)} Std.`,
+            quantity: 1,
+            unitName: 'Pauschale',
+            unitPrice: {
+              currency: 'EUR',
+              netAmount: budget,
+              taxRatePercentage: 0
+            }
+          }
+        ],
+        totalPrice: { currency: 'EUR' },
+        taxConditions: { taxType: 'vatfree' },
+        title: `Rechnung ${client.name} (${proofMonth})`,
+        introduction: `Abrechnung gemäß Abtretungserklärung · IK ${settings?.ikNumber || '460616286'}`
+      };
+
+      const res = await fetch('/api/lexware/invoices', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-lexware-key': key
+        },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      if (res.ok) {
+        setLexwareStatus({
+          ok: true,
+          message: `Rechnungsentwurf für ${client.name} erfolgreich an Lexware Office übertragen (ID: ${json.id || 'ok'}).`
+        });
+      } else {
+        setLexwareStatus({
+          ok: false,
+          message: `Lexware Fehler bei ${client.name}: ${json.message || json.error || res.status}`
+        });
+      }
+    } catch {
+      setLexwareStatus({ ok: false, message: 'Übertragung an Lexware Office fehlgeschlagen.' });
+    } finally {
+      setLexwareBusy(false);
+    }
+  };
+
+  const handleLexwarePayrollCsvExport = () => {
+    const monthShifts = shifts.filter(s => s.date.startsWith(proofMonth));
+    const header = [
+      'Mitarbeiter',
+      'Rolle',
+      'Beschaeftigungsart',
+      'Steuerklasse',
+      'Krankenkasse',
+      'IBAN',
+      'Eintrittsdatum',
+      'Stundenlohn_EUR',
+      'Vertragsstunden_Woche',
+      'Geleistete_Stunden_Monat',
+      'Urlaubstage_Monat',
+      'Krankheitstage_Monat'
+    ].join(';');
+
+    const rows = employees
+      .filter(e => e.id !== 'emp-1')
+      .map(emp => {
+        const empShifts = monthShifts.filter(s => s.employeeId === emp.id);
+        const workMin = empShifts
+          .filter(s => s.type === 'D' || s.type === 'F' || s.type === 'S' || s.type === 'T')
+          .reduce(
+            (acc, s) => acc + calcMinutes(s.actualStartTime || s.startTime, s.actualEndTime || s.endTime),
+            0
+          );
+        const vacDays = empShifts.filter(s => s.type === 'U').length;
+        const sickDays = empShifts.filter(s => s.type === 'K').length;
+        return [
+          `"${emp.name}"`,
+          `"${emp.role}"`,
+          `"${emp.employmentType || 'Teilzeit'}"`,
+          `"${emp.taxClass || 'I'}"`,
+          `"${emp.healthInsurance || ''}"`,
+          `"${emp.iban || ''}"`,
+          `"${emp.entryDate || ''}"`,
+          emp.hourlyWage.toFixed(2).replace('.', ','),
+          emp.contractHours.toFixed(1).replace('.', ','),
+          (workMin / 60).toFixed(2).replace('.', ','),
+          vacDays,
+          sickDays
+        ].join(';');
+      });
+
+    const csvContent = '\uFEFF' + [header, ...rows].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `A-CURA_Lexware_Lohn_Stunden_${proofMonth}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -290,7 +458,37 @@ export const BillingView: React.FC<BillingViewProps> = ({
         >
           Kassenübersicht & Budgets ({filteredClients.length})
         </button>
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('lexware')}
+          className={`px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+            activeSubTab === 'lexware'
+              ? 'bg-white text-brand-700 shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <Link2 className="w-3.5 h-3.5" />
+          <span>Lexware Connect</span>
+          {(settings?.lexwareApiKey || lexwareKeyInput) && (
+            <span className="w-2 h-2 rounded-full bg-emerald-500" />
+          )}
+        </button>
       </div>
+
+      {lexwareStatus && (
+        <div
+          className={`p-3 rounded-xl border text-xs font-bold flex items-center justify-between ${
+            lexwareStatus.ok
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+              : 'bg-amber-50 border-amber-200 text-amber-900'
+          }`}
+        >
+          <span>{lexwareStatus.message}</span>
+          <button type="button" onClick={() => setLexwareStatus(null)} className="px-2">
+            ✕
+          </button>
+        </div>
+      )}
 
       {activeSubTab === 'proofs' && (
         <div className="space-y-4">
@@ -469,6 +667,18 @@ export const BillingView: React.FC<BillingViewProps> = ({
                               <Printer className="w-3.5 h-3.5" />
                               <span>PDF / Drucken</span>
                             </button>
+                            {(settings?.lexwareApiKey || lexwareKeyInput) && (
+                              <button
+                                type="button"
+                                disabled={lexwareBusy}
+                                onClick={() => handleSendInvoiceToLexware(entry.client, entry.totalHours)}
+                                className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold rounded-lg text-[11px] inline-flex items-center gap-1 transition"
+                                title="Rechnungsentwurf direkt in Lexware Office anlegen"
+                              >
+                                <Send className="w-3 h-3" />
+                                <span>Lexware</span>
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -477,6 +687,98 @@ export const BillingView: React.FC<BillingViewProps> = ({
                   )}
                 </tbody>
               </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeSubTab === 'lexware' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Option 1: Lexware Office (Online API) */}
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Link2 className="w-4 h-4 text-brand-600" />
+                <h2 className="text-sm font-bold text-slate-900">
+                  1. Lexware Office (Online) direkt verbinden
+                </h2>
+              </div>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200">
+                API-Schnittstelle
+              </span>
+            </div>
+
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1.5 text-xs text-slate-700">
+              <div className="font-bold text-slate-900">Was Ihre Buchhalterin dafür benötigt:</div>
+              <ol className="list-decimal list-inside space-y-1">
+                <li>In <strong>Lexware Office</strong> einloggen → <strong>Einstellungen → Erweiterungen → API</strong> öffnen.</li>
+                <li>Dort auf <strong>„API-Schlüssel erstellen“</strong> klicken und den Schlüssel kopieren.</li>
+                <li>Den API-Key hier einfügen und auf <strong>„Speichern &amp; testen“</strong> klicken.</li>
+                <li>Danach erscheint bei jedem Klienten direkt der Button <strong>„Lexware“</strong> (erstellt sofort einen Rechnungsentwurf in Lexware Office).</li>
+              </ol>
+            </div>
+
+            <div className="space-y-2 text-xs">
+              <label className="font-bold text-slate-700 block">Lexware Office API-Key</label>
+              <div className="flex gap-2">
+                <input
+                  type="password"
+                  value={lexwareKeyInput}
+                  onChange={e => setLexwareKeyInput(e.target.value)}
+                  placeholder="API-Schlüssel aus Lexware Office einfügen..."
+                  className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs"
+                />
+                <button
+                  type="button"
+                  disabled={lexwareBusy}
+                  onClick={handleSaveAndTestLexware}
+                  className="px-4 py-2 bg-brand-700 hover:bg-brand-800 disabled:opacity-50 text-white font-bold rounded-xl text-xs whitespace-nowrap transition"
+                >
+                  {lexwareBusy ? 'Prüfe...' : 'Speichern & testen'}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Option 2: Lexware Desktop (lohn+gehalt & buchhaltung) */}
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Download className="w-4 h-4 text-emerald-600" />
+                <h2 className="text-sm font-bold text-slate-900">
+                  2. Lexware Desktop (lohn+gehalt &amp; buchhaltung)
+                </h2>
+              </div>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                CSV-Schnittstelle
+              </span>
+            </div>
+
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1.5 text-xs text-slate-700">
+              <div className="font-bold text-slate-900">Für klassische Lexware PC-Software ohne Cloud-API:</div>
+              <ul className="list-disc list-inside space-y-1">
+                <li><strong>Lohnabrechnung / Lohnsteuer:</strong> Unter <em>Mitarbeiter &amp; KFZ</em> Steuerklasse, Krankenkasse, IBAN &amp; Eintrittsdatum pflegen → unten <strong>Lohn-CSV</strong> exportieren und an die Buchhalterin senden.</li>
+                <li><strong>Kassenrechnungen:</strong> Unten <strong>Rechnungen-CSV</strong> exportieren + im Tab <em>Kunden-Leistungsnachweise</em> per <strong>Sammel-PDF</strong> die unterschriebenen Nachweise anhängen.</li>
+              </ul>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={handleLexwarePayrollCsvExport}
+                className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 transition"
+              >
+                <Download className="w-4 h-4" />
+                <span>Lexware Lohn-CSV ({proofMonth})</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleLexwareCsvExport}
+                className="px-4 py-2.5 bg-brand-700 hover:bg-brand-800 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 transition"
+              >
+                <Download className="w-4 h-4" />
+                <span>Lexware Rechnungen-CSV</span>
+              </button>
             </div>
           </div>
         </div>

@@ -39,6 +39,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   ikNumber: '460616286',
   budget45bEuro: 131,
   adminPassword: '',
+  lexwareApiKey: '',
   checklistActivities: [
     'Wohnung reinigen / Haushalt',
     'Einkaufen & Besorgungen',

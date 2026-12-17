@@ -947,6 +947,7 @@ export function App() {
                 shifts={shifts}
                 employees={employees}
                 settings={settings}
+                onSaveSettings={setSettings}
               />
             )}
 

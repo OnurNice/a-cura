@@ -271,6 +271,7 @@ export interface AppSettings {
   ikNumber: string;
   budget45bEuro: number;
   adminPassword: string;
+  lexwareApiKey?: string;
   checklistActivities: string[];
   clientQuickNotes: string[];
 }
