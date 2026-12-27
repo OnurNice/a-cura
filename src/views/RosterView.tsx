@@ -14,10 +14,12 @@ import {
   Users,
   Copy,
   MapPin,
-  Navigation
+  Navigation,
+  CalendarDays
 } from 'lucide-react';
 import { Client, Employee, Shift } from '../types';
 import { calculateDistanceKm, getDriverStartPoint } from '../services/routeOptimizer';
+import { getHessenHolidayName } from '../lib/holidays';
 
 interface RosterViewProps {
   employees: Employee[];
@@ -125,7 +127,8 @@ export const RosterView: React.FC<RosterViewProps> = ({
     const dayName = d.toLocaleDateString('de-DE', { weekday: 'short' });
     const dayNum = d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
     const dayIdx = (d.getDay() + 6) % 7;
-    return { dateStr, dayName, dayNum, isWeekend: dayIdx >= 5, dayIndex: dayIdx };
+    const holiday = getHessenHolidayName(dateStr);
+    return { dateStr, dayName, dayNum, isWeekend: dayIdx >= 5, dayIndex: dayIdx, holiday };
   };
 
   const visibleDays = (() => {
@@ -632,16 +635,32 @@ export const RosterView: React.FC<RosterViewProps> = ({
                   {visibleDays.map(day => (
                     <th
                       key={day.dateStr}
+                      title={day.holiday ? `Feiertag (Hessen): ${day.holiday}` : undefined}
                       className={`p-3 text-center ${
                         viewMode === 'month'
                           ? 'min-w-[76px]'
                           : viewMode === 'day'
                             ? 'min-w-[260px]'
                             : 'min-w-[118px]'
-                      } ${day.isWeekend ? 'bg-amber-50/50' : ''}`}
+                      } ${
+                        day.holiday
+                          ? 'bg-rose-50 text-rose-800 border-b-2 border-rose-300'
+                          : day.isWeekend
+                            ? 'bg-amber-50/50'
+                            : ''
+                      }`}
                     >
-                      <div className="font-bold text-slate-900">{day.dayName}</div>
-                      <div className="text-[11px] text-slate-500 font-normal">{day.dayNum}</div>
+                      <div className={`font-bold ${day.holiday ? 'text-rose-800' : 'text-slate-900'}`}>
+                        {day.dayName}
+                      </div>
+                      <div className={`text-[11px] font-normal ${day.holiday ? 'text-rose-700' : 'text-slate-500'}`}>
+                        {day.dayNum}
+                      </div>
+                      {day.holiday && (
+                        <div className="mt-1 px-1.5 py-0.5 rounded-md bg-rose-100 text-rose-800 text-[9px] font-bold leading-tight truncate max-w-[110px] mx-auto">
+                          {day.holiday}
+                        </div>
+                      )}
                     </th>
                   ))}
                 </tr>
@@ -716,7 +735,11 @@ export const RosterView: React.FC<RosterViewProps> = ({
                               }
                             }}
                             className={`p-1.5 align-top ${
-                              day.isWeekend ? 'bg-amber-50/20' : ''
+                              day.holiday
+                                ? 'bg-rose-50/40'
+                                : day.isWeekend
+                                  ? 'bg-amber-50/20'
+                                  : ''
                             }`}
                           >
                             <div className="space-y-1">
@@ -800,6 +823,32 @@ export const RosterView: React.FC<RosterViewProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Hessen public holidays banner for visible period */}
+      {(() => {
+        const holidaysInView = visibleDays.filter(d => d.holiday);
+        if (holidaysInView.length === 0) return null;
+        return (
+          <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-start gap-3 text-xs text-rose-900">
+            <CalendarDays className="w-5 h-5 text-rose-600 flex-shrink-0 mt-0.5" />
+            <div>
+              <div className="font-bold text-sm">
+                Gesetzliche Feiertage in Hessen ({holidaysInView.length})
+              </div>
+              <div className="flex flex-wrap gap-2 mt-1.5">
+                {holidaysInView.map(h => (
+                  <span
+                    key={h.dateStr}
+                    className="px-2.5 py-1 rounded-lg bg-white border border-rose-200 font-semibold text-rose-800"
+                  >
+                    {h.dayName}, {h.dayNum} · {h.holiday}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Legal ArbZG compliance check */}
       <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-start gap-3 text-xs text-emerald-900">

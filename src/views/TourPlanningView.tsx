@@ -20,6 +20,7 @@ import {
 } from '../services/routeOptimizer';
 import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/card';
 import { Button } from '../components/ui/button';
+import { getHessenHolidayName } from '../lib/holidays';
 
 interface TourPlanningViewProps {
   tours: Tour[];
@@ -412,12 +413,21 @@ export const TourPlanningView: React.FC<TourPlanningViewProps> = ({
           })}
         </div>
 
-        <div className="text-xs text-slate-500 font-medium flex items-center gap-1.5">
+        <div className="text-xs text-slate-500 font-medium flex flex-wrap items-center gap-1.5">
           <Clock className="w-3.5 h-3.5 text-brand-600" />
           <span>
             Route für <strong className="text-slate-800">{formattedDateLabel}</strong>
             {currentEmp?.address ? ` · Start: ${currentEmp.address}` : ''}
           </span>
+          {(() => {
+            const holiday = getHessenHolidayName(selectedDate);
+            if (!holiday) return null;
+            return (
+              <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200 text-[10px] font-bold">
+                Feiertag (Hessen): {holiday}
+              </span>
+            );
+          })()}
         </div>
       </div>
 

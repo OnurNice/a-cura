@@ -1,3 +1,4 @@
+import { getHessenHolidayName } from '../lib/holidays';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Navigation,
@@ -841,6 +842,17 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                     <span className="text-brand-700">{dayWorkShifts.length} Einsätze</span>
                   </div>
 
+                  {(() => {
+                    const holiday = getHessenHolidayName(dayViewDate);
+                    if (!holiday) return null;
+                    return (
+                      <div className="px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-bold text-[11px] flex items-center justify-between">
+                        <span>Feiertag (Hessen)</span>
+                        <span>{holiday}</span>
+                      </div>
+                    );
+                  })()}
+
                   {dayStatusShift && (
                     <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-center font-bold text-amber-900">
                       {dayStatusShift.type === 'U'
@@ -1268,12 +1280,22 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                   const dayShifts = shifts.filter(
                     s => s.employeeId === currentEmployeeId && s.date === day.dateStr
                   );
+                  const holiday = getHessenHolidayName(day.dateStr);
                   return (
                     <div
                       key={day.dateStr}
-                      className="bg-white p-2.5 rounded-xl border border-slate-200 space-y-1.5"
+                      className={`p-2.5 rounded-xl border space-y-1.5 ${
+                        holiday ? 'bg-rose-50/60 border-rose-200' : 'bg-white border-slate-200'
+                      }`}
                     >
-                      <div className="font-bold text-slate-800 text-[11px]">{day.label}</div>
+                      <div className="font-bold text-slate-800 text-[11px] flex items-center justify-between gap-2">
+                        <span>{day.label}</span>
+                        {holiday && (
+                          <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[9px] font-bold">
+                            {holiday}
+                          </span>
+                        )}
+                      </div>
                       {dayShifts.length === 0 ? (
                         <div className="text-[10px] text-slate-400">Frei / Kein Einsatz</div>
                       ) : (
