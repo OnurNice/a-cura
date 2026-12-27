@@ -1535,7 +1535,7 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
 
                   const openPayslipPrint = (rec: PayrollRecord) => {
                     const company = settings?.companyName || 'A-CURA Ambulanter Betreuungsdienst';
-                    const addr = `${settings?.address || 'Lahnstraße'}, ${settings?.zip || '35584'} ${settings?.city || 'Wetzlar'}`;
+                    const addr = `${settings?.address || 'Lahnstraße 45'}, ${settings?.zip || '35606'} ${settings?.city || 'Solms'}`;
                     openPrintableDocument(
                       `Lohnabrechnung ${rec.month} - ${driver?.name || ''}`,
                       `<div class="header">

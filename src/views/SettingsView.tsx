@@ -253,7 +253,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 type="text"
                 value={draft.address}
                 onChange={e => setDraft({ ...draft, address: e.target.value })}
-                placeholder="z. B. Lahnstraße ..."
+                placeholder="z. B. Lahnstraße 45"
                 className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl"
               />
             </div>

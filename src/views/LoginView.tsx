@@ -96,7 +96,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
           </div>
           <h1 className="text-2xl font-semibold tracking-tight">A-CURA Cockpit</h1>
           <p className="text-blue-100 text-sm mt-1">
-            Betreuungsdienst Mehtap Sarac · Lahnstraße, Wetzlar
+            Betreuungsdienst Mehtap Sarac · Lahnstraße 45, 35606 Solms
           </p>
         </div>
 

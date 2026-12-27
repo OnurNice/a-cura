@@ -134,9 +134,9 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                   className="w-full h-80 object-cover opacity-90"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent flex flex-col justify-end p-5 text-white">
-                  <div className="text-sm font-bold">Lahnstraße, 35584 Wetzlar</div>
+                  <div className="text-sm font-bold">Lahnstraße 45, 35606 Solms</div>
                   <div className="text-xs text-slate-300">
-                    A-Cura Stützpunkt Naunheim
+                    A-Cura Stützpunkt Solms / Wetzlar
                   </div>
                 </div>
               </div>
@@ -365,7 +365,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
       <footer className="bg-slate-900 text-slate-400 text-xs py-6 border-t border-slate-800">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px]">
           <div>
-            A-CURA Betreuungsdienst • Lahnstraße, 35584 Wetzlar • Inhaberin: Mehtap Sarac
+            A-CURA Betreuungsdienst • Lahnstraße 45, 35606 Solms • Inhaberin: Mehtap Sarac
           </div>
           <div>
             Tel: 06441 / 7869627 • Mobil: 0157 / 54150233 • E-Mail: sarac@a-cura.de

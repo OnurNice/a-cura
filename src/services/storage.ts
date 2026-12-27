@@ -30,9 +30,9 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   id: 'default',
   companyName: 'A-CURA Ambulanter Betreuungsdienst',
   ownerName: 'Mehtap Sarac',
-  address: 'Lahnstraße',
-  zip: '35584',
-  city: 'Wetzlar',
+  address: 'Lahnstraße 45',
+  zip: '35606',
+  city: 'Solms',
   phone: '06441 / 7869627',
   mobile: '0157 / 54150233',
   email: 'sarac@a-cura.de',
@@ -208,9 +208,16 @@ export const StorageService = {
     }
     try {
       const parsed = JSON.parse(data);
+      const isOldPlaceholderAddr =
+        !parsed.address ||
+        parsed.address === 'Lahnstraße' ||
+        parsed.address === 'Ostendstraße 10';
       return {
         ...DEFAULT_APP_SETTINGS,
         ...parsed,
+        address: isOldPlaceholderAddr ? DEFAULT_APP_SETTINGS.address : parsed.address,
+        zip: isOldPlaceholderAddr ? DEFAULT_APP_SETTINGS.zip : parsed.zip || DEFAULT_APP_SETTINGS.zip,
+        city: isOldPlaceholderAddr ? DEFAULT_APP_SETTINGS.city : parsed.city || DEFAULT_APP_SETTINGS.city,
         bankName: parsed.bankName?.trim() || DEFAULT_APP_SETTINGS.bankName,
         bankIban: parsed.bankIban?.trim() || DEFAULT_APP_SETTINGS.bankIban,
         bankBic: parsed.bankBic?.trim() || DEFAULT_APP_SETTINGS.bankBic

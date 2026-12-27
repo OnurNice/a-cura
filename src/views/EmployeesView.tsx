@@ -223,7 +223,7 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
 
   const printEmployeeContract = (emp: Employee) => {
     const company = settings?.companyName || 'A-CURA Ambulanter Betreuungsdienst';
-    const addr = `${settings?.address || 'Lahnstraße'}, ${settings?.zip || '35584'} ${settings?.city || 'Wetzlar'}`;
+    const addr = `${settings?.address || 'Lahnstraße 45'}, ${settings?.zip || '35606'} ${settings?.city || 'Solms'}`;
     openPrintableDocument(
       `Personalakte & Arbeitsvertrag - ${emp.name}`,
       `<div class="header">

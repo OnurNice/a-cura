@@ -295,9 +295,9 @@ export const BillingView: React.FC<BillingViewProps> = ({
         voucherDate,
         address: {
           name: `${client.healthInsurance || 'Pflegekasse'} (f. ${client.name})`,
-          street: client.address || settings?.address || 'Lahnstraße',
-          city: client.city || 'Wetzlar',
-          zip: client.zip || '35584',
+          street: client.address || settings?.address || 'Lahnstraße 45',
+          city: client.city || settings?.city || 'Solms',
+          zip: client.zip || settings?.zip || '35606',
           countryCode: 'DE'
         },
         lineItems: [
@@ -1051,7 +1051,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                         {settings?.companyName || 'A-CURA Ambulanter Betreuungsdienst'} · IK {settings?.ikNumber || '460616286'}
                       </div>
                       <p className="text-[11px] text-slate-500 mt-0.5">
-                        {settings?.address || 'Lahnstraße'}, {settings?.zip || '35584'} {settings?.city || 'Wetzlar'} · Inhaberin: {settings?.ownerName || 'Mehtap Sarac'} · Tel. {settings?.phone || '06441 / 7869627'}
+                        {settings?.address || 'Lahnstraße 45'}, {settings?.zip || '35606'} {settings?.city || 'Solms'} · Inhaberin: {settings?.ownerName || 'Mehtap Sarac'} · Tel. {settings?.phone || '06441 / 7869627'}
                       </p>
                     </div>
                     {settings?.taxNumber && (
