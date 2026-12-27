@@ -34,6 +34,10 @@ import { INITIAL_PFLEGEKASSEN } from '../data/pflegekassen';
 import { calculateEmployeeAssignedHours, suggestBestDriversForClient } from '../services/routeOptimizer';
 import { escapeHtml, openPrintableDocument, readAndCompressFile } from '../lib/imageUtils';
 import { printPriceAdjustment2027 } from '../lib/priceAdjustment2027';
+import {
+  printUmwandlungsanspruch45a,
+  printVerhinderungspflege39
+} from '../lib/extraAgreements';
 
 interface ClientsViewProps {
   clients: Client[];
@@ -356,6 +360,125 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     );
     const body = encodeURIComponent(
       `Guten Tag ${client.name},\n\nanbei erhalten Sie unser Angebot zur Preisanpassung ab dem 01.01.2027 (Betreuungs- und Entlastungsleistungen: 37,50 EUR/Std., Hausbesuchspauschale unverändert 8,50 EUR).\n\nAngebotsdatum: ${offerDate}\nBetreuungsvereinbarung vom: ${contractDate}\n\n(Das 4-seitige PDF inkl. Zustimmungserklärung, Widerrufsbelehrung und Muster-Widerrufsformular kann hier direkt angehängt werden.)\n\nMit freundlichen Grüßen\n${settings?.ownerName || 'Mehtap Sarac'}\n${settings?.address || 'Lahnstraße 45'}, ${settings?.zip || '35606'} ${settings?.city || 'Solms'}\nTel: ${settings?.mobile || '01575 4150233'}`
+    );
+    window.location.href = `mailto:${encodeURIComponent(recipient)}?subject=${subject}&body=${body}`;
+  };
+
+  // Optional Extra Agreements (§ 39 Verhinderungspflege & § 45a Umwandlungsanspruch)
+  const [extraDocType, setExtraDocType] = useState<'v39' | 'u45a' | null>(null);
+  const [extraSignedBy, setExtraSignedBy] = useState('');
+  const [extraRepRole, setExtraRepRole] = useState('');
+  const [extraStartDate, setExtraStartDate] = useState(() => new Date().toLocaleDateString('de-DE'));
+  const [extraU45aMode, setExtraU45aMode] = useState<'max' | 'custom'>('max');
+  const [extraU45aAmount, setExtraU45aAmount] = useState('');
+  const [extraHasDrawn, setExtraHasDrawn] = useState(false);
+  const extraCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const extraIsDrawingRef = useRef(false);
+
+  const openExtraDocModal = (client: Client, type: 'v39' | 'u45a') => {
+    setSelectedClientId(client.id);
+    setExtraDocType(type);
+    setExtraHasDrawn(false);
+    if (type === 'v39') {
+      setExtraSignedBy(client.verhinderungspflege39?.signedBy || client.name);
+      setExtraRepRole(client.verhinderungspflege39?.representativeRole || '');
+    } else {
+      setExtraSignedBy(client.umwandlungsanspruch45a?.signedBy || client.name);
+      setExtraRepRole(client.umwandlungsanspruch45a?.representativeRole || '');
+      setExtraStartDate(client.umwandlungsanspruch45a?.startDate || new Date().toLocaleDateString('de-DE'));
+      setExtraU45aMode(client.umwandlungsanspruch45a?.mode || 'max');
+      setExtraU45aAmount(client.umwandlungsanspruch45a?.customAmountEuro || '');
+    }
+  };
+
+  const getExtraCanvasPoint = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = extraCanvasRef.current;
+    if (!canvas) return { x: 0, y: 0 };
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((e.clientX - rect.left) / rect.width) * canvas.width,
+      y: ((e.clientY - rect.top) / rect.height) * canvas.height
+    };
+  };
+
+  const startExtraDrawing = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = extraCanvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    extraIsDrawingRef.current = true;
+    const { x, y } = getExtraCanvasPoint(e);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#0f172a';
+  };
+
+  const drawExtraMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!extraIsDrawingRef.current) return;
+    const canvas = extraCanvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
+    const { x, y } = getExtraCanvasPoint(e);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    setExtraHasDrawn(true);
+  };
+
+  const stopExtraDrawing = () => {
+    extraIsDrawingRef.current = false;
+  };
+
+  const clearExtraCanvas = () => {
+    const canvas = extraCanvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (canvas && ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    setExtraHasDrawn(false);
+  };
+
+  const handleSaveExtraDoc = () => {
+    if (!selectedClient || !extraDocType || !extraCanvasRef.current || !extraHasDrawn) return;
+    const dataUrl = extraCanvasRef.current.toDataURL('image/png');
+    const signedAt = new Date().toISOString();
+    if (extraDocType === 'v39') {
+      onUpdateClient({
+        ...selectedClient,
+        verhinderungspflege39: {
+          dataUrl,
+          signedAt,
+          signedBy: extraSignedBy.trim() || selectedClient.name,
+          representativeRole: extraRepRole.trim() || undefined
+        }
+      });
+    } else {
+      onUpdateClient({
+        ...selectedClient,
+        umwandlungsanspruch45a: {
+          dataUrl,
+          signedAt,
+          signedBy: extraSignedBy.trim() || selectedClient.name,
+          representativeRole: extraRepRole.trim() || undefined,
+          startDate: extraStartDate.trim() || undefined,
+          mode: extraU45aMode,
+          customAmountEuro: extraU45aMode === 'custom' ? extraU45aAmount.trim() : undefined
+        }
+      });
+    }
+    confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
+  };
+
+  const sendExtraDocEmail = (client: Client, type: 'v39' | 'u45a') => {
+    const recipient = (client.email || '').trim();
+    const isV39 = type === 'v39';
+    const subject = encodeURIComponent(
+      isV39
+        ? `Verhinderungspflegevereinbarung § 39 SGB XI – A-Cura ${settings?.ownerName || 'Mehtap Sarac'}`
+        : `Zusatzvereinbarung Umwandlungsanspruch § 45a SGB XI – A-Cura ${settings?.ownerName || 'Mehtap Sarac'}`
+    );
+    const body = encodeURIComponent(
+      `Guten Tag ${client.name},\n\nanbei erhalten Sie Ihre ${isV39 ? 'Verhinderungspflegevereinbarung gem. § 39 SGB XI (3 Seiten)' : 'Zusatzvereinbarung zum Umwandlungsanspruch gem. § 45a SGB XI (bis zu 40%, 2 Seiten)'}.\n\n(Das unterschriebene PDF können wir hier direkt anhängen.)\n\nMit freundlichen Grüßen\n${settings?.ownerName || 'Mehtap Sarac'}\n${settings?.address || 'Lahnstraße 45'}, ${settings?.zip || '35606'} ${settings?.city || 'Solms'}\nTel: ${settings?.mobile || '0157-54150233'}`
     );
     window.location.href = `mailto:${encodeURIComponent(recipient)}?subject=${subject}&body=${body}`;
   };
@@ -1559,6 +1682,139 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                       Preisanpassung 2027
                     </button>
                   </div>
+
+                  {/* Separate optionale Zusatzvereinbarungen (nicht im Standard-Vertrag enthalten) */}
+                  <div className="pt-2 border-t border-slate-200/80 space-y-1.5">
+                    <div className="text-[11px] font-bold text-slate-700">
+                      Optionale Zusatzvereinbarungen (separat digital unterschreibbar):
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openExtraDocModal(selectedClient, 'v39')}
+                        className={`text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border inline-flex items-center gap-1.5 transition ${
+                          selectedClient.verhinderungspflege39
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
+                            : 'bg-white text-slate-700 border-slate-300 hover:bg-brand-50 hover:border-brand-300 hover:text-brand-800'
+                        }`}
+                      >
+                        <PenLine className="w-3 h-3" />
+                        <span>
+                          {selectedClient.verhinderungspflege39
+                            ? '§ 39 Verhinderungspflege ✓'
+                            : '§ 39 Verhinderungspflege unterschreiben'}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openExtraDocModal(selectedClient, 'u45a')}
+                        className={`text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border inline-flex items-center gap-1.5 transition ${
+                          selectedClient.umwandlungsanspruch45a
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
+                            : 'bg-white text-slate-700 border-slate-300 hover:bg-brand-50 hover:border-brand-300 hover:text-brand-800'
+                        }`}
+                      >
+                        <PenLine className="w-3 h-3" />
+                        <span>
+                          {selectedClient.umwandlungsanspruch45a
+                            ? '§ 45a Umwandlung (40%) ✓'
+                            : '§ 45a Umwandlung (40%) unterschreiben'}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {selectedClient.verhinderungspflege39 && (
+                    <div className="mt-2 pt-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-emerald-50/50 p-2.5 rounded-xl border border-emerald-200">
+                      <div className="text-[11px]">
+                        <div className="font-bold text-emerald-900">
+                          ✓ § 39 Verhinderungspflege unterschrieben von {selectedClient.verhinderungspflege39.signedBy}
+                        </div>
+                        <div className="text-emerald-800/80 text-[10px]">
+                          Am {new Date(selectedClient.verhinderungspflege39.signedAt).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5 mt-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              printVerhinderungspflege39(selectedClient, settings, {
+                                signedBy: selectedClient.verhinderungspflege39!.signedBy,
+                                representativeRole: selectedClient.verhinderungspflege39!.representativeRole,
+                                signatureDataUrl: selectedClient.verhinderungspflege39!.dataUrl,
+                                signedAt: selectedClient.verhinderungspflege39!.signedAt
+                              })
+                            }
+                            className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-emerald-300 text-emerald-900 font-bold text-[10px] inline-flex items-center gap-1"
+                          >
+                            <Printer className="w-3 h-3" />
+                            <span>3-Seiten PDF / Drucken</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => sendExtraDocEmail(selectedClient, 'v39')}
+                            className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-emerald-300 text-emerald-900 font-bold text-[10px] inline-flex items-center gap-1"
+                          >
+                            <Mail className="w-3 h-3" />
+                            <span>Per E-Mail</span>
+                          </button>
+                        </div>
+                      </div>
+                      <img
+                        src={selectedClient.verhinderungspflege39.dataUrl}
+                        alt="Unterschrift § 39"
+                        className="h-12 border border-emerald-200 rounded-lg bg-white px-2"
+                      />
+                    </div>
+                  )}
+
+                  {selectedClient.umwandlungsanspruch45a && (
+                    <div className="mt-2 pt-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-emerald-50/50 p-2.5 rounded-xl border border-emerald-200">
+                      <div className="text-[11px]">
+                        <div className="font-bold text-emerald-900">
+                          ✓ § 45a Umwandlung (40%) unterschrieben von {selectedClient.umwandlungsanspruch45a.signedBy}
+                        </div>
+                        <div className="text-emerald-800/80 text-[10px]">
+                          Am {new Date(selectedClient.umwandlungsanspruch45a.signedAt).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                          {selectedClient.umwandlungsanspruch45a.mode === 'custom' && selectedClient.umwandlungsanspruch45a.customAmountEuro
+                            ? ` · Individuell: ${selectedClient.umwandlungsanspruch45a.customAmountEuro} €/Monat`
+                            : ' · Bis zur gesetzlichen Höchstgrenze (40%)'}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5 mt-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              printUmwandlungsanspruch45a(selectedClient, settings, {
+                                signedBy: selectedClient.umwandlungsanspruch45a!.signedBy,
+                                representativeRole: selectedClient.umwandlungsanspruch45a!.representativeRole,
+                                startDate: selectedClient.umwandlungsanspruch45a!.startDate,
+                                mode: selectedClient.umwandlungsanspruch45a!.mode,
+                                customAmountEuro: selectedClient.umwandlungsanspruch45a!.customAmountEuro,
+                                signatureDataUrl: selectedClient.umwandlungsanspruch45a!.dataUrl,
+                                signedAt: selectedClient.umwandlungsanspruch45a!.signedAt
+                              })
+                            }
+                            className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-emerald-300 text-emerald-900 font-bold text-[10px] inline-flex items-center gap-1"
+                          >
+                            <Printer className="w-3 h-3" />
+                            <span>2-Seiten PDF / Drucken</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => sendExtraDocEmail(selectedClient, 'u45a')}
+                            className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-emerald-300 text-emerald-900 font-bold text-[10px] inline-flex items-center gap-1"
+                          >
+                            <Mail className="w-3 h-3" />
+                            <span>Per E-Mail</span>
+                          </button>
+                        </div>
+                      </div>
+                      <img
+                        src={selectedClient.umwandlungsanspruch45a.dataUrl}
+                        alt="Unterschrift § 45a"
+                        className="h-12 border border-emerald-200 rounded-lg bg-white px-2"
+                      />
+                    </div>
+                  )}
                   {selectedClient.priceAdjustment2027 && (
                     <div className="mt-2 pt-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-emerald-50/60 p-2.5 rounded-xl border border-emerald-200">
                       <div className="text-[11px]">
@@ -2948,6 +3204,219 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>Zustimmung speichern</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Optional Extra Agreement Signing Modal (§ 39 Verhinderungspflege / § 45a Umwandlung 40%) */}
+      {extraDocType && selectedClient && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-3xl max-w-3xl w-full max-h-[94vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50 shrink-0">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">
+                  {extraDocType === 'v39'
+                    ? `Verhinderungspflegevereinbarung § 39 – ${selectedClient.name}`
+                    : `Umwandlungsanspruch § 45a (bis 40%) – ${selectedClient.name}`}
+                </h2>
+                <p className="text-[11px] text-slate-500">
+                  {extraDocType === 'v39' ? 'Separates Dokument (3 Seiten)' : 'Separates Dokument (2 Seiten)'} · Direkt per Touchpad, Maus oder Finger unterschreiben
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setExtraDocType(null)}
+                className="text-slate-400 hover:text-slate-700 p-1 text-xl font-bold"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="p-5 overflow-y-auto space-y-4 text-xs flex-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Name (unterzeichnende Person)</label>
+                  <input
+                    type="text"
+                    value={extraSignedBy}
+                    onChange={e => setExtraSignedBy(e.target.value)}
+                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Vertretungsbefugnis (optional)</label>
+                  <input
+                    type="text"
+                    value={extraRepRole}
+                    onChange={e => setExtraRepRole(e.target.value)}
+                    placeholder="z. B. gesetzl. Vertreter / Tochter"
+                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl"
+                  />
+                </div>
+                {extraDocType === 'u45a' && (
+                  <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Gewünscht ab dem</label>
+                      <input
+                        type="text"
+                        value={extraStartDate}
+                        onChange={e => setExtraStartDate(e.target.value)}
+                        placeholder="z. B. 01.01.2027"
+                        className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Individueller Betrag (€ / Monat)</label>
+                      <input
+                        type="text"
+                        disabled={extraU45aMode !== 'custom'}
+                        value={extraU45aAmount}
+                        onChange={e => setExtraU45aAmount(e.target.value)}
+                        placeholder="z. B. 300,00"
+                        className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl disabled:bg-slate-100"
+                      />
+                    </div>
+                    <div className="sm:col-span-2 space-y-1.5">
+                      <label className="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+                        <input
+                          type="radio"
+                          checked={extraU45aMode === 'max'}
+                          onChange={() => setExtraU45aMode('max')}
+                        />
+                        <span>Nutzung des verfügbaren Umwandlungsanspruchs <strong>bis zur gesetzlichen Höchstgrenze (40%)</strong></span>
+                      </label>
+                      <label className="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+                        <input
+                          type="radio"
+                          checked={extraU45aMode === 'custom'}
+                          onChange={() => setExtraU45aMode('custom')}
+                        />
+                        <span>Nutzung eines <strong>individuellen monatlichen Höchstbetrags</strong> (siehe Feld oben)</span>
+                      </label>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {extraDocType === 'v39' ? (
+                <div className="border border-slate-200 rounded-2xl p-4 space-y-2 bg-white text-[11px] text-slate-700">
+                  <div className="font-bold text-sm text-slate-900">Kurzübersicht § 39 Verhinderungspflege</div>
+                  <div><strong>Vergütung:</strong> 40,00 €/Std. · Hausbesuchspauschale 8,50 € · Zusatzfahrten 0,50 €/km (privat)</div>
+                  <div><strong>Höchstbeträge ab 01.01.2027:</strong> PG 1: 1.100 € · PG 2/3: 1.650 € · PG 4: 2.375 € · PG 5: 3.000 €</div>
+                  <div><strong>Kündigung / Absage:</strong> 14 Tage Frist beidseitig · Absage &lt;24h: 50,00 € Ausfallersatz</div>
+                  <div className="text-slate-500">Der vollständige 3-seitige Vertragstext mit Abtretungserklärung &amp; Unterschriftszeile wird im PDF ausgegeben.</div>
+                </div>
+              ) : (
+                <div className="border border-slate-200 rounded-2xl p-4 space-y-2 bg-white text-[11px] text-slate-700">
+                  <div className="font-bold text-sm text-slate-900">Monatliche Höchstbeträge (40% Umwandlungsanspruch)</div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <div className="p-2 rounded-lg bg-slate-50 border border-slate-200"><strong>PG 2:</strong> 318,40 €<div className="text-[10px] text-slate-400">von 796,00 €</div></div>
+                    <div className="p-2 rounded-lg bg-slate-50 border border-slate-200"><strong>PG 3:</strong> 598,80 €<div className="text-[10px] text-slate-400">von 1.497,00 €</div></div>
+                    <div className="p-2 rounded-lg bg-slate-50 border border-slate-200"><strong>PG 4:</strong> 743,60 €<div className="text-[10px] text-slate-400">von 1.859,00 €</div></div>
+                    <div className="p-2 rounded-lg bg-slate-50 border border-slate-200"><strong>PG 5:</strong> 919,60 €<div className="text-[10px] text-slate-400">von 2.299,00 €</div></div>
+                  </div>
+                  <div className="text-slate-500">Hinweis: Bei voller Nutzung (40%) verbleiben i. d. R. 60% des Pflegegeldes. Der vollständige 2-seitige Text wird im PDF ausgegeben.</div>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="font-bold text-slate-900 text-xs">
+                    Unterschrift des Versicherten / gesetzl. Vertreter (Touchpad, Maus, Finger oder Stift)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={clearExtraCanvas}
+                    className="text-[11px] font-bold text-slate-600 hover:text-slate-900 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    Neu zeichnen
+                  </button>
+                </div>
+                <div className="border-2 border-dashed border-brand-300 rounded-2xl overflow-hidden bg-white">
+                  <canvas
+                    ref={extraCanvasRef}
+                    width={900}
+                    height={260}
+                    onPointerDown={startExtraDrawing}
+                    onPointerMove={drawExtraMove}
+                    onPointerUp={stopExtraDrawing}
+                    onPointerCancel={stopExtraDrawing}
+                    onPointerLeave={stopExtraDrawing}
+                    style={{ touchAction: 'none', colorScheme: 'light' }}
+                    className="w-full h-48 sm:h-56 bg-white cursor-crosshair block"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const sigUrl = extraHasDrawn
+                      ? extraCanvasRef.current?.toDataURL('image/png')
+                      : extraDocType === 'v39'
+                        ? selectedClient.verhinderungspflege39?.dataUrl
+                        : selectedClient.umwandlungsanspruch45a?.dataUrl;
+                    const sigAt = extraHasDrawn
+                      ? new Date().toISOString()
+                      : extraDocType === 'v39'
+                        ? selectedClient.verhinderungspflege39?.signedAt
+                        : selectedClient.umwandlungsanspruch45a?.signedAt;
+                    if (extraDocType === 'v39') {
+                      printVerhinderungspflege39(selectedClient, settings, {
+                        signedBy: extraSignedBy || selectedClient.name,
+                        representativeRole: extraRepRole,
+                        signatureDataUrl: sigUrl,
+                        signedAt: sigAt
+                      });
+                    } else {
+                      printUmwandlungsanspruch45a(selectedClient, settings, {
+                        signedBy: extraSignedBy || selectedClient.name,
+                        representativeRole: extraRepRole,
+                        startDate: extraStartDate,
+                        mode: extraU45aMode,
+                        customAmountEuro: extraU45aAmount,
+                        signatureDataUrl: sigUrl,
+                        signedAt: sigAt
+                      });
+                    }
+                  }}
+                  className="px-3 py-2 bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs rounded-xl border border-slate-300 inline-flex items-center gap-1.5"
+                >
+                  <Printer className="w-3.5 h-3.5 text-brand-600" />
+                  <span>{extraDocType === 'v39' ? '3-Seiten PDF / Drucken' : '2-Seiten PDF / Drucken'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => sendExtraDocEmail(selectedClient, extraDocType)}
+                  className="px-3 py-2 bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs rounded-xl border border-slate-300 inline-flex items-center gap-1.5"
+                >
+                  <Mail className="w-3.5 h-3.5 text-brand-600" />
+                  <span>Per E-Mail</span>
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setExtraDocType(null)}
+                  className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs rounded-xl"
+                >
+                  Schließen
+                </button>
+                <button
+                  type="button"
+                  disabled={!extraHasDrawn}
+                  onClick={handleSaveExtraDoc}
+                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-bold text-xs rounded-xl inline-flex items-center gap-1.5 shadow-sm"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Vereinbarung speichern</span>
                 </button>
               </div>
             </div>

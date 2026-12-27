@@ -154,6 +154,21 @@ export interface Client {
     offerDate: string;
     earlyStartRequested: boolean;
   };
+  verhinderungspflege39?: {
+    dataUrl: string;
+    signedAt: string;
+    signedBy: string;
+    representativeRole?: string;
+  };
+  umwandlungsanspruch45a?: {
+    dataUrl: string;
+    signedAt: string;
+    signedBy: string;
+    representativeRole?: string;
+    startDate?: string;
+    mode: 'max' | 'custom';
+    customAmountEuro?: string;
+  };
 }
 
 export interface TourStop {
