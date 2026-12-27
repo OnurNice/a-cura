@@ -33,7 +33,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   address: 'Lahnstraße 45',
   zip: '35606',
   city: 'Solms',
-  phone: '06441 / 7869627',
+  phone: '0157 / 54150233',
   mobile: '0157 / 54150233',
   email: 'sarac@a-cura.de',
   ikNumber: '460616286',

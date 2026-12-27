@@ -57,7 +57,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             </span>
             <span className="text-slate-400">•</span>
             <span className="text-slate-300">
-              Tel: 06441 / 7869627 • Mobil: 0157 / 54150233
+              Mobil: 0157 / 54150233
             </span>
           </div>
           <button
@@ -274,7 +274,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               Kontakt & Beratung in Wetzlar
             </h2>
             <p className="text-xs text-slate-500">
-              Schreiben Sie uns oder rufen Sie uns direkt an: 06441 / 7869627
+              Schreiben Sie uns oder rufen Sie uns direkt an: 0157 / 54150233
             </p>
           </div>
 
@@ -368,7 +368,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             A-CURA Betreuungsdienst • Lahnstraße 45, 35606 Solms • Inhaberin: Mehtap Sarac
           </div>
           <div>
-            Tel: 06441 / 7869627 • Mobil: 0157 / 54150233 • E-Mail: sarac@a-cura.de
+            Mobil: 0157 / 54150233 • E-Mail: sarac@a-cura.de
           </div>
         </div>
       </footer>

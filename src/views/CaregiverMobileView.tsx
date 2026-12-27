@@ -1563,7 +1563,7 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                       `<div class="header">
                         <div>
                           <div class="brand">${escapeHtml(company)}</div>
-                          <div class="muted">${escapeHtml(addr)} · Tel: ${escapeHtml(settings?.phone || '06441 / 7869627')}</div>
+                          <div class="muted">${escapeHtml(addr)} · Tel: ${escapeHtml(settings?.phone || '0157 / 54150233')}</div>
                         </div>
                         <div style="text-align:right">
                           <strong>Lohnabrechnung ${escapeHtml(rec.month)}</strong><br/>

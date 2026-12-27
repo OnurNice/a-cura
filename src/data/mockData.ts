@@ -7,7 +7,7 @@ export const A_CURA_HQ = {
   city: 'Solms',
   lat: 50.5425,
   lng: 8.3967,
-  phone: '06441 / 7869627',
+  phone: '0157 / 54150233',
   mobile: '0157 / 54150233',
   email: 'sarac@a-cura.de',
   ikNumber: '460616286',

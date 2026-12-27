@@ -139,7 +139,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
       `<div class="header">
         <div>
           <div class="brand">${escapeHtml(company)}</div>
-          <div class="muted">${escapeHtml(addr)} · IK: ${escapeHtml(settings?.ikNumber || '460616286')} · Tel: ${escapeHtml(settings?.phone || '06441 / 7869627')}</div>
+          <div class="muted">${escapeHtml(addr)} · IK: ${escapeHtml(settings?.ikNumber || '460616286')} · Tel: ${escapeHtml(settings?.phone || '0157 / 54150233')}</div>
         </div>
         <div style="text-align:right">
           <strong>Beratungs- &amp; Betreuungsvereinbarung</strong><br/>
@@ -181,7 +181,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
       `Ihre Beratungs- & Betreuungsvereinbarung – ${settings?.companyName || 'A-CURA'}`
     );
     const body = encodeURIComponent(
-      `Guten Tag ${client.name},\n\nvielen Dank für das heutige Beratungsgespräch.\n\nHiermit bestätigen wir Ihre digital unterzeichneten Unterlagen:\n${docNames.map(d => `- ${d}`).join('\n')}\n\nVereinbarte Leistungen: ${client.sgbXI_Services.join(', ')}\nBesuchstage: ${client.visitDays.join(', ')} (${client.preferredTime})\nPflegekasse: ${client.healthInsurance} (Pflegegrad ${client.careLevel})\n\n(Das unterschriebene PDF-Dokument können wir Ihnen direkt anhängen.)\n\nMit freundlichen Grüßen\n${settings?.ownerName || 'Mehtap Sarac'}\n${settings?.companyName || 'A-CURA Ambulanter Betreuungsdienst'}\nTel: ${settings?.phone || '06441 / 7869627'}`
+      `Guten Tag ${client.name},\n\nvielen Dank für das heutige Beratungsgespräch.\n\nHiermit bestätigen wir Ihre digital unterzeichneten Unterlagen:\n${docNames.map(d => `- ${d}`).join('\n')}\n\nVereinbarte Leistungen: ${client.sgbXI_Services.join(', ')}\nBesuchstage: ${client.visitDays.join(', ')} (${client.preferredTime})\nPflegekasse: ${client.healthInsurance} (Pflegegrad ${client.careLevel})\n\n(Das unterschriebene PDF-Dokument können wir Ihnen direkt anhängen.)\n\nMit freundlichen Grüßen\n${settings?.ownerName || 'Mehtap Sarac'}\n${settings?.companyName || 'A-CURA Ambulanter Betreuungsdienst'}\nTel: ${settings?.phone || '0157 / 54150233'}`
     );
     window.location.href = `mailto:${encodeURIComponent(recipient)}?subject=${subject}&body=${body}`;
   };

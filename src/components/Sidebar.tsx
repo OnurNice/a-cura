@@ -127,7 +127,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <span>A-Cura Wetzlar</span>
           </div>
           <div className="text-[11px] text-slate-500">Lahnstraße 45, 35606 Solms</div>
-          <div className="text-[11px] font-mono text-slate-400 mt-1">06441 / 7869627</div>
+          <div className="text-[11px] font-mono text-slate-400 mt-1">0157 / 54150233</div>
         </div>
       </aside>
 
