@@ -33,6 +33,7 @@ import { AppSettings, Client, ClientDocuments, Employee, StoredDocumentFile } fr
 import { INITIAL_PFLEGEKASSEN } from '../data/pflegekassen';
 import { calculateEmployeeAssignedHours, suggestBestDriversForClient } from '../services/routeOptimizer';
 import { escapeHtml, openPrintableDocument, readAndCompressFile } from '../lib/imageUtils';
+import { printPriceAdjustment2027 } from '../lib/priceAdjustment2027';
 
 interface ClientsViewProps {
   clients: Client[];
@@ -71,6 +72,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
   const [filterDay, setFilterDay] = useState<string>('all');
   const [filterDriver, setFilterDriver] = useState<string>('all');
   const [onlyMissingData, setOnlyMissingData] = useState(false);
+  const [onlyUnsignedPrice2027, setOnlyUnsignedPrice2027] = useState(false);
   const [selectedClientId, setSelectedClientId] = useState<string>(clients[0]?.id || '');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingClientId, setEditingClientId] = useState<string | null>(null);
@@ -252,6 +254,109 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
   };
 
+  // Preisanpassung 2027 Digital Signature Modal state
+  const [isPaModalOpen, setIsPaModalOpen] = useState(false);
+  const [paOfferDate, setPaOfferDate] = useState(() => new Date().toLocaleDateString('de-DE'));
+  const [paContractDate, setPaContractDate] = useState('');
+  const [paSignedBy, setPaSignedBy] = useState('');
+  const [paRepRole, setPaRepRole] = useState('');
+  const [paEarlyStart, setPaEarlyStart] = useState(false);
+  const [paHasDrawn, setPaHasDrawn] = useState(false);
+  const paCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const paIsDrawingRef = useRef(false);
+
+  const openPriceAdjustmentModal = (client: Client) => {
+    setSelectedClientId(client.id);
+    setPaOfferDate(client.priceAdjustment2027?.offerDate || new Date().toLocaleDateString('de-DE'));
+    setPaContractDate(client.priceAdjustment2027?.contractDate || '');
+    setPaSignedBy(client.priceAdjustment2027?.signedBy || client.name);
+    setPaRepRole(client.priceAdjustment2027?.representativeRole || '');
+    setPaEarlyStart(Boolean(client.priceAdjustment2027?.earlyStartRequested));
+    setPaHasDrawn(false);
+    setIsPaModalOpen(true);
+  };
+
+  const getPaCanvasPoint = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = paCanvasRef.current;
+    if (!canvas) return { x: 0, y: 0 };
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((e.clientX - rect.left) / rect.width) * canvas.width,
+      y: ((e.clientY - rect.top) / rect.height) * canvas.height
+    };
+  };
+
+  const startPaDrawing = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = paCanvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    paIsDrawingRef.current = true;
+    const { x, y } = getPaCanvasPoint(e);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#0f172a';
+  };
+
+  const drawPaMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!paIsDrawingRef.current) return;
+    const canvas = paCanvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
+    const { x, y } = getPaCanvasPoint(e);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    setPaHasDrawn(true);
+  };
+
+  const stopPaDrawing = () => {
+    paIsDrawingRef.current = false;
+  };
+
+  const clearPaCanvas = () => {
+    const canvas = paCanvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (canvas && ctx) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    setPaHasDrawn(false);
+  };
+
+  const handleSavePriceAdjustment = () => {
+    if (!selectedClient || !paCanvasRef.current || !paHasDrawn) return;
+    const dataUrl = paCanvasRef.current.toDataURL('image/png');
+    const updatedClient: Client = {
+      ...selectedClient,
+      priceAdjustment2027: {
+        dataUrl,
+        signedAt: new Date().toISOString(),
+        signedBy: paSignedBy.trim() || selectedClient.name,
+        representativeRole: paRepRole.trim() || undefined,
+        contractDate: paContractDate.trim() || undefined,
+        offerDate: paOfferDate.trim() || new Date().toLocaleDateString('de-DE'),
+        earlyStartRequested: paEarlyStart
+      }
+    };
+    onUpdateClient(updatedClient);
+    confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
+  };
+
+  const sendPriceAdjustmentEmail = (client: Client) => {
+    const recipient = (client.email || '').trim();
+    const offerDate = client.priceAdjustment2027?.offerDate || paOfferDate;
+    const contractDate = client.priceAdjustment2027?.contractDate || paContractDate || '[Vertragsdatum]';
+    const subject = encodeURIComponent(
+      `Preisanpassung ab 01.01.2027 – A-Cura ${settings?.ownerName || 'Mehtap Sarac'}`
+    );
+    const body = encodeURIComponent(
+      `Guten Tag ${client.name},\n\nanbei erhalten Sie unser Angebot zur Preisanpassung ab dem 01.01.2027 (Betreuungs- und Entlastungsleistungen: 37,50 EUR/Std., Hausbesuchspauschale unverändert 8,50 EUR).\n\nAngebotsdatum: ${offerDate}\nBetreuungsvereinbarung vom: ${contractDate}\n\n(Das 4-seitige PDF inkl. Zustimmungserklärung, Widerrufsbelehrung und Muster-Widerrufsformular kann hier direkt angehängt werden.)\n\nMit freundlichen Grüßen\n${settings?.ownerName || 'Mehtap Sarac'}\n${settings?.address || 'Lahnstraße 45'}, ${settings?.zip || '35606'} ${settings?.city || 'Solms'}\nTel: ${settings?.mobile || '01575 4150233'}`
+    );
+    window.location.href = `mailto:${encodeURIComponent(recipient)}?subject=${subject}&body=${body}`;
+  };
+
   // Client wizard form state
   const [newName, setNewName] = useState('');
   const [newBirthDate, setNewBirthDate] = useState('');
@@ -335,10 +440,14 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     const matchesMissing =
       !onlyMissingData || !c.address?.trim() || !c.phone?.trim();
 
-    return matchesSearch && matchesLevel && matchesDay && matchesDriver && matchesMissing;
+    const matchesPa2027 =
+      !onlyUnsignedPrice2027 || !c.priceAdjustment2027;
+
+    return matchesSearch && matchesLevel && matchesDay && matchesDriver && matchesMissing && matchesPa2027;
   });
 
   const missingDataCount = clients.filter(c => !c.address?.trim() || !c.phone?.trim()).length;
+  const price2027SignedCount = clients.filter(c => Boolean(c.priceAdjustment2027)).length;
 
   const selectedClient = clients.find(c => c.id === selectedClientId) || clients[0];
 
@@ -695,6 +804,22 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
         >
           Adresse/Tel fehlt ({missingDataCount})
         </button>
+
+        <button
+          type="button"
+          onClick={() => setOnlyUnsignedPrice2027(prev => !prev)}
+          className={`px-3 py-2 rounded-xl text-xs font-bold border transition inline-flex items-center gap-1.5 ${
+            onlyUnsignedPrice2027
+              ? 'bg-brand-600 text-white border-brand-600'
+              : price2027SignedCount === clients.length && clients.length > 0
+                ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                : 'bg-white text-slate-700 border-slate-300 hover:bg-brand-50 hover:border-brand-300 hover:text-brand-800'
+          }`}
+          title="Klienten filtern, die die Preisanpassung 2027 noch nicht unterschrieben haben"
+        >
+          <PenLine className="w-3.5 h-3.5" />
+          <span>Preisanpassung 2027 ({price2027SignedCount}/{clients.length} ✓)</span>
+        </button>
       </div>
 
       {/* Main Grid: Client List on Left, Active Client Dossier on Right */}
@@ -742,9 +867,16 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                       <span>{client.address}, Wetzlar</span>
                     </div>
                   </div>
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200">
-                    PG {client.careLevel}
-                  </span>
+                  <div className="flex flex-col items-end gap-1">
+                    <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200">
+                      PG {client.careLevel}
+                    </span>
+                    {client.priceAdjustment2027 && (
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        ✓ Preis 2027
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex items-center justify-between text-[11px] pt-1.5 border-t border-slate-100">
@@ -1331,19 +1463,35 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                       <FileText className="w-4 h-4 text-brand-600" />
                       Kundenakte & Vertragsunterlagen
                     </span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[11px] text-slate-500 font-semibold">
-                        {count}/{docLabels.length} vorhanden
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => openSignModal(selectedClient)}
-                        className="px-2.5 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold inline-flex items-center gap-1 transition shadow-2xs"
-                      >
-                        <PenLine className="w-3 h-3" />
-                        <span>Digital unterschreiben</span>
-                      </button>
-                    </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[11px] text-slate-500 font-semibold">
+                          {count}/{docLabels.length} vorhanden
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => openPriceAdjustmentModal(selectedClient)}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition shadow-2xs ${
+                            selectedClient.priceAdjustment2027
+                              ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                              : 'bg-rose-600 hover:bg-rose-700 text-white'
+                          }`}
+                        >
+                          <PenLine className="w-3 h-3" />
+                          <span>
+                            {selectedClient.priceAdjustment2027
+                              ? 'Preisanpassung 2027 ✓'
+                              : 'Preisanpassung 2027 unterschreiben'}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openSignModal(selectedClient)}
+                          className="px-2.5 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold inline-flex items-center gap-1 transition shadow-2xs"
+                        >
+                          <PenLine className="w-3 h-3" />
+                          <span>Digital unterschreiben</span>
+                        </button>
+                      </div>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {docLabels.map(d => {
@@ -1365,6 +1513,62 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                       );
                     })}
                   </div>
+                  {selectedClient.priceAdjustment2027 && (
+                    <div className="mt-2 pt-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-emerald-50/60 p-2.5 rounded-xl border border-emerald-200">
+                      <div className="text-[11px]">
+                        <div className="font-bold text-emerald-900">
+                          ✓ Preisanpassung 2027 unterschrieben von {selectedClient.priceAdjustment2027.signedBy}
+                        </div>
+                        <div className="text-emerald-800/80 text-[10px]">
+                          Am{' '}
+                          {new Date(selectedClient.priceAdjustment2027.signedAt).toLocaleString('de-DE', {
+                            day: '2-digit',
+                            month: '2-digit',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                          })}
+                          {selectedClient.priceAdjustment2027.earlyStartRequested
+                            ? ' · Früherer Beginn gewählt'
+                            : ' · Ab 01.01.2027 nach Widerrufsfrist'}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5 mt-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              printPriceAdjustment2027(selectedClient, settings, {
+                                offerDate: selectedClient.priceAdjustment2027!.offerDate,
+                                contractDate: selectedClient.priceAdjustment2027!.contractDate,
+                                signedBy: selectedClient.priceAdjustment2027!.signedBy,
+                                representativeRole: selectedClient.priceAdjustment2027!.representativeRole,
+                                earlyStartRequested: selectedClient.priceAdjustment2027!.earlyStartRequested,
+                                signatureDataUrl: selectedClient.priceAdjustment2027!.dataUrl,
+                                signedAt: selectedClient.priceAdjustment2027!.signedAt
+                              })
+                            }
+                            className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-emerald-300 text-emerald-900 font-bold text-[10px] inline-flex items-center gap-1"
+                          >
+                            <Printer className="w-3 h-3" />
+                            <span>4-Seiten PDF / Drucken</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => sendPriceAdjustmentEmail(selectedClient)}
+                            className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-emerald-300 text-emerald-900 font-bold text-[10px] inline-flex items-center gap-1"
+                          >
+                            <Mail className="w-3 h-3" />
+                            <span>Per E-Mail</span>
+                          </button>
+                        </div>
+                      </div>
+                      <img
+                        src={selectedClient.priceAdjustment2027.dataUrl}
+                        alt="Unterschrift Preisanpassung 2027"
+                        className="h-12 border border-emerald-200 rounded-lg bg-white px-2"
+                      />
+                    </div>
+                  )}
+
                   {selectedClient.digitalSignature && (
                     <div className="mt-2 pt-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-white p-2.5 rounded-xl border">
                       <div className="text-[11px]">
@@ -2467,6 +2671,229 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                     Digital speichern &amp; abhaken
                   </button>
                 </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Preisanpassung 2027 Digital Signature Modal (Laptop Touchpad / Maus / Touch) */}
+      {isPaModalOpen && selectedClient && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-3xl max-w-3xl w-full max-h-[94vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50 shrink-0">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">
+                  Preisanpassung 2027 – {selectedClient.name}
+                </h2>
+                <p className="text-[11px] text-slate-500">
+                  Kundenschreiben (4 Seiten) · Direkt am Laptop per Touchpad, Maus oder Finger unterschreiben
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsPaModalOpen(false)}
+                className="text-slate-400 hover:text-slate-700 p-1 text-xl font-bold"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="p-5 overflow-y-auto space-y-4 text-xs flex-1">
+              {/* Editable document dates & signer */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Angebotsdatum</label>
+                  <input
+                    type="text"
+                    value={paOfferDate}
+                    onChange={e => setPaOfferDate(e.target.value)}
+                    placeholder="z. B. 27.12.2026"
+                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Betreuungsvereinbarung vom (optional)</label>
+                  <input
+                    type="text"
+                    value={paContractDate}
+                    onChange={e => setPaContractDate(e.target.value)}
+                    placeholder="z. B. 01.03.2025"
+                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Name (unterzeichnende Person)</label>
+                  <input
+                    type="text"
+                    value={paSignedBy}
+                    onChange={e => setPaSignedBy(e.target.value)}
+                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Vertretungsbefugnis (nur bei Vertretung)</label>
+                  <input
+                    type="text"
+                    value={paRepRole}
+                    onChange={e => setPaRepRole(e.target.value)}
+                    placeholder="z. B. Tochter / Bevollmächtigte"
+                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl"
+                  />
+                </div>
+              </div>
+
+              {/* Price table summary (Seite 1) */}
+              <div className="border border-slate-200 rounded-2xl p-4 space-y-2.5 bg-white">
+                <div className="font-bold text-sm text-slate-900">Seite 1: Angebot zur Preisanpassung ab 01.01.2027</div>
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-slate-100 text-slate-700">
+                      <th className="p-2 border border-slate-200">Leistung</th>
+                      <th className="p-2 border border-slate-200">Einheit</th>
+                      <th className="p-2 border border-slate-200">Bisher</th>
+                      <th className="p-2 border border-slate-200">Neu (ab 01.01.2027)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td className="p-2 border border-slate-200 font-semibold">Betreuungs- und Entlastungsleistungen</td>
+                      <td className="p-2 border border-slate-200">Pro Stunde</td>
+                      <td className="p-2 border border-slate-200">25,00 EUR</td>
+                      <td className="p-2 border border-slate-200 font-extrabold text-brand-700">37,50 EUR</td>
+                    </tr>
+                    <tr>
+                      <td className="p-2 border border-slate-200 font-semibold">Hausbesuchspauschale</td>
+                      <td className="p-2 border border-slate-200">Je Einsatz</td>
+                      <td className="p-2 border border-slate-200">8,50 EUR</td>
+                      <td className="p-2 border border-slate-200 font-bold">8,50 EUR</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <p className="text-[11px] text-slate-600">
+                  Alle Beträge sind Endpreise inkl. ggf. anfallender USt. Die übrigen Vertragsbedingungen bleiben unverändert.
+                  Die Widerrufsbelehrung (Seite 3) und das Muster-Widerrufsformular (Seite 4) sind im 4-Seiten-PDF vollständig enthalten.
+                </p>
+              </div>
+
+              {/* Section 1 & 2 (Seite 2) */}
+              <div className="border border-slate-200 rounded-2xl p-4 space-y-2.5 bg-slate-50/70">
+                <div className="font-bold text-sm text-slate-900">Seite 2: Zustimmung zur Preisänderung</div>
+                <p className="text-[11px] text-slate-700">
+                  <strong>1. Zustimmung:</strong> Ich stimme den neuen Preisen zu, die im oben bezeichneten Angebot von
+                  A-Cura – {settings?.ownerName || 'Mehtap Sarac'} aufgeführt sind. Die neuen Preise gelten ab dem 01.01.2027,
+                  jedoch frühestens nach Ablauf der 14-tägigen Widerrufsfrist.
+                </p>
+                <label className="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-slate-200 cursor-pointer hover:border-brand-300">
+                  <input
+                    type="checkbox"
+                    checked={paEarlyStart}
+                    onChange={e => setPaEarlyStart(e.target.checked)}
+                    className="mt-0.5 rounded border-slate-300 text-brand-600"
+                  />
+                  <span className="text-[11px] text-slate-800">
+                    <strong>2. Freiwilliger früherer Beginn (optional):</strong> Ich verlange ausdrücklich, dass A-Cura
+                    bereits vor Ablauf der Widerrufsfrist Leistungen zu den neuen Preisen erbringt (ab 01.01.2027, frühestens
+                    ab Eingang meiner Zustimmung). Mein Widerrufsrecht bleibt bestehen.
+                  </span>
+                </label>
+              </div>
+
+              {/* Touchpad Signature Pad */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="font-bold text-slate-900 text-xs">
+                    Unterschrift direkt hier (Laptop-Touchpad, Maus, Finger oder Stift)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={clearPaCanvas}
+                    className="text-[11px] font-bold text-slate-600 hover:text-slate-900 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    Neu zeichnen
+                  </button>
+                </div>
+                <div className="border-2 border-dashed border-brand-300 rounded-2xl overflow-hidden bg-white">
+                  <canvas
+                    ref={paCanvasRef}
+                    width={900}
+                    height={260}
+                    onPointerDown={startPaDrawing}
+                    onPointerMove={drawPaMove}
+                    onPointerUp={stopPaDrawing}
+                    onPointerCancel={stopPaDrawing}
+                    onPointerLeave={stopPaDrawing}
+                    style={{ touchAction: 'none', colorScheme: 'light' }}
+                    className="w-full h-48 sm:h-56 bg-white cursor-crosshair block"
+                  />
+                </div>
+                {selectedClient.priceAdjustment2027 && !paHasDrawn && (
+                  <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-[11px] flex items-center justify-between gap-2">
+                    <span>
+                      ✓ Bereits unterschrieben von <strong>{selectedClient.priceAdjustment2027.signedBy}</strong> (
+                      {new Date(selectedClient.priceAdjustment2027.signedAt).toLocaleString('de-DE')})
+                    </span>
+                    <img
+                      src={selectedClient.priceAdjustment2027.dataUrl}
+                      alt="Gespeicherte Unterschrift"
+                      className="h-9 bg-white border border-emerald-200 rounded px-1.5"
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    printPriceAdjustment2027(selectedClient, settings, {
+                      offerDate: paOfferDate,
+                      contractDate: paContractDate,
+                      signedBy: paSignedBy || selectedClient.name,
+                      representativeRole: paRepRole,
+                      earlyStartRequested: paEarlyStart,
+                      signatureDataUrl: paHasDrawn
+                        ? paCanvasRef.current?.toDataURL('image/png')
+                        : selectedClient.priceAdjustment2027?.dataUrl,
+                      signedAt: paHasDrawn
+                        ? new Date().toISOString()
+                        : selectedClient.priceAdjustment2027?.signedAt
+                    })
+                  }
+                  className="px-3 py-2 bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs rounded-xl border border-slate-300 inline-flex items-center gap-1.5"
+                >
+                  <Printer className="w-3.5 h-3.5 text-brand-600" />
+                  <span>4-Seiten PDF / Drucken</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => sendPriceAdjustmentEmail(selectedClient)}
+                  className="px-3 py-2 bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs rounded-xl border border-slate-300 inline-flex items-center gap-1.5"
+                >
+                  <Mail className="w-3.5 h-3.5 text-brand-600" />
+                  <span>Per E-Mail</span>
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsPaModalOpen(false)}
+                  className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs rounded-xl"
+                >
+                  Schließen
+                </button>
+                <button
+                  type="button"
+                  disabled={!paHasDrawn}
+                  onClick={handleSavePriceAdjustment}
+                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-bold text-xs rounded-xl inline-flex items-center gap-1.5 shadow-sm"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Zustimmung speichern</span>
+                </button>
               </div>
             </div>
           </div>

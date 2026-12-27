@@ -144,6 +144,15 @@ export interface Client {
     signedBy: string;
     docs: (keyof ClientDocuments)[];
   };
+  priceAdjustment2027?: {
+    dataUrl: string;
+    signedAt: string;
+    signedBy: string;
+    representativeRole?: string;
+    contractDate?: string;
+    offerDate: string;
+    earlyStartRequested: boolean;
+  };
 }
 
 export interface TourStop {
