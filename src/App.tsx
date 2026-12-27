@@ -134,14 +134,18 @@ export function App() {
     return () => window.clearInterval(timer);
   }, []);
 
-  // Zero-Touch Auto-Update für Android/iOS PWA: bei neuem Deploy einmalig neu laden (ohne Endlos-Schleife)
+  // Zero-Touch Auto-Update für Web, PWA & native Capacitor-App: bei jedem Start/Fokus/Deploy automatisch aktualisieren
   useEffect(() => {
-    if (typeof window === 'undefined' || import.meta.env.DEV || (window as any).Capacitor) return;
+    if (typeof window === 'undefined' || import.meta.env.DEV) return;
     let reloading = false;
+    const isCapacitor = Boolean((window as any).Capacitor);
+    const versionUrl = isCapacitor
+      ? 'https://a-cura.onur-nice.workers.dev/api/version'
+      : '/api/version';
     const checkVersion = async () => {
       if (reloading || document.visibilityState === 'hidden') return;
       try {
-        const res = await fetch(`/api/version?t=${Date.now()}`, { cache: 'no-store' });
+        const res = await fetch(`${versionUrl}?t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) return;
         const data = (await res.json()) as { version?: string };
         const alreadyReloadedFor = sessionStorage.getItem('a_cura_reloaded_version');
@@ -161,7 +165,10 @@ export function App() {
             const keys = await caches.keys();
             await Promise.all(keys.map(k => caches.delete(k)));
           }
-          window.location.replace(`${window.location.pathname}?v=${encodeURIComponent(data.version)}`);
+          const targetBase = isCapacitor
+            ? 'https://a-cura.onur-nice.workers.dev/'
+            : window.location.pathname;
+          window.location.replace(`${targetBase}?v=${encodeURIComponent(data.version)}`);
         }
       } catch {
         // Offline ignorieren
@@ -172,9 +179,13 @@ export function App() {
     };
     checkVersion();
     document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('pageshow', onVisible);
+    window.addEventListener('focus', onVisible);
     const interval = window.setInterval(checkVersion, 30000);
     return () => {
       document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('pageshow', onVisible);
+      window.removeEventListener('focus', onVisible);
       window.clearInterval(interval);
     };
   }, []);
