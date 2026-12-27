@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -70,8 +70,33 @@ function addMinutesToTime(timeStr: string, minutesToAdd: number): string {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
 
+const WETZLAR_DISTRICT_BY_ZIP: Record<string, string> = {
+  '35584': 'Wetzlar – Naunheim',
+  '35586': 'Wetzlar – Hermannstein',
+  '35585': 'Wetzlar – Blasbach',
+  '35583': 'Wetzlar – Garbenheim',
+  '35582': 'Wetzlar – Dutenhofen',
+  '35581': 'Wetzlar – Münchholzhausen',
+  '35578': 'Wetzlar – Büblingshausen / Süd',
+  '35579': 'Wetzlar – Steindorf',
+  '35576': 'Wetzlar – Mitte / Niedergirmes',
+  '35580': 'Wetzlar – Altstadt / West'
+};
+
 function extractClientCity(client: Client): string {
-  if (client.city && client.city.trim()) return client.city.trim();
+  const rawCity = (client.city || '').trim();
+  const zip = (client.zip || '').trim();
+  const lowCity = rawCity.toLowerCase();
+
+  // Normalize known typos & map Wetzlar districts by zip
+  if (!lowCity || lowCity === 'wz' || lowCity === 'weklar' || lowCity === 'wellar' || lowCity === 'wehlas' || lowCity === 'cz' || lowCity === 'lietlar' || lowCity === 'uchlarl' || lowCity === 'wetzlar') {
+    if (WETZLAR_DISTRICT_BY_ZIP[zip]) return WETZLAR_DISTRICT_BY_ZIP[zip];
+    if (rawCity) return 'Wetzlar';
+  }
+  if (lowCity === 'ehningshausen') return 'Ehringshausen';
+  if (lowCity === 'hütenberg') return 'Hüttenberg';
+  if (rawCity && lowCity !== 'krankenkasse') return rawCity;
+
   const parts = (client.address || '').split(',');
   if (parts.length > 1) {
     const cleaned = parts[parts.length - 1].replace(/^\s*\d{5}\s*/, '').trim();
@@ -99,6 +124,8 @@ export const RosterView: React.FC<RosterViewProps> = ({
   );
   const [selectedSidebarClientId, setSelectedSidebarClientId] = useState<string>('');
   const [draggedClientId, setDraggedClientId] = useState<string | null>(null);
+  const rosterScrollRef = useRef<HTMLDivElement | null>(null);
+  const [monthSlice, setMonthSlice] = useState<'all' | '1-10' | '11-20' | '21-31'>('all');
 
   // Modal state
   const [editingShiftId, setEditingShiftId] = useState<string | null>(null);
@@ -176,9 +203,12 @@ export const RosterView: React.FC<RosterViewProps> = ({
     return `${visibleDays[0].dayNum} – ${visibleDays[visibleDays.length - 1].dayNum}.${anchorDate.getFullYear()}`;
   })();
 
-  const availableCities = Array.from(new Set(clients.map(extractClientCity))).sort((a, b) =>
-    a.localeCompare(b, 'de')
-  );
+  const availableCities = (() => {
+    const set = new Set(clients.map(extractClientCity));
+    const hasWetzlar = Array.from(set).some(c => c.startsWith('Wetzlar'));
+    const list = Array.from(set).sort((a, b) => a.localeCompare(b, 'de'));
+    return hasWetzlar ? ['Wetzlar (alle)', ...list] : list;
+  })();
   const activeSortEmp = employees.find(e => e.id === sortEmpId) || employees[0];
   const sortStartPoint = getDriverStartPoint(activeSortEmp);
 
@@ -191,7 +221,11 @@ export const RosterView: React.FC<RosterViewProps> = ({
     .filter(c => {
       const q = clientSearch.trim().toLowerCase();
       const city = extractClientCity(c);
-      const matchesCity = clientCityFilter === 'all' || city === clientCityFilter;
+      const matchesCity =
+        clientCityFilter === 'all' ||
+        (clientCityFilter === 'Wetzlar (alle)'
+          ? city.startsWith('Wetzlar')
+          : city === clientCityFilter);
       if (!matchesCity) return false;
       if (!q) return true;
       return (
@@ -626,19 +660,81 @@ export const RosterView: React.FC<RosterViewProps> = ({
 
         {/* Right: Roster Grid */}
         <div className="lg:col-span-9 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-          <div className="overflow-x-auto">
+          {viewMode === 'month' && (
+            <div className="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="font-bold text-slate-600 mr-1">Monatstage:</span>
+                {(
+                  [
+                    { id: '1-10', label: '01.–10.' },
+                    { id: '11-20', label: '11.–20.' },
+                    { id: '21-31', label: '21.–31.' },
+                    { id: 'all', label: 'Alle (01.–31.)' }
+                  ] as const
+                ).map(opt => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setMonthSlice(opt.id);
+                      if (rosterScrollRef.current) rosterScrollRef.current.scrollLeft = 0;
+                    }}
+                    className={`px-2.5 py-1 rounded-lg font-bold border transition text-[11px] ${
+                      monthSlice === opt.id
+                        ? 'bg-brand-600 text-white border-brand-600'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              {monthSlice === 'all' && (
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => rosterScrollRef.current?.scrollBy({ left: -360, behavior: 'smooth' })}
+                    className="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700"
+                    title="Nach links scrollen"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => rosterScrollRef.current?.scrollBy({ left: 360, behavior: 'smooth' })}
+                    className="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700"
+                    title="Nach rechts scrollen"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+          <div
+            ref={rosterScrollRef}
+            className="overflow-x-auto max-h-[68vh] overflow-y-auto"
+          >
             <table className="w-full text-left border-collapse">
-              <thead>
+              <thead className="sticky top-0 z-20">
                 <tr className="bg-slate-50 border-b border-slate-200 text-xs font-extrabold text-slate-600">
-                  <th className="p-3.5 pl-4 min-w-[165px] sticky left-0 z-10 bg-slate-50 border-r border-slate-200">Pfleger & Rolle</th>
+                  <th className="p-3.5 pl-4 min-w-[165px] sticky left-0 z-30 bg-slate-50 border-r border-slate-200">Pfleger & Rolle</th>
                   <th className="p-3.5 text-center w-20">Ist / Soll</th>
-                  {visibleDays.map(day => (
+                  {visibleDays.filter(day => {
+                    if (viewMode !== 'month' || monthSlice === 'all') return true;
+                    const dayNumInt = Number(day.dateStr.slice(8, 10));
+                    if (monthSlice === '1-10') return dayNumInt >= 1 && dayNumInt <= 10;
+                    if (monthSlice === '11-20') return dayNumInt >= 11 && dayNumInt <= 20;
+                    return dayNumInt >= 21;
+                  }).map(day => (
                     <th
                       key={day.dateStr}
                       title={day.holiday ? `Feiertag (Hessen): ${day.holiday}` : undefined}
                       className={`p-3 text-center ${
                         viewMode === 'month'
-                          ? 'min-w-[76px]'
+                          ? monthSlice === 'all'
+                            ? 'min-w-[66px]'
+                            : 'min-w-[92px]'
                           : viewMode === 'day'
                             ? 'min-w-[260px]'
                             : 'min-w-[118px]'
@@ -718,7 +814,13 @@ export const RosterView: React.FC<RosterViewProps> = ({
                         </div>
                       </td>
 
-                      {visibleDays.map(day => {
+                      {visibleDays.filter(day => {
+                        if (viewMode !== 'month' || monthSlice === 'all') return true;
+                        const dayNumInt = Number(day.dateStr.slice(8, 10));
+                        if (monthSlice === '1-10') return dayNumInt >= 1 && dayNumInt <= 10;
+                        if (monthSlice === '11-20') return dayNumInt >= 11 && dayNumInt <= 20;
+                        return dayNumInt >= 21;
+                      }).map(day => {
                         const dayShifts = shifts.filter(
                           s => s.employeeId === emp.id && s.date === day.dateStr
                         );
