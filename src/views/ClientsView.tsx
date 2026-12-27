@@ -865,7 +865,9 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                     </div>
                     <div className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
                       <MapPin className="w-3 h-3 text-slate-400" />
-                      <span>{client.address}, Wetzlar</span>
+                      <span>
+                        {[client.address, [client.zip, client.city].filter(Boolean).join(' ')].filter(Boolean).join(', ') || 'Keine Adresse'}
+                      </span>
                     </div>
                   </div>
                   <div className="flex flex-col items-end gap-1">

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Settings,
   CheckSquare,
@@ -30,6 +30,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [newActivity, setNewActivity] = useState('');
   const [newQuickNote, setNewQuickNote] = useState('');
   const [savedBanner, setSavedBanner] = useState(false);
+
+  useEffect(() => {
+    setDraft(prev => (JSON.stringify(prev) === JSON.stringify(settings) ? prev : settings));
+  }, [settings]);
 
   const commitSettings = (next: AppSettings) => {
     setDraft(next);
