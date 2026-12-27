@@ -17,7 +17,7 @@ import { SettingsView } from './views/SettingsView';
 import { PublicWebsiteView } from './views/PublicWebsiteView';
 import { LoginView, AuthSession } from './views/LoginView';
 import { optimizeTourRoute } from './services/routeOptimizer';
-import { getPendingSyncCount, subscribeSyncStatus, SyncStatus } from './services/supabase';
+import { deleteIdsFromSupabase, getPendingSyncCount, subscribeSyncStatus, SyncStatus } from './services/supabase';
 import confetti from 'canvas-confetti';
 
 declare const __APP_VERSION__: string;
@@ -480,6 +480,7 @@ export function App() {
     setClients(prev =>
       prev.map(c => (c.assignedDriverId === empId ? { ...c, assignedDriverId: undefined } : c))
     );
+    void deleteIdsFromSupabase('acura_employees', [empId]);
   };
 
   const handleCreateTourForEmployee = (emp: Employee, selectedClientIds: string[]) => {
@@ -523,6 +524,7 @@ export function App() {
     setClients(prev => prev.map(c => (c.id === client.id ? client : c)));
   const handleDeleteClient = (clientId: string) => {
     setClients(prev => prev.filter(c => c.id !== clientId));
+    void deleteIdsFromSupabase('acura_clients', [clientId]);
   };
 
   const handleScheduleClientToRoster = (client: Client) => {
@@ -628,6 +630,7 @@ export function App() {
   const handleDeleteShift = (shiftId: string) => {
     const existing = shifts.find(s => s.id === shiftId);
     setShifts(prev => prev.filter(s => s.id !== shiftId));
+    void deleteIdsFromSupabase('acura_shifts', [shiftId]);
     if (existing) {
       pushNotification({
         recipientRole: 'driver',
@@ -643,6 +646,7 @@ export function App() {
     const idSet = new Set(shiftIds);
     const first = shifts.find(s => idSet.has(s.id));
     setShifts(prev => prev.filter(s => !idSet.has(s.id)));
+    void deleteIdsFromSupabase('acura_shifts', shiftIds);
     if (first) {
       pushNotification({
         recipientRole: 'driver',

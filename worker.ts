@@ -59,9 +59,57 @@ export default {
 
       if (request.method === 'POST') {
         try {
-          const body = (await request.json()) as { data?: unknown };
+          const body = (await request.json()) as {
+            data?: unknown;
+            mode?: 'merge' | 'replace';
+            action?: 'delete';
+            ids?: string[];
+          };
+
+          if (body.action === 'delete' && Array.isArray(body.ids) && body.ids.length > 0) {
+            const rawExisting = await env.ACURA_DB.get(collection);
+            const existing = rawExisting ? JSON.parse(rawExisting) : [];
+            if (Array.isArray(existing)) {
+              const delSet = new Set(body.ids.map(String));
+              const next = existing.filter(
+                (item: { id?: string }) => !item?.id || !delSet.has(String(item.id))
+              );
+              await env.ACURA_DB.put(collection, JSON.stringify(next));
+            }
+            return new Response(JSON.stringify({ ok: true }), {
+              status: 200,
+              headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }
+            });
+          }
+
           if (body && body.data !== undefined) {
-            await env.ACURA_DB.put(collection, JSON.stringify(body.data));
+            const isArrayData = Array.isArray(body.data);
+            const shouldMerge =
+              isArrayData &&
+              body.mode !== 'replace' &&
+              (body.mode === 'merge' || collection === 'acura_shifts');
+
+            if (shouldMerge) {
+              const rawExisting = await env.ACURA_DB.get(collection);
+              const existing = rawExisting ? JSON.parse(rawExisting) : [];
+              if (Array.isArray(existing)) {
+                const map = new Map<string, unknown>();
+                const noId: unknown[] = [];
+                for (const item of existing as Array<{ id?: string }>) {
+                  if (item && item.id) map.set(String(item.id), item);
+                  else noId.push(item);
+                }
+                for (const item of body.data as Array<{ id?: string }>) {
+                  if (item && item.id) map.set(String(item.id), item);
+                  else noId.push(item);
+                }
+                await env.ACURA_DB.put(collection, JSON.stringify([...map.values(), ...noId]));
+              } else {
+                await env.ACURA_DB.put(collection, JSON.stringify(body.data));
+              }
+            } else {
+              await env.ACURA_DB.put(collection, JSON.stringify(body.data));
+            }
           }
           return new Response(JSON.stringify({ ok: true }), {
             status: 200,

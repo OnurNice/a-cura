@@ -78,7 +78,7 @@ export async function syncCollectionToSupabase<T extends { id: string }>(
       return true;
     }
 
-    const body = JSON.stringify({ data: items });
+    const body = JSON.stringify({ data: items, mode: 'merge' });
     let ok = false;
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
@@ -97,6 +97,43 @@ export async function syncCollectionToSupabase<T extends { id: string }>(
       if (attempt === 0) await new Promise(r => window.setTimeout(r, 400));
     }
     if (!ok) {
+      emitSyncStatus('error');
+      return false;
+    }
+    return true;
+  } catch {
+    emitSyncStatus('error');
+    return false;
+  } finally {
+    pendingSyncCount = Math.max(0, pendingSyncCount - 1);
+    if (pendingSyncCount === 0 && lastSyncStatus !== 'error') {
+      emitSyncStatus('saved');
+      savedResetTimer = window.setTimeout(() => {
+        if (pendingSyncCount === 0 && lastSyncStatus === 'saved') emitSyncStatus('idle');
+      }, 2500);
+    }
+  }
+}
+
+export async function deleteIdsFromSupabase(tableName: string, ids: string[]): Promise<boolean> {
+  if (ids.length === 0) return true;
+  pendingSyncCount += 1;
+  if (savedResetTimer) window.clearTimeout(savedResetTimer);
+  emitSyncStatus('saving');
+
+  try {
+    if (supabase) {
+      const { error } = await supabase.from(tableName).delete().in('id', ids);
+      if (error) throw error;
+      return true;
+    }
+
+    const res = await fetch(`${CLOUDFLARE_API_BASE}/${encodeURIComponent(tableName)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'delete', ids })
+    });
+    if (!res.ok) {
       emitSyncStatus('error');
       return false;
     }
