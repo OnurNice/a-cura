@@ -193,6 +193,7 @@ export interface Shift {
   actualStartTime?: string;
   actualEndTime?: string;
   clientSignature?: string;
+  employeeSignature?: string;
   completedServices?: string[];
 }
 
@@ -269,6 +270,10 @@ export interface AppSettings {
   mobile: string;
   email: string;
   ikNumber: string;
+  taxNumber?: string;
+  bankName?: string;
+  bankIban?: string;
+  bankBic?: string;
   budget45bEuro: number;
   adminPassword: string;
   lexwareApiKey?: string;

@@ -12,9 +12,12 @@ import {
   Trash2,
   Repeat,
   Users,
-  Copy
+  Copy,
+  MapPin,
+  Navigation
 } from 'lucide-react';
 import { Client, Employee, Shift } from '../types';
+import { calculateDistanceKm, getDriverStartPoint } from '../services/routeOptimizer';
 
 interface RosterViewProps {
   employees: Employee[];
@@ -59,6 +62,22 @@ function getMondayOfDate(d: Date): Date {
   return copy;
 }
 
+function addMinutesToTime(timeStr: string, minutesToAdd: number): string {
+  const [h, m] = (timeStr || '09:00').split(':').map(Number);
+  const total = ((Number.isNaN(h) ? 9 : h) * 60 + (Number.isNaN(m) ? 0 : m) + minutesToAdd + 24 * 60) % (24 * 60);
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+function extractClientCity(client: Client): string {
+  if (client.city && client.city.trim()) return client.city.trim();
+  const parts = (client.address || '').split(',');
+  if (parts.length > 1) {
+    const cleaned = parts[parts.length - 1].replace(/^\s*\d{5}\s*/, '').trim();
+    if (cleaned) return cleaned;
+  }
+  return 'Ohne Ort';
+}
+
 export const RosterView: React.FC<RosterViewProps> = ({
   employees,
   clients,
@@ -71,6 +90,11 @@ export const RosterView: React.FC<RosterViewProps> = ({
   const [viewMode, setViewMode] = useState<'day' | 'week' | 'month'>('week');
   const [anchorDate, setAnchorDate] = useState<Date>(() => new Date());
   const [clientSearch, setClientSearch] = useState('');
+  const [clientCityFilter, setClientCityFilter] = useState<string>('all');
+  const [clientSortMode, setClientSortMode] = useState<'name' | 'city' | 'distance'>('name');
+  const [sortEmpId, setSortEmpId] = useState<string>(
+    () => employees.find(e => e.id !== 'emp-1')?.id || employees[0]?.id || ''
+  );
   const [selectedSidebarClientId, setSelectedSidebarClientId] = useState<string>('');
   const [draggedClientId, setDraggedClientId] = useState<string | null>(null);
 
@@ -82,8 +106,8 @@ export const RosterView: React.FC<RosterViewProps> = ({
   const [selectedClientId, setSelectedClientId] = useState<string>('');
   const [modalClientSearch, setModalClientSearch] = useState<string>('');
   const [customTitle, setCustomTitle] = useState<string>('');
-  const [startTime, setStartTime] = useState('08:15');
-  const [endTime, setEndTime] = useState('10:15');
+  const [startTime, setStartTime] = useState('09:00');
+  const [endTime, setEndTime] = useState('10:30');
   const [unpaidBreakMin, setUnpaidBreakMin] = useState<number>(0);
   const [notes, setNotes] = useState('');
 
@@ -149,10 +173,42 @@ export const RosterView: React.FC<RosterViewProps> = ({
     return `${visibleDays[0].dayNum} – ${visibleDays[visibleDays.length - 1].dayNum}.${anchorDate.getFullYear()}`;
   })();
 
-  const filteredSidebarClients = clients.filter(c =>
-    c.name.toLowerCase().includes(clientSearch.toLowerCase()) ||
-    c.address.toLowerCase().includes(clientSearch.toLowerCase())
+  const availableCities = Array.from(new Set(clients.map(extractClientCity))).sort((a, b) =>
+    a.localeCompare(b, 'de')
   );
+  const activeSortEmp = employees.find(e => e.id === sortEmpId) || employees[0];
+  const sortStartPoint = getDriverStartPoint(activeSortEmp);
+
+  const getClientDistanceKm = (client: Client): number | null => {
+    if (typeof client.lat !== 'number' || typeof client.lng !== 'number') return null;
+    return calculateDistanceKm(sortStartPoint.lat, sortStartPoint.lng, client.lat, client.lng);
+  };
+
+  const filteredSidebarClients = clients
+    .filter(c => {
+      const q = clientSearch.trim().toLowerCase();
+      const city = extractClientCity(c);
+      const matchesCity = clientCityFilter === 'all' || city === clientCityFilter;
+      if (!matchesCity) return false;
+      if (!q) return true;
+      return (
+        c.name.toLowerCase().includes(q) ||
+        c.address.toLowerCase().includes(q) ||
+        city.toLowerCase().includes(q)
+      );
+    })
+    .sort((a, b) => {
+      if (clientSortMode === 'city') {
+        const cmp = extractClientCity(a).localeCompare(extractClientCity(b), 'de');
+        return cmp !== 0 ? cmp : a.name.localeCompare(b.name, 'de');
+      }
+      if (clientSortMode === 'distance') {
+        const da = getClientDistanceKm(a) ?? Infinity;
+        const db = getClientDistanceKm(b) ?? Infinity;
+        if (da !== db) return da - db;
+      }
+      return a.name.localeCompare(b.name, 'de');
+    });
 
   const openNewModal = (empId: string, dateStr: string, presetClientId?: string) => {
     const chosenClientId = presetClientId ?? selectedSidebarClientId;
@@ -170,11 +226,11 @@ export const RosterView: React.FC<RosterViewProps> = ({
 
     if (chosenClient?.preferredTime && chosenClient.preferredTime.includes('-')) {
       const [s, e] = chosenClient.preferredTime.split('-').map(x => x.trim());
-      setStartTime(s || '08:15');
-      setEndTime(e || '10:15');
+      setStartTime(s || '09:00');
+      setEndTime(e || addMinutesToTime(s || '09:00', 90));
     } else {
-      setStartTime('08:15');
-      setEndTime('10:15');
+      setStartTime('09:00');
+      setEndTime('10:30');
     }
 
     setUnpaidBreakMin(0);
@@ -454,9 +510,55 @@ export const RosterView: React.FC<RosterViewProps> = ({
               type="text"
               value={clientSearch}
               onChange={e => setClientSearch(e.target.value)}
-              placeholder="Klient suchen..."
+              placeholder="Klient oder Ort suchen..."
               className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs"
             />
+          </div>
+
+          {/* Filter by city & sort (A–Z / Wohnort / Nächste Route) */}
+          <div className="space-y-1.5">
+            <div className="grid grid-cols-2 gap-1.5">
+              <select
+                value={clientCityFilter}
+                onChange={e => setClientCityFilter(e.target.value)}
+                className="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] font-semibold text-slate-700"
+                title="Nach Wohnort filtern"
+              >
+                <option value="all">Alle Orte</option>
+                {availableCities.map(city => (
+                  <option key={city} value={city}>
+                    {city}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={clientSortMode}
+                onChange={e => setClientSortMode(e.target.value as 'name' | 'city' | 'distance')}
+                className="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] font-semibold text-slate-700"
+                title="Klienten sortieren"
+              >
+                <option value="name">Sort: A–Z</option>
+                <option value="city">Sort: Wohnort</option>
+                <option value="distance">Sort: Nächste Route</option>
+              </select>
+            </div>
+            {clientSortMode === 'distance' && employees.length > 0 && (
+              <div className="flex items-center gap-1.5 bg-brand-50/70 border border-brand-200 rounded-xl px-2 py-1">
+                <Navigation className="w-3 h-3 text-brand-600 shrink-0" />
+                <select
+                  value={activeSortEmp?.id || ''}
+                  onChange={e => setSortEmpId(e.target.value)}
+                  className="w-full bg-transparent text-[11px] font-semibold text-brand-900 focus:outline-none"
+                  title="Startpunkt der Mitarbeiterin"
+                >
+                  {employees.map(emp => (
+                    <option key={emp.id} value={emp.id}>
+                      Ab {emp.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
 
           <div className="space-y-1.5 max-h-[540px] overflow-y-auto pr-1">
@@ -479,6 +581,8 @@ export const RosterView: React.FC<RosterViewProps> = ({
 
             {filteredSidebarClients.map(client => {
               const isSelected = selectedSidebarClientId === client.id;
+              const city = extractClientCity(client);
+              const distKm = clientSortMode === 'distance' ? getClientDistanceKm(client) : null;
               return (
                 <div
                   key={client.id}
@@ -493,14 +597,27 @@ export const RosterView: React.FC<RosterViewProps> = ({
                       : 'bg-emerald-50/60 border-emerald-200 text-emerald-950 hover:bg-emerald-100/70'
                   }`}
                 >
-                  <div className="font-bold truncate">{client.name}</div>
-                  <div className="text-[10px] text-emerald-800/80 flex items-center justify-between mt-0.5">
-                    <span className="truncate">{client.preferredTime || '08:00 - 10:00'}</span>
-                    <span className="font-semibold shrink-0 ml-1">PG {client.careLevel}</span>
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="font-bold truncate">{client.name}</span>
+                    <span className="font-semibold text-[10px] shrink-0">PG {client.careLevel}</span>
+                  </div>
+                  <div className="text-[10px] text-emerald-800/80 flex items-center justify-between gap-1 mt-0.5">
+                    <span className="truncate flex items-center gap-0.5">
+                      <MapPin className="w-2.5 h-2.5 shrink-0" />
+                      {city}
+                    </span>
+                    <span className="font-mono shrink-0">
+                      {distKm !== null ? `${distKm} km` : client.preferredTime || '09:00 - 10:30'}
+                    </span>
                   </div>
                 </div>
               );
             })}
+            {filteredSidebarClients.length === 0 && (
+              <div className="text-[11px] text-slate-400 text-center py-4">
+                Keine Klienten gefunden.
+              </div>
+            )}
           </div>
         </div>
 
@@ -852,6 +969,34 @@ export const RosterView: React.FC<RosterViewProps> = ({
                           className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono"
                         />
                       </div>
+                    </div>
+
+                    {/* Quick duration presets (default 90m / 1,5h for 3 visits per day) */}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] font-bold text-slate-500 mr-1">Dauer:</span>
+                      {[
+                        { mins: 60, label: '60m (1h)' },
+                        { mins: 90, label: '90m (1,5h)' },
+                        { mins: 120, label: '120m (2h)' },
+                        { mins: 135, label: '135m (2,25h)' }
+                      ].map(opt => {
+                        const currentMins = calcShiftMinutes(startTime, endTime, 0);
+                        const isActive = currentMins === opt.mins;
+                        return (
+                          <button
+                            key={opt.mins}
+                            type="button"
+                            onClick={() => setEndTime(addMinutesToTime(startTime || '09:00', opt.mins))}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+                              isActive
+                                ? 'bg-brand-600 text-white border-brand-600'
+                                : 'bg-white text-slate-600 border-slate-200 hover:border-brand-300 hover:text-brand-700'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
                     </div>
 
                     {/* Recurrence section */}

@@ -2,7 +2,7 @@ import { Employee, Client, Tour, Shift, Absence, PayrollRecord } from '../types'
 
 export const A_CURA_HQ = {
   name: 'A-Cura Betreuungsdienst Wetzlar',
-  address: 'Ostendstraße 10',
+  address: 'Lahnstraße',
   zip: '35584',
   city: 'Wetzlar (Naunheim)',
   lat: 50.5795,

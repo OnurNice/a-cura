@@ -253,6 +253,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 type="text"
                 value={draft.address}
                 onChange={e => setDraft({ ...draft, address: e.target.value })}
+                placeholder="z. B. Lahnstraße ..."
                 className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl"
               />
             </div>
@@ -311,6 +312,44 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 onChange={e => setDraft({ ...draft, email: e.target.value })}
                 className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl"
               />
+            </div>
+            <div>
+              <label className="font-bold text-slate-600 block mb-1">Steuernummer</label>
+              <input
+                type="text"
+                value={draft.taxNumber || ''}
+                onChange={e => setDraft({ ...draft, taxNumber: e.target.value })}
+                placeholder="039 863 63051"
+                className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-mono"
+              />
+            </div>
+            <div className="sm:col-span-2 pt-2 border-t border-slate-100">
+              <div className="text-[11px] font-bold text-brand-700 mb-2">
+                Bankverbindung (erscheint auf der Rechnung für die Pflegekasse)
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input
+                  type="text"
+                  value={draft.bankName || ''}
+                  onChange={e => setDraft({ ...draft, bankName: e.target.value })}
+                  placeholder="Bankname (z. B. Sparkasse Wetzlar)"
+                  className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl"
+                />
+                <input
+                  type="text"
+                  value={draft.bankIban || ''}
+                  onChange={e => setDraft({ ...draft, bankIban: e.target.value })}
+                  placeholder="IBAN (DE...)"
+                  className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-mono"
+                />
+                <input
+                  type="text"
+                  value={draft.bankBic || ''}
+                  onChange={e => setDraft({ ...draft, bankBic: e.target.value })}
+                  placeholder="BIC"
+                  className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-mono"
+                />
+              </div>
             </div>
           </div>
         </div>

@@ -62,7 +62,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             Leitstand & Cockpit
           </h1>
           <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
-            A-Cura Betreuungsdienst · Ostendstraße 10, Wetzlar · IK 460616286
+            A-Cura Betreuungsdienst · Lahnstraße, Wetzlar · IK 460616286
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -244,7 +244,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               Kartenverlauf Wetzlar
             </h2>
             <span className="text-xs text-slate-400">
-              Start: Ostendstraße 10
+              Start: Lahnstraße
             </span>
           </div>
           <Card className="overflow-hidden h-[380px] p-0">

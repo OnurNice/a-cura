@@ -119,7 +119,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
 
   const printClientContract = (client: Client) => {
     const company = settings?.companyName || 'A-CURA Ambulanter Betreuungsdienst';
-    const addr = `${settings?.address || 'Ostendstraße 10'}, ${settings?.zip || '35584'} ${settings?.city || 'Wetzlar'}`;
+    const addr = `${settings?.address || 'Lahnstraße'}, ${settings?.zip || '35584'} ${settings?.city || 'Wetzlar'}`;
     const docNames = (client.digitalSignature?.docs || signDocs).map(k => DOC_LABEL_MAP[k] || k);
     openPrintableDocument(
       `Beratungs- & Betreuungsvereinbarung - ${client.name}`,

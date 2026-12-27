@@ -58,6 +58,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
   const [onlyCompletedProofs, setOnlyCompletedProofs] = useState(true);
   const [selectedProofClientId, setSelectedProofClientId] = useState<string | null>(null);
   const [batchPrintOpen, setBatchPrintOpen] = useState(false);
+  const [printDocMode, setPrintDocMode] = useState<'proof' | 'invoice' | 'both'>('both');
   const [billedProofKeys, setBilledProofKeys] = useState<Record<string, boolean>>(() => {
     try {
       const raw = localStorage.getItem('a_cura_billed_proofs_v1');
@@ -294,7 +295,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
         voucherDate,
         address: {
           name: `${client.healthInsurance || 'Pflegekasse'} (f. ${client.name})`,
-          street: client.address || 'Ostendstraße 10',
+          street: client.address || settings?.address || 'Lahnstraße',
           city: client.city || 'Wetzlar',
           zip: client.zip || '35584',
           countryCode: 'DE'
@@ -660,12 +661,13 @@ export const BillingView: React.FC<BillingViewProps> = ({
                               type="button"
                               onClick={() => {
                                 setBatchPrintOpen(false);
+                                setPrintDocMode('both');
                                 setSelectedProofClientId(entry.client.id);
                               }}
                               className="px-3 py-1.5 bg-brand-700 hover:bg-brand-800 text-white font-bold rounded-lg text-[11px] inline-flex items-center gap-1.5 transition"
                             >
                               <Printer className="w-3.5 h-3.5" />
-                              <span>PDF / Drucken</span>
+                              <span>Rechnung &amp; Nachweis</span>
                             </button>
                             {(settings?.lexwareApiKey || lexwareKeyInput) && (
                               <button
@@ -995,11 +997,35 @@ export const BillingView: React.FC<BillingViewProps> = ({
             id="leistungsnachweis-printable"
             className="bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden"
           >
-            <div className="no-print p-4 sm:px-6 border-b border-slate-200 flex items-center justify-between gap-4 shrink-0 bg-slate-50">
-              <div className="text-xs font-bold text-slate-800">
-                {batchPrintOpen
-                  ? `Sammel-Leistungsnachweis (${modalEntries.length} Klienten · ${proofMonth})`
-                  : `Leistungsnachweis · ${modalEntries[0]?.client.name} (${proofMonth})`}
+            <div className="no-print p-4 sm:px-6 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0 bg-slate-50">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="text-xs font-bold text-slate-800 mr-2">
+                  {batchPrintOpen
+                    ? `Sammel-PDF (${modalEntries.length} Klienten · ${proofMonth})`
+                    : `${modalEntries[0]?.client.name} (${proofMonth})`}
+                </div>
+                <div className="inline-flex bg-slate-200/70 p-0.5 rounded-lg text-[11px] font-bold">
+                  {(
+                    [
+                      { id: 'both', label: 'Rechnung + Nachweis' },
+                      { id: 'invoice', label: 'Nur Rechnung' },
+                      { id: 'proof', label: 'Nur Nachweis' }
+                    ] as const
+                  ).map(m => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setPrintDocMode(m.id)}
+                      className={`px-2.5 py-1 rounded-md transition ${
+                        printDocMode === m.id
+                          ? 'bg-white text-brand-700 shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
               </div>
               <button
                 type="button"
@@ -1011,121 +1037,268 @@ export const BillingView: React.FC<BillingViewProps> = ({
             </div>
 
             <div className="p-5 sm:p-6 space-y-8 overflow-y-auto flex-1 text-xs">
-              {modalEntries.map((entry, entryIdx) => (
-                <div
-                  key={entry.client.id}
-                  style={entryIdx < modalEntries.length - 1 ? { pageBreakAfter: 'always' } : undefined}
-                  className={`space-y-4 ${entryIdx < modalEntries.length - 1 ? 'pb-6 border-b border-dashed border-slate-300' : ''}`}
-                >
-                  <div className="border-b border-slate-200 pb-3">
-                    <div className="text-[11px] font-bold text-brand-700 uppercase tracking-wider">
-                      {settings?.companyName || 'A-CURA Ambulanter Betreuungsdienst'} · IK {settings?.ikNumber || '460616286'}
-                    </div>
-                    <h2 className="text-lg font-bold text-slate-900 mt-0.5">
-                      Leistungsnachweis für die Pflegekasse ({proofMonth})
-                    </h2>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
-                      {settings?.address || 'Ostendstraße 10'}, {settings?.zip || '35584'} {settings?.city || 'Wetzlar'} · Inhaberin: {settings?.ownerName || 'Mehtap Sarac'} · Tel. {settings?.phone || '06441 / 7869627'}
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+              {modalEntries.map((entry, entryIdx) => {
+                const invBudget = settings?.budget45bEuro || 131;
+                const has39 = entry.client.sgbXI_Services?.some(s => s.includes('§ 39'));
+                const inv39 = has39 ? 240 : 0;
+                const invTotal = invBudget + inv39;
+                const invNumber = `RE-${proofMonth}-${entry.client.id.toUpperCase()}`;
+                const todayDe = new Date().toLocaleDateString('de-DE');
+                const companyHeader = (
+                  <div className="border-b border-slate-200 pb-3 flex flex-wrap justify-between gap-2">
                     <div>
-                      <div className="text-[10px] font-bold text-slate-400 uppercase">Leistungsempfänger</div>
-                      <div className="font-bold text-sm text-slate-900 mt-0.5">
-                        {entry.client.name} (PG {entry.client.careLevel})
+                      <div className="text-[11px] font-bold text-brand-700 uppercase tracking-wider">
+                        {settings?.companyName || 'A-CURA Ambulanter Betreuungsdienst'} · IK {settings?.ikNumber || '460616286'}
                       </div>
-                      <div className="text-slate-600">
-                        {entry.client.address}, {entry.client.zip} {entry.client.city}
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        {settings?.address || 'Lahnstraße'}, {settings?.zip || '35584'} {settings?.city || 'Wetzlar'} · Inhaberin: {settings?.ownerName || 'Mehtap Sarac'} · Tel. {settings?.phone || '06441 / 7869627'}
+                      </p>
+                    </div>
+                    {settings?.taxNumber && (
+                      <div className="text-[10px] text-slate-400 font-mono self-end">
+                        St.-Nr.: {settings.taxNumber}
                       </div>
-                      {entry.client.birthDate && (
-                        <div className="text-slate-500 mt-0.5">
-                          Geb.: {new Date(entry.client.birthDate + 'T12:00:00').toLocaleDateString('de-DE')}
+                    )}
+                  </div>
+                );
+
+                return (
+                <div key={entry.client.id} className="space-y-8">
+                  {/* RECHNUNGSVORLAGE */}
+                  {(printDocMode === 'invoice' || printDocMode === 'both') && (
+                    <div
+                      style={
+                        printDocMode === 'both' || entryIdx < modalEntries.length - 1
+                          ? { pageBreakAfter: 'always' }
+                          : undefined
+                      }
+                      className="space-y-5 pb-6 border-b border-dashed border-slate-300"
+                    >
+                      {companyHeader}
+
+                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                        <div className="space-y-0.5">
+                          <div className="text-[10px] font-bold text-slate-400 uppercase">Rechnungsempfänger (Pflegekasse)</div>
+                          <div className="font-bold text-sm text-slate-900">
+                            {entry.client.healthInsurance || 'Pflegekasse'}
+                          </div>
+                          <div className="text-slate-600">
+                            f. Leistungsempfänger: <strong>{entry.client.name}</strong> (PG {entry.client.careLevel})
+                          </div>
+                          {entry.client.insuranceNumber && (
+                            <div className="font-mono text-slate-600 text-[11px]">
+                              Vers.-Nr.: {entry.client.insuranceNumber}
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
-                    <div>
-                      <div className="text-[10px] font-bold text-slate-400 uppercase">Pflegekasse & Versichertennummer</div>
-                      <div className="font-bold text-sm text-slate-900 mt-0.5">
-                        {entry.client.healthInsurance || '—'}
+                        <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-[11px] space-y-1 min-w-[200px]">
+                          <div className="flex justify-between gap-4">
+                            <span className="text-slate-500">Rechnungs-Nr.:</span>
+                            <span className="font-mono font-bold text-slate-900">{invNumber}</span>
+                          </div>
+                          <div className="flex justify-between gap-4">
+                            <span className="text-slate-500">Datum:</span>
+                            <span className="font-mono font-semibold text-slate-800">{todayDe}</span>
+                          </div>
+                          <div className="flex justify-between gap-4">
+                            <span className="text-slate-500">Zeitraum:</span>
+                            <span className="font-mono font-semibold text-slate-800">{proofMonth}</span>
+                          </div>
+                        </div>
                       </div>
-                      <div className="font-mono text-slate-700 mt-0.5">
-                        Vers.-Nr.: {entry.client.insuranceNumber || '—'}
-                      </div>
-                      <div className="text-emerald-700 font-bold mt-1">
-                        Gesamtzeit im Monat: {entry.totalHours.toFixed(2)} Std. ({entry.shifts.length} Einsätze)
-                      </div>
-                    </div>
-                  </div>
 
-                  <div className="border border-slate-200 rounded-2xl overflow-hidden">
-                    <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
-                        <tr>
-                          <th className="p-2.5 pl-3">Datum</th>
-                          <th className="p-2.5">Uhrzeit & Dauer</th>
-                          <th className="p-2.5">Betreuungskraft</th>
-                          <th className="p-2.5">Erbrachte Leistungen</th>
-                          <th className="p-2.5 pr-3 text-center">Unterschrift Klient</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {entry.shifts.map(sh => {
-                          const emp = employees.find(e => e.id === sh.employeeId);
-                          const sTime = sh.actualStartTime || sh.startTime;
-                          const eTime = sh.actualEndTime || sh.endTime;
-                          const mins = calcMinutes(sTime, eTime);
-                          const srvList = (sh.completedServices || []).filter(
-                            x => !x.includes('45b') && !x.toLowerCase().includes('entlastungsleistung')
-                          );
-                          return (
-                            <tr key={sh.id} className="align-top">
-                              <td className="p-2.5 pl-3 font-mono font-bold text-slate-900 whitespace-nowrap">
-                                {new Date(sh.date + 'T12:00:00').toLocaleDateString('de-DE')}
+                      <h2 className="text-lg font-bold text-slate-900">
+                        Rechnung – Entlastungs- &amp; Betreuungsleistungen ({proofMonth})
+                      </h2>
+
+                      <div className="border border-slate-200 rounded-2xl overflow-hidden">
+                        <table className="w-full text-left text-xs">
+                          <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
+                            <tr>
+                              <th className="p-2.5 pl-3">Position / Leistung</th>
+                              <th className="p-2.5 text-center">Umfang</th>
+                              <th className="p-2.5 pr-3 text-right">Betrag (€)</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            <tr>
+                              <td className="p-3 pl-3">
+                                <div className="font-bold text-slate-900">
+                                  Alltagsbegleitung / Entlastungsleistungen § 45b SGB XI
+                                </div>
+                                <div className="text-[11px] text-slate-500">
+                                  {entry.client.name} · Pflegegrad {entry.client.careLevel} · Leistungsnachweis beigefügt
+                                </div>
                               </td>
-                              <td className="p-2.5 font-mono text-slate-700 whitespace-nowrap">
-                                <div>{sTime}–{eTime}</div>
-                                <div className="text-[10px] text-slate-400">{(mins / 60).toFixed(2)} Std.</div>
+                              <td className="p-3 text-center font-mono text-slate-700">
+                                {entry.totalHours.toFixed(2)} Std. ({entry.shifts.length} Einsätze)
                               </td>
-                              <td className="p-2.5 text-slate-800 font-medium">
-                                {emp?.name || 'Mitarbeiter'}
-                              </td>
-                              <td className="p-2.5 text-slate-700">
-                                {srvList.length > 0 ? (
-                                  <ul className="space-y-0.5">
-                                    {srvList.map(item => (
-                                      <li key={item}>✓ {item}</li>
-                                    ))}
-                                  </ul>
-                                ) : (
-                                  <span className="text-slate-400">
-                                    {sh.completed ? 'Alltagsbegleitung durchgeführt' : 'Geplant'}
-                                  </span>
-                                )}
-                              </td>
-                              <td className="p-2.5 pr-3 text-center">
-                                {sh.clientSignature && sh.clientSignature.startsWith('data:image/') ? (
-                                  <img
-                                    src={sh.clientSignature}
-                                    alt="Unterschrift"
-                                    className="h-10 mx-auto object-contain border border-slate-200 rounded bg-white p-0.5"
-                                  />
-                                ) : sh.clientSignature ? (
-                                  <span className="text-emerald-700 font-bold text-[10px]">
-                                    ✓ Digital bestätigt
-                                  </span>
-                                ) : (
-                                  <span className="text-slate-400 text-[10px]">Offen</span>
-                                )}
+                              <td className="p-3 pr-3 text-right font-mono font-bold text-slate-900">
+                                {invBudget.toFixed(2)} €
                               </td>
                             </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
+                            {has39 && (
+                              <tr>
+                                <td className="p-3 pl-3">
+                                  <div className="font-bold text-slate-900">
+                                    Verhinderungspflege § 39 SGB XI
+                                  </div>
+                                  <div className="text-[11px] text-slate-500">
+                                    Pauschale gemäß Vereinbarung
+                                  </div>
+                                </td>
+                                <td className="p-3 text-center font-mono text-slate-700">Pauschale</td>
+                                <td className="p-3 pr-3 text-right font-mono font-bold text-slate-900">
+                                  {inv39.toFixed(2)} €
+                                </td>
+                              </tr>
+                            )}
+                          </tbody>
+                          <tfoot className="bg-brand-50/70 border-t border-brand-200">
+                            <tr>
+                              <td colSpan={2} className="p-3 pl-3 font-bold text-brand-950 text-sm">
+                                Rechnungsbetrag (umsatzsteuerfrei gem. § 4 Nr. 16 UStG)
+                              </td>
+                              <td className="p-3 pr-3 text-right font-mono font-bold text-brand-900 text-sm">
+                                {invTotal.toFixed(2)} €
+                              </td>
+                            </tr>
+                          </tfoot>
+                        </table>
+                      </div>
+
+                      <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-[11px] space-y-1">
+                        <div className="font-bold text-slate-900">
+                          Bankverbindung (Zahlung bitte unter Angabe der Rechnungs-Nr. {invNumber}):
+                        </div>
+                        <div className="flex flex-wrap gap-x-6 gap-y-1 text-slate-700 font-mono">
+                          <span>Empfänger: {settings?.ownerName || 'Mehtap Sarac'} / {settings?.companyName || 'A-CURA'}</span>
+                          <span>Bank: {settings?.bankName || '— bitte in Einstellungen eintragen —'}</span>
+                          <span>IBAN: {settings?.bankIban || '—'}</span>
+                          {settings?.bankBic && <span>BIC: {settings.bankBic}</span>}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* LEISTUNGSNACHWEIS */}
+                  {(printDocMode === 'proof' || printDocMode === 'both') && (
+                    <div
+                      style={entryIdx < modalEntries.length - 1 ? { pageBreakAfter: 'always' } : undefined}
+                      className={`space-y-4 ${entryIdx < modalEntries.length - 1 ? 'pb-6 border-b border-dashed border-slate-300' : ''}`}
+                    >
+                      {companyHeader}
+                      <h2 className="text-lg font-bold text-slate-900">
+                        Leistungsnachweis für die Pflegekasse ({proofMonth})
+                      </h2>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                        <div>
+                          <div className="text-[10px] font-bold text-slate-400 uppercase">Leistungsempfänger</div>
+                          <div className="font-bold text-sm text-slate-900 mt-0.5">
+                            {entry.client.name}
+                          </div>
+                          <div className="text-xs font-semibold text-brand-700 mt-0.5">
+                            Pflegegrad {entry.client.careLevel}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] font-bold text-slate-400 uppercase">Pflegekasse &amp; Versichertennummer</div>
+                          <div className="font-bold text-sm text-slate-900 mt-0.5">
+                            {entry.client.healthInsurance || '—'}
+                          </div>
+                          <div className="font-mono text-slate-700 mt-0.5">
+                            Vers.-Nr.: {entry.client.insuranceNumber || '—'}
+                          </div>
+                          <div className="text-emerald-700 font-bold mt-1">
+                            Gesamtzeit im Monat: {entry.totalHours.toFixed(2)} Std. ({entry.shifts.length} Einsätze)
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="border border-slate-200 rounded-2xl overflow-hidden">
+                        <table className="w-full text-left text-xs">
+                          <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
+                            <tr>
+                              <th className="p-2.5 pl-3">Datum</th>
+                              <th className="p-2.5">Uhrzeit &amp; Dauer</th>
+                              <th className="p-2.5">Betreuungskraft</th>
+                              <th className="p-2.5">Erbrachte Leistungen</th>
+                              <th className="p-2.5 text-center">Unterschrift Klient</th>
+                              <th className="p-2.5 pr-3 text-center">Unterschrift Mitarbeiter</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {entry.shifts.map(sh => {
+                              const emp = employees.find(e => e.id === sh.employeeId);
+                              const sTime = sh.actualStartTime || sh.startTime;
+                              const eTime = sh.actualEndTime || sh.endTime;
+                              const mins = calcMinutes(sTime, eTime);
+                              const srvList = (sh.completedServices || []).filter(
+                                x => !x.includes('45b') && !x.toLowerCase().includes('entlastungsleistung')
+                              );
+                              return (
+                                <tr key={sh.id} className="align-top">
+                                  <td className="p-2.5 pl-3 font-mono font-bold text-slate-900 whitespace-nowrap">
+                                    {new Date(sh.date + 'T12:00:00').toLocaleDateString('de-DE')}
+                                  </td>
+                                  <td className="p-2.5 font-mono text-slate-700 whitespace-nowrap">
+                                    <div>{sTime}–{eTime}</div>
+                                    <div className="text-[10px] text-slate-400">{(mins / 60).toFixed(2)} Std.</div>
+                                  </td>
+                                  <td className="p-2.5 text-slate-800 font-medium">
+                                    {emp?.name || 'Mitarbeiter'}
+                                  </td>
+                                  <td className="p-2.5 text-slate-700">
+                                    {srvList.length > 0 ? (
+                                      <ul className="space-y-0.5">
+                                        {srvList.map(item => (
+                                          <li key={item}>✓ {item}</li>
+                                        ))}
+                                      </ul>
+                                    ) : (
+                                      <span className="text-slate-400">
+                                        {sh.completed ? 'Alltagsbegleitung durchgeführt' : 'Geplant'}
+                                      </span>
+                                    )}
+                                  </td>
+                                  <td className="p-2.5 text-center">
+                                    {sh.clientSignature && sh.clientSignature.startsWith('data:image/') ? (
+                                      <img
+                                        src={sh.clientSignature}
+                                        alt="Unterschrift Klient"
+                                        className="h-10 mx-auto object-contain border border-slate-200 rounded bg-white p-0.5"
+                                      />
+                                    ) : sh.clientSignature ? (
+                                      <span className="text-emerald-700 font-bold text-[10px]">
+                                        ✓ Bestätigt
+                                      </span>
+                                    ) : (
+                                      <span className="text-slate-400 text-[10px]">Offen</span>
+                                    )}
+                                  </td>
+                                  <td className="p-2.5 pr-3 text-center">
+                                    {sh.employeeSignature && sh.employeeSignature.startsWith('data:image/') ? (
+                                      <img
+                                        src={sh.employeeSignature}
+                                        alt="Unterschrift Mitarbeiter"
+                                        className="h-10 mx-auto object-contain border border-slate-200 rounded bg-white p-0.5"
+                                      />
+                                    ) : (
+                                      <span className="text-slate-400 text-[10px]">Offen</span>
+                                    )}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
                 </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className="no-print p-4 sm:px-6 border-t border-slate-200 bg-slate-50 flex items-center justify-between shrink-0 text-xs">

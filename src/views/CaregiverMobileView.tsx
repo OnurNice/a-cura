@@ -86,11 +86,16 @@ function toIsoDate(d: Date): string {
 }
 
 interface ShiftSignaturePadProps {
+  label?: string;
   value?: string;
   onChange: (dataUrl?: string) => void;
 }
 
-const ShiftSignaturePad: React.FC<ShiftSignaturePadProps> = ({ value, onChange }) => {
+const ShiftSignaturePad: React.FC<ShiftSignaturePadProps> = ({
+  label = 'Unterschrift Klient (mit Finger unterschreiben)',
+  value,
+  onChange
+}) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fullCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef(false);
@@ -195,7 +200,7 @@ const ShiftSignaturePad: React.FC<ShiftSignaturePadProps> = ({ value, onChange }
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
           <PenLine className="w-3.5 h-3.5 text-brand-600" />
-          Unterschrift Klient (mit Finger unterschreiben)
+          {label}
         </span>
         <div className="flex items-center gap-1.5">
           <button
@@ -351,6 +356,9 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
   const [shiftActualEnd, setShiftActualEnd] = useState<string>('');
   const [shiftSigned, setShiftSigned] = useState<boolean>(false);
   const [shiftSignatureData, setShiftSignatureData] = useState<string | undefined>(undefined);
+  const [shiftEmployeeSignatureData, setShiftEmployeeSignatureData] = useState<string | undefined>(
+    undefined
+  );
   const [shiftCheckedServices, setShiftCheckedServices] = useState<string[]>([]);
   const [clientFilter, setClientFilter] = useState<string>('');
   const [isOnline, setIsOnline] = useState<boolean>(
@@ -969,6 +977,11 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                                       ? s.clientSignature
                                       : undefined
                                   );
+                                  setShiftEmployeeSignatureData(
+                                    s.employeeSignature && s.employeeSignature.startsWith('data:image/')
+                                      ? s.employeeSignature
+                                      : undefined
+                                  );
                                 }
                               }}
                               className={`w-full py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 transition ${
@@ -1148,12 +1161,21 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                                       </p>
 
                                       <ShiftSignaturePad
+                                        label="Unterschrift Klient (mit Finger unterschreiben)"
                                         value={shiftSignatureData}
                                         onChange={dataUrl => {
                                           setShiftSignatureData(dataUrl);
                                           setShiftSigned(Boolean(dataUrl));
                                         }}
                                       />
+
+                                      <div className="pt-2 border-t border-slate-100">
+                                        <ShiftSignaturePad
+                                          label={`Unterschrift Mitarbeiter (${driver?.name || 'Leistungserbringer'})`}
+                                          value={shiftEmployeeSignatureData}
+                                          onChange={dataUrl => setShiftEmployeeSignatureData(dataUrl)}
+                                        />
+                                      </div>
                                     </div>
                                   );
                                 })()}
@@ -1181,6 +1203,7 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                                       clientSignature:
                                         shiftSignatureData ||
                                         (shiftSigned ? 'signed_digital' : undefined),
+                                      employeeSignature: shiftEmployeeSignatureData,
                                       completed: true
                                     });
                                     setExpandedShiftId(null);
@@ -1512,7 +1535,7 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
 
                   const openPayslipPrint = (rec: PayrollRecord) => {
                     const company = settings?.companyName || 'A-CURA Ambulanter Betreuungsdienst';
-                    const addr = `${settings?.address || 'Ostendstraße 10'}, ${settings?.zip || '35584'} ${settings?.city || 'Wetzlar'}`;
+                    const addr = `${settings?.address || 'Lahnstraße'}, ${settings?.zip || '35584'} ${settings?.city || 'Wetzlar'}`;
                     openPrintableDocument(
                       `Lohnabrechnung ${rec.month} - ${driver?.name || ''}`,
                       `<div class="header">

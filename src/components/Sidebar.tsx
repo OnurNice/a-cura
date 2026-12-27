@@ -126,7 +126,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <MapPin className="w-3.5 h-3.5 text-brand-600" />
             <span>A-Cura Wetzlar</span>
           </div>
-          <div className="text-[11px] text-slate-500">Ostendstraße 10, Naunheim</div>
+          <div className="text-[11px] text-slate-500">Lahnstraße, Wetzlar</div>
           <div className="text-[11px] font-mono text-slate-400 mt-1">06441 / 7869627</div>
         </div>
       </aside>
