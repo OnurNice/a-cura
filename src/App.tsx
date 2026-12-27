@@ -678,8 +678,10 @@ export function App() {
     const affected = abs.affectedClientIds;
     let movedCount = 0;
 
-    setShifts(prev =>
-      prev.map(s => {
+    const shiftType: 'U' | 'K' = abs.type === 'Urlaub' ? 'U' : 'K';
+
+    setShifts(prev => {
+      const updated = prev.map(s => {
         if (s.employeeId !== abs.employeeId) return s;
         if (s.date < abs.startDate || s.date > abs.endDate) return s;
         if (s.type === 'Frei' || s.type === 'U' || s.type === 'K') return s;
@@ -701,13 +703,46 @@ export function App() {
           employeeId: subId,
           notes: s.notes ? `${s.notes} (Vertretung)` : 'Vertretung'
         };
-      })
-    );
+      });
+
+      // Sicherstellen, dass jeder genehmigte Urlaubs-/Krankheitstag sichtbar als U/K im Dienstplan steht
+      const existingAbsenceDays = new Set(
+        updated
+          .filter(s => s.employeeId === abs.employeeId && (s.type === 'U' || s.type === 'K'))
+          .map(s => s.date)
+      );
+      const additions: Shift[] = [];
+      const cur = new Date(`${abs.startDate}T12:00:00`);
+      const end = new Date(`${abs.endDate}T12:00:00`);
+      let safety = 0;
+      while (cur <= end && safety < 90) {
+        const y = cur.getFullYear();
+        const m = String(cur.getMonth() + 1).padStart(2, '0');
+        const d = String(cur.getDate()).padStart(2, '0');
+        const dateStr = `${y}-${m}-${d}`;
+        if (!existingAbsenceDays.has(dateStr)) {
+          additions.push({
+            id: `abs-${abs.id}-${dateStr}`,
+            employeeId: abs.employeeId,
+            date: dateStr,
+            type: shiftType,
+            startTime: '00:00',
+            endTime: '00:00',
+            unpaidBreakMin: 0,
+            notes: abs.reason ? `${abs.type}: ${abs.reason}` : `${abs.type} (genehmigt)`
+          });
+        }
+        cur.setDate(cur.getDate() + 1);
+        safety += 1;
+      }
+
+      return additions.length > 0 ? [...updated, ...additions] : updated;
+    });
 
     if (movedCount > 0) {
       const notifiedSubs = new Set<string>();
       Object.values(subs).forEach(subId => {
-        if (subId && !notifiedSubs.has(subId)) {
+        if (subId && subId !== '__skip__' && !notifiedSubs.has(subId)) {
           notifiedSubs.add(subId);
           pushNotification({
             recipientRole: 'driver',
