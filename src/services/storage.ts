@@ -38,9 +38,9 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   email: 'sarac@a-cura.de',
   ikNumber: '460616286',
   taxNumber: '039 863 63051',
-  bankName: '',
-  bankIban: '',
-  bankBic: '',
+  bankName: 'Sparkasse Wetzlar',
+  bankIban: 'DE87 5155 0035 0003 0042 07',
+  bankBic: 'HELADEF1WET',
   budget45bEuro: 131,
   adminPassword: '',
   lexwareApiKey: '',
@@ -207,7 +207,14 @@ export const StorageService = {
       return DEFAULT_APP_SETTINGS;
     }
     try {
-      return { ...DEFAULT_APP_SETTINGS, ...JSON.parse(data) };
+      const parsed = JSON.parse(data);
+      return {
+        ...DEFAULT_APP_SETTINGS,
+        ...parsed,
+        bankName: parsed.bankName?.trim() || DEFAULT_APP_SETTINGS.bankName,
+        bankIban: parsed.bankIban?.trim() || DEFAULT_APP_SETTINGS.bankIban,
+        bankBic: parsed.bankBic?.trim() || DEFAULT_APP_SETTINGS.bankBic
+      };
     } catch {
       return DEFAULT_APP_SETTINGS;
     }

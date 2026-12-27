@@ -1173,9 +1173,9 @@ export const BillingView: React.FC<BillingViewProps> = ({
                         </div>
                         <div className="flex flex-wrap gap-x-6 gap-y-1 text-slate-700 font-mono">
                           <span>Empfänger: {settings?.ownerName || 'Mehtap Sarac'} / {settings?.companyName || 'A-CURA'}</span>
-                          <span>Bank: {settings?.bankName || '— bitte in Einstellungen eintragen —'}</span>
-                          <span>IBAN: {settings?.bankIban || '—'}</span>
-                          {settings?.bankBic && <span>BIC: {settings.bankBic}</span>}
+                          <span>Bank: {settings?.bankName || 'Sparkasse Wetzlar'}</span>
+                          <span>IBAN: {settings?.bankIban || 'DE87 5155 0035 0003 0042 07'}</span>
+                          <span>BIC: {settings?.bankBic || 'HELADEF1WET'}</span>
                         </div>
                       </div>
                     </div>
