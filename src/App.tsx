@@ -17,6 +17,7 @@ import { SettingsView } from './views/SettingsView';
 import { PublicWebsiteView } from './views/PublicWebsiteView';
 import { LoginView, AuthSession } from './views/LoginView';
 import { optimizeTourRoute } from './services/routeOptimizer';
+import { getPendingSyncCount, subscribeSyncStatus, SyncStatus } from './services/supabase';
 import confetti from 'canvas-confetti';
 
 declare const __APP_VERSION__: string;
@@ -65,6 +66,11 @@ export function App() {
   const isRemoteSyncRef = useRef(false);
   const lastLocalMutationRef = useRef<number>(0);
   const hasMountedRef = useRef(false);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
+
+  useEffect(() => {
+    return subscribeSyncStatus(status => setSyncStatus(status));
+  }, []);
 
   useEffect(() => {
     if (!hasMountedRef.current) return;
@@ -101,9 +107,12 @@ export function App() {
     };
 
     const pullRemote = (force = false) => {
-      if (!force && Date.now() - lastLocalMutationRef.current < 8000) return;
+      if (getPendingSyncCount() > 0) return;
+      if (!force && Date.now() - lastLocalMutationRef.current < 15000) return;
       StorageService.loadFromSupabase().then(remote => {
-        if (!remote || (!force && Date.now() - lastLocalMutationRef.current < 8000)) return;
+        if (!remote) return;
+        if (getPendingSyncCount() > 0) return;
+        if (!force && Date.now() - lastLocalMutationRef.current < 15000) return;
         isRemoteSyncRef.current = true;
         applyIfChanged(setEmployees, remote.employees);
         applyIfChanged(setClients, remote.clients);
@@ -960,6 +969,27 @@ export function App() {
               />
             )}
           </main>
+        </div>
+      )}
+
+      {/* Live Cloud-Sync Status Indicator */}
+      {syncStatus !== 'idle' && (
+        <div
+          className={`no-print fixed bottom-4 right-4 z-50 px-3.5 py-2 rounded-full shadow-lg border text-xs font-bold flex items-center gap-2 transition ${
+            syncStatus === 'error'
+              ? 'bg-rose-600 text-white border-rose-700'
+              : syncStatus === 'saving'
+                ? 'bg-slate-900 text-white border-slate-700'
+                : 'bg-emerald-600 text-white border-emerald-700'
+          }`}
+        >
+          <span>
+            {syncStatus === 'saving'
+              ? 'Speichert in Cloud…'
+              : syncStatus === 'error'
+                ? 'Fehler beim Speichern – bitte Internet prüfen!'
+                : '✓ In Cloud gespeichert'}
+          </span>
         </div>
       )}
     </div>

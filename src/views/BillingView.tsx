@@ -1038,12 +1038,46 @@ export const BillingView: React.FC<BillingViewProps> = ({
 
             <div className="p-5 sm:p-6 space-y-8 overflow-y-auto flex-1 text-xs">
               {modalEntries.map((entry, entryIdx) => {
-                const invBudget = settings?.budget45bEuro || 131;
-                const has39 = entry.client.sgbXI_Services?.some(s => s.includes('§ 39'));
-                const inv39 = has39 ? 240 : 0;
-                const invTotal = invBudget + inv39;
-                const invNumber = `RE-${proofMonth}-${entry.client.id.toUpperCase()}`;
+                const is2027OrLater = proofMonth >= '2027-01';
+                const hourlyRate = is2027OrLater ? 37.5 : 25.0;
+                const travelFee = 8.5;
+                const fmtEur = (n: number) => `${n.toFixed(2).replace('.', ',')} €`;
+                const fmtHrs = (n: number) => n.toFixed(2).replace('.', ',');
+
+                const sortedShifts = [...entry.shifts].sort((a, b) => a.date.localeCompare(b.date));
+                const itemizedRows = sortedShifts.map(sh => {
+                  const sTime = sh.actualStartTime || sh.startTime;
+                  const eTime = sh.actualEndTime || sh.endTime;
+                  const mins = calcMinutes(sTime, eTime);
+                  const hrs = Math.round((mins / 60) * 100) / 100;
+                  const lineAmount = Math.round(hrs * hourlyRate * 100) / 100;
+                  return {
+                    id: sh.id,
+                    dateDe: new Date(sh.date + 'T12:00:00').toLocaleDateString('de-DE'),
+                    timeRange: `${sTime}–${eTime}`,
+                    mins,
+                    hrs,
+                    lineAmount,
+                    travelFee
+                  };
+                });
+                const itemizedTotal = itemizedRows.reduce((s, r) => s + r.lineAmount + r.travelFee, 0);
+
+                const [py, pm] = proofMonth.split('-').map(Number);
+                const lastDayOfMonth = new Date(py, pm, 0).getDate();
+                const periodDe = `01.${String(pm).padStart(2, '0')}.–${String(lastDayOfMonth).padStart(2, '0')}.${String(pm).padStart(2, '0')}.${py}`;
                 const todayDe = new Date().toLocaleDateString('de-DE');
+
+                const nameParts = entry.client.name.trim().split(/\s+/);
+                const lastName = nameParts.length > 1 ? nameParts[nameParts.length - 1] : entry.client.name;
+                const firstName = nameParts.length > 1 ? nameParts.slice(0, -1).join(' ') : '';
+                const clientCode = `${entry.client.id.replace(/\D+/g, '') || '01'}-${(firstName.slice(0, 2) + lastName.slice(0, 2)).toUpperCase()}-2026`;
+                const invNumber = `${proofMonth.replace('-', '')}-${entry.client.id.replace(/\D+/g, '').padStart(3, '0')}`;
+                const isAok = (entry.client.healthInsurance || '').toLowerCase().includes('aok');
+                const birthDe = entry.client.birthDate
+                  ? new Date(entry.client.birthDate + 'T12:00:00').toLocaleDateString('de-DE')
+                  : '—';
+
                 const companyHeader = (
                   <div className="border-b border-slate-200 pb-3 flex flex-wrap justify-between gap-2">
                     <div>
@@ -1051,7 +1085,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                         {settings?.companyName || 'A-CURA Ambulanter Betreuungsdienst'} · IK {settings?.ikNumber || '460616286'}
                       </div>
                       <p className="text-[11px] text-slate-500 mt-0.5">
-                        {settings?.address || 'Lahnstraße 45'}, {settings?.zip || '35606'} {settings?.city || 'Solms'} · Inhaberin: {settings?.ownerName || 'Mehtap Sarac'} · Tel. {settings?.phone || '06441 / 7869627'}
+                        {settings?.address || 'Lahnstraße 45'}, {settings?.zip || '35606'} {settings?.city || 'Solms'} · Inhaberin: {settings?.ownerName || 'Mehtap Sarac'} · Tel. {settings?.phone || '01575 4150233'}
                       </p>
                     </div>
                     {settings?.taxNumber && (
@@ -1064,7 +1098,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
 
                 return (
                 <div key={entry.client.id} className="space-y-8">
-                  {/* RECHNUNGSVORLAGE */}
+                  {/* RECHNUNGSVORLAGE (AOK-Muster mit Einzeltagen) */}
                   {(printDocMode === 'invoice' || printDocMode === 'both') && (
                     <div
                       style={
@@ -1072,102 +1106,136 @@ export const BillingView: React.FC<BillingViewProps> = ({
                           ? { pageBreakAfter: 'always' }
                           : undefined
                       }
-                      className="space-y-5 pb-6 border-b border-dashed border-slate-300"
+                      className="space-y-4 pb-6 border-b border-dashed border-slate-300"
                     >
                       {companyHeader}
 
                       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                        <div className="space-y-0.5">
-                          <div className="text-[10px] font-bold text-slate-400 uppercase">Rechnungsempfänger (Pflegekasse)</div>
-                          <div className="font-bold text-sm text-slate-900">
-                            {entry.client.healthInsurance || 'Pflegekasse'}
-                          </div>
-                          <div className="text-slate-600">
-                            f. Leistungsempfänger: <strong>{entry.client.name}</strong> (PG {entry.client.careLevel})
-                          </div>
-                          {entry.client.insuranceNumber && (
-                            <div className="font-mono text-slate-600 text-[11px]">
-                              Vers.-Nr.: {entry.client.insuranceNumber}
-                            </div>
+                        <div className="space-y-0.5 text-slate-900">
+                          {isAok ? (
+                            <>
+                              <div className="font-bold text-sm">AOK Hessen - Gesundheitskasse</div>
+                              <div className="text-xs">AOK Rechnungsbelege</div>
+                              <div className="text-xs">Postfach 10 05 71</div>
+                              <div className="text-xs font-semibold">96057 Bamberg</div>
+                            </>
+                          ) : (
+                            <>
+                              <div className="font-bold text-sm">{entry.client.healthInsurance || 'Pflegekasse'}</div>
+                              <div className="text-xs text-slate-600">Leistungsabrechnung / Rechnungsbelege</div>
+                            </>
                           )}
                         </div>
-                        <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-[11px] space-y-1 min-w-[200px]">
-                          <div className="flex justify-between gap-4">
-                            <span className="text-slate-500">Rechnungs-Nr.:</span>
-                            <span className="font-mono font-bold text-slate-900">{invNumber}</span>
+
+                        <div className="border border-slate-800 rounded-md overflow-hidden min-w-[260px] text-[11px]">
+                          <div className="bg-slate-100 border-b border-slate-800 px-3 py-1.5 font-bold text-center underline">
+                            Bei Anfragen und Zahlungen bitte immer Kundennummer, Rechnungsnummer und Datum eingeben!
                           </div>
-                          <div className="flex justify-between gap-4">
-                            <span className="text-slate-500">Datum:</span>
-                            <span className="font-mono font-semibold text-slate-800">{todayDe}</span>
+                          <div className="divide-y divide-slate-300">
+                            <div className="flex justify-between px-3 py-1">
+                              <span className="text-slate-700">Rechnungsnummer</span>
+                              <span className="font-mono font-bold">{invNumber}</span>
+                            </div>
+                            <div className="flex justify-between px-3 py-1">
+                              <span className="text-slate-700">Kundennummer</span>
+                              <span className="font-mono font-bold">{clientCode}</span>
+                            </div>
+                            <div className="flex justify-between px-3 py-1">
+                              <span className="text-slate-700">Rechnungsdatum</span>
+                              <span className="font-mono font-bold">{todayDe}</span>
+                            </div>
                           </div>
-                          <div className="flex justify-between gap-4">
-                            <span className="text-slate-500">Zeitraum:</span>
-                            <span className="font-mono font-semibold text-slate-800">{proofMonth}</span>
+                          <div className="border-t border-slate-300 px-3 py-1 text-[10px] font-bold italic text-rose-700 text-center">
+                            Bitte Rechnungsnummer bei Zahlung angeben!
                           </div>
                         </div>
                       </div>
 
-                      <h2 className="text-lg font-bold text-slate-900">
-                        Rechnung – Entlastungs- &amp; Betreuungsleistungen ({proofMonth})
-                      </h2>
+                      {/* Kunde Block */}
+                      <div className="border-b-2 border-slate-800 pb-2 text-[11px] space-y-1">
+                        <div className="font-bold text-slate-900">Kunde:</div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-4 gap-y-0.5">
+                          <div>
+                            <div><span className="underline">Name:</span> <strong>{lastName}</strong></div>
+                            <div><span className="underline">Vorname:</span> {firstName || '—'}</div>
+                          </div>
+                          <div>
+                            <div><span className="underline">Straße:</span> {entry.client.address || '—'}</div>
+                            <div><span className="underline">PLZ / Ort:</span> {entry.client.zip || ''} {entry.client.city || ''}</div>
+                          </div>
+                          <div>
+                            <div><span className="underline">geb. am:</span> {birthDe}</div>
+                            <div><span className="underline">Vers.-Nr.:</span> <span className="font-mono">{entry.client.insuranceNumber || '—'}</span></div>
+                          </div>
+                        </div>
+                      </div>
 
-                      <div className="border border-slate-200 rounded-2xl overflow-hidden">
-                        <table className="w-full text-left text-xs">
-                          <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
+                      {/* Tagesgenaue Einzelaufstellung */}
+                      <div className="border border-slate-800 overflow-hidden">
+                        <table className="w-full text-left text-xs border-collapse">
+                          <thead className="bg-slate-100 border-b border-slate-800 text-slate-900 font-bold">
                             <tr>
-                              <th className="p-2.5 pl-3">Position / Leistung</th>
-                              <th className="p-2.5 text-center">Umfang</th>
-                              <th className="p-2.5 pr-3 text-right">Betrag (€)</th>
+                              <th className="p-2 pl-3 border-r border-slate-400">Datum</th>
+                              <th className="p-2 border-r border-slate-400">Leistungsart / Einzelpreis</th>
+                              <th className="p-2 text-center border-r border-slate-400">Stunden</th>
+                              <th className="p-2 pr-3 text-right">Summe</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-100">
-                            <tr>
-                              <td className="p-3 pl-3">
-                                <div className="font-bold text-slate-900">
-                                  Alltagsbegleitung / Entlastungsleistungen § 45b SGB XI
-                                </div>
-                                <div className="text-[11px] text-slate-500">
-                                  {entry.client.name} · Pflegegrad {entry.client.careLevel} · Leistungsnachweis beigefügt
-                                </div>
-                              </td>
-                              <td className="p-3 text-center font-mono text-slate-700">
-                                {entry.totalHours.toFixed(2)} Std. ({entry.shifts.length} Einsätze)
-                              </td>
-                              <td className="p-3 pr-3 text-right font-mono font-bold text-slate-900">
-                                {invBudget.toFixed(2)} €
-                              </td>
-                            </tr>
-                            {has39 && (
+                          <tbody>
+                            {itemizedRows.length === 0 ? (
                               <tr>
-                                <td className="p-3 pl-3">
-                                  <div className="font-bold text-slate-900">
-                                    Verhinderungspflege § 39 SGB XI
-                                  </div>
-                                  <div className="text-[11px] text-slate-500">
-                                    Pauschale gemäß Vereinbarung
-                                  </div>
-                                </td>
-                                <td className="p-3 text-center font-mono text-slate-700">Pauschale</td>
-                                <td className="p-3 pr-3 text-right font-mono font-bold text-slate-900">
-                                  {inv39.toFixed(2)} €
+                                <td colSpan={4} className="p-4 text-center text-slate-500">
+                                  Keine abgeschlossenen Einsätze in {proofMonth} vorhanden.
                                 </td>
                               </tr>
+                            ) : (
+                              itemizedRows.map(row => (
+                                <tr key={row.id} className="border-b border-slate-400 align-top">
+                                  <td className="p-2 pl-3 font-mono font-semibold border-r border-slate-300 whitespace-nowrap">
+                                    {row.dateDe}
+                                    <div className="text-[10px] text-slate-500 font-normal">{row.timeRange}</div>
+                                  </td>
+                                  <td className="p-2 border-r border-slate-300">
+                                    <div className="flex justify-between gap-2">
+                                      <span className="font-semibold">Entlastungsleistung § 45b</span>
+                                      <span className="font-mono text-slate-700">{fmtEur(hourlyRate)}</span>
+                                    </div>
+                                    <div className="text-slate-600 mt-0.5">Fahrtpauschale</div>
+                                  </td>
+                                  <td className="p-2 text-center font-mono border-r border-slate-300 whitespace-nowrap">
+                                    <div>{fmtHrs(row.hrs)}</div>
+                                    <div className="text-[10px] text-slate-400">({row.mins} Min.)</div>
+                                  </td>
+                                  <td className="p-2 pr-3 text-right font-mono whitespace-nowrap">
+                                    <div className="font-semibold">{fmtEur(row.lineAmount)}</div>
+                                    <div className="text-slate-700 mt-0.5">{fmtEur(row.travelFee)}</div>
+                                  </td>
+                                </tr>
+                              ))
                             )}
                           </tbody>
-                          <tfoot className="bg-brand-50/70 border-t border-brand-200">
-                            <tr>
-                              <td colSpan={2} className="p-3 pl-3 font-bold text-brand-950 text-sm">
-                                Rechnungsbetrag (umsatzsteuerfrei gem. § 4 Nr. 16 UStG)
+                          <tfoot>
+                            <tr className="bg-slate-50 border-t-2 border-slate-800">
+                              <td colSpan={3} className="p-2.5 pr-4 text-right font-bold text-slate-900 text-sm">
+                                Gesamtbetrag
                               </td>
-                              <td className="p-3 pr-3 text-right font-mono font-bold text-brand-900 text-sm">
-                                {invTotal.toFixed(2)} €
+                              <td className="p-2.5 pr-3 text-right font-mono font-bold text-slate-900 text-sm whitespace-nowrap">
+                                {fmtEur(itemizedTotal)}
                               </td>
                             </tr>
                           </tfoot>
                         </table>
                       </div>
 
-                      <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-[11px] space-y-1">
+                      <div className="space-y-2 text-[11px] text-slate-800">
+                        <div className="italic text-slate-700">Umsatzsteuerbefreit nach § 4 Nr. 16 g UStG</div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
+                          <div><strong>Leistungszeitraum:</strong> {periodDe}</div>
+                          <div><strong>Zahlungskonditionen:</strong> innerhalb 10 Kalendertagen ab Rechnungseingang ohne jeden Abzug</div>
+                        </div>
+                      </div>
+
+                      <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-[11px] space-y-1">
                         <div className="font-bold text-slate-900">
                           Bankverbindung (Zahlung bitte unter Angabe der Rechnungs-Nr. {invNumber}):
                         </div>
