@@ -41,6 +41,7 @@ interface EmployeesViewProps {
   settings?: AppSettings;
   onAddEmployee: (emp: Employee) => void;
   onUpdateEmployee: (emp: Employee) => void;
+  onDeleteEmployee?: (empId: string) => void;
   onCreateTourForEmployee?: (emp: Employee, selectedClientIds: string[]) => void;
 }
 
@@ -85,6 +86,7 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
   settings,
   onAddEmployee,
   onUpdateEmployee,
+  onDeleteEmployee,
   onCreateTourForEmployee
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -533,6 +535,22 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
                   >
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
+                  {onDeleteEmployee && emp.id !== 'emp-1' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const ok = window.confirm(
+                          `Mitarbeiter/in „${emp.name}“ wirklich dauerhaft löschen?`
+                        );
+                        if (!ok) return;
+                        onDeleteEmployee(emp.id);
+                      }}
+                      title="Mitarbeiter löschen"
+                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                   <span
                     className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
                       emp.status === 'active'

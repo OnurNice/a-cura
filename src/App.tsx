@@ -464,6 +464,12 @@ export function App() {
   const handleAddEmployee = (emp: Employee) => setEmployees(prev => [...prev, emp]);
   const handleUpdateEmployee = (emp: Employee) =>
     setEmployees(prev => prev.map(e => (e.id === emp.id ? emp : e)));
+  const handleDeleteEmployee = (empId: string) => {
+    setEmployees(prev => prev.filter(e => e.id !== empId));
+    setClients(prev =>
+      prev.map(c => (c.assignedDriverId === empId ? { ...c, assignedDriverId: undefined } : c))
+    );
+  };
 
   const handleCreateTourForEmployee = (emp: Employee, selectedClientIds: string[]) => {
     if (selectedClientIds.length === 0) return;
@@ -504,6 +510,9 @@ export function App() {
   const handleAddClient = (client: Client) => setClients(prev => [...prev, client]);
   const handleUpdateClient = (client: Client) =>
     setClients(prev => prev.map(c => (c.id === client.id ? client : c)));
+  const handleDeleteClient = (clientId: string) => {
+    setClients(prev => prev.filter(c => c.id !== clientId));
+  };
 
   const handleScheduleClientToRoster = (client: Client) => {
     const driverId =
@@ -899,6 +908,7 @@ export function App() {
                 quickNotes={settings.clientQuickNotes}
                 onAddClient={handleAddClient}
                 onUpdateClient={handleUpdateClient}
+                onDeleteClient={handleDeleteClient}
                 onScheduleClientToRoster={handleScheduleClientToRoster}
               />
             )}
@@ -934,6 +944,7 @@ export function App() {
                 settings={settings}
                 onAddEmployee={handleAddEmployee}
                 onUpdateEmployee={handleUpdateEmployee}
+                onDeleteEmployee={handleDeleteEmployee}
                 onCreateTourForEmployee={handleCreateTourForEmployee}
               />
             )}

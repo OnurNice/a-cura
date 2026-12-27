@@ -42,6 +42,7 @@ interface ClientsViewProps {
   quickNotes?: string[];
   onAddClient: (client: Client) => void;
   onUpdateClient: (client: Client) => void;
+  onDeleteClient?: (clientId: string) => void;
   onScheduleClientToRoster?: (client: Client) => void;
 }
 
@@ -65,6 +66,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
   quickNotes = ['Kunde ist im Urlaub', 'Nur vormittags', 'Nur ab 10 Uhr'],
   onAddClient,
   onUpdateClient,
+  onDeleteClient,
   onScheduleClientToRoster
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -986,14 +988,35 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
               </div>
 
               <div className="text-right flex flex-col items-end gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => openEditClientWizard(selectedClient)}
-                  className="px-3 py-1.5 bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-700 border border-slate-200 hover:border-brand-300 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                  Bearbeiten
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => openEditClientWizard(selectedClient)}
+                    className="px-3 py-1.5 bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-700 border border-slate-200 hover:border-brand-300 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    Bearbeiten
+                  </button>
+                  {onDeleteClient && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const ok = window.confirm(
+                          `Klient „${selectedClient.name}“ wirklich dauerhaft löschen?`
+                        );
+                        if (!ok) return;
+                        const remaining = clients.filter(c => c.id !== selectedClient.id);
+                        onDeleteClient(selectedClient.id);
+                        setSelectedClientId(remaining[0]?.id || '');
+                      }}
+                      title="Klient löschen"
+                      className="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Löschen
+                    </button>
+                  )}
+                </div>
                 <span className="text-[11px] font-bold text-slate-600">
                   {selectedClient.healthInsurance || 'Kasse offen'}
                 </span>
