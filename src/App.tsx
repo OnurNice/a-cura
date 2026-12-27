@@ -638,6 +638,21 @@ export function App() {
       });
     }
   };
+  const handleDeleteShifts = (shiftIds: string[]) => {
+    if (shiftIds.length === 0) return;
+    const idSet = new Set(shiftIds);
+    const first = shifts.find(s => idSet.has(s.id));
+    setShifts(prev => prev.filter(s => !idSet.has(s.id)));
+    if (first) {
+      pushNotification({
+        recipientRole: 'driver',
+        employeeId: first.employeeId,
+        type: 'shift_change',
+        title: 'Terminserie entfernt',
+        message: `${shiftIds.length} geplante Einsätze (${first.clientName || 'Einsatz'}) wurden entfernt.`
+      });
+    }
+  };
 
   const handleAddAbsence = (abs: Absence) => {
     setAbsences(prev => [...prev, abs]);
@@ -915,6 +930,7 @@ export function App() {
               <ClientsView
                 clients={clients}
                 employees={employees}
+                shifts={shifts}
                 settings={settings}
                 quickNotes={settings.clientQuickNotes}
                 onAddClient={handleAddClient}
@@ -933,6 +949,7 @@ export function App() {
                 onAddShift={handleAddShift}
                 onAddShifts={handleAddShifts}
                 onDeleteShift={handleDeleteShift}
+                onDeleteShifts={handleDeleteShifts}
               />
             )}
 

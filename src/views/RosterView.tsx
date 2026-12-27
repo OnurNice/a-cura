@@ -29,6 +29,7 @@ interface RosterViewProps {
   onAddShift: (shift: Shift) => void;
   onAddShifts: (shifts: Shift[]) => void;
   onDeleteShift: (shiftId: string) => void;
+  onDeleteShifts?: (shiftIds: string[]) => void;
 }
 
 const WEEKDAY_LABELS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'] as const;
@@ -112,7 +113,8 @@ export const RosterView: React.FC<RosterViewProps> = ({
   onUpdateShift,
   onAddShift,
   onAddShifts,
-  onDeleteShift
+  onDeleteShift,
+  onDeleteShifts
 }) => {
   const [viewMode, setViewMode] = useState<'day' | 'week' | 'month'>('week');
   const [anchorDate, setAnchorDate] = useState<Date>(() => new Date());
@@ -129,6 +131,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
 
   // Modal state
   const [editingShiftId, setEditingShiftId] = useState<string | null>(null);
+  const [confirmDeleteSeries, setConfirmDeleteSeries] = useState(false);
   const [modalEmpId, setModalEmpId] = useState<string | null>(null);
   const [modalDate, setModalDate] = useState<string>('');
   const [editMode, setEditMode] = useState<'D' | 'Frei' | 'U' | 'K'>('D');
@@ -254,6 +257,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
     const dayIdx = (d.getDay() + 6) % 7;
 
     setEditingShiftId(null);
+    setConfirmDeleteSeries(false);
     setModalEmpId(empId);
     setModalDate(dateStr);
     setEditMode('D');
@@ -291,6 +295,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
     const dayIdx = (d.getDay() + 6) % 7;
 
     setEditingShiftId(shift.id);
+    setConfirmDeleteSeries(false);
     setModalEmpId(shift.employeeId);
     setModalDate(shift.date);
     setEditMode(isWork ? 'D' : (shift.type as 'Frei' | 'U' | 'K'));
@@ -390,11 +395,13 @@ export const RosterView: React.FC<RosterViewProps> = ({
 
     setModalEmpId(null);
     setEditingShiftId(null);
+    setConfirmDeleteSeries(false);
   };
 
   const closeModal = () => {
     setModalEmpId(null);
     setEditingShiftId(null);
+    setConfirmDeleteSeries(false);
   };
 
   const handleCopyPrevWeek = () => {
@@ -597,6 +604,57 @@ export const RosterView: React.FC<RosterViewProps> = ({
               </div>
             )}
           </div>
+
+          {/* Selected client upcoming/month appointments quick preview */}
+          {selectedSidebarClientId &&
+            selectedSidebarClientId !== '__fahrzeit__' && (() => {
+              const selClient = clients.find(c => c.id === selectedSidebarClientId);
+              if (!selClient) return null;
+              const monthPrefix = `${anchorDate.getFullYear()}-${String(anchorDate.getMonth() + 1).padStart(2, '0')}`;
+              const monthName = anchorDate.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+              const clientMonthShifts = shifts
+                .filter(
+                  s =>
+                    s.type === 'D' &&
+                    s.date.startsWith(monthPrefix) &&
+                    (s.clientId === selClient.id || s.clientName === selClient.name)
+                )
+                .sort((a, b) => a.date.localeCompare(b.date) || (a.startTime || '').localeCompare(b.startTime || ''));
+              return (
+                <div className="p-2.5 rounded-xl bg-brand-50 border border-brand-200 text-[11px] space-y-1.5">
+                  <div className="font-bold text-brand-900 flex items-center justify-between gap-1">
+                    <span className="truncate">Termine: {selClient.name}</span>
+                    <span className="shrink-0 text-[10px] bg-white px-1.5 py-0.5 rounded-md border border-brand-200">
+                      {clientMonthShifts.length}× im {monthName.split(' ')[0]}
+                    </span>
+                  </div>
+                  {clientMonthShifts.length === 0 ? (
+                    <div className="text-brand-700/80">Keine Termine in {monthName}.</div>
+                  ) : (
+                    <div className="space-y-1 max-h-36 overflow-y-auto pr-0.5">
+                      {clientMonthShifts.map(sh => {
+                        const empName = employees.find(e => e.id === sh.employeeId)?.name || '—';
+                        const dLabel = new Date(`${sh.date}T12:00:00`).toLocaleDateString('de-DE', {
+                          weekday: 'short',
+                          day: '2-digit',
+                          month: '2-digit'
+                        });
+                        return (
+                          <div
+                            key={sh.id}
+                            className="px-2 py-1 rounded-lg bg-white border border-brand-100 flex items-center justify-between gap-1 text-[10px]"
+                          >
+                            <span className="font-mono font-bold text-slate-800 whitespace-nowrap">{dLabel}</span>
+                            <span className="font-mono text-brand-700 whitespace-nowrap">{sh.startTime}–{sh.endTime}</span>
+                            <span className="truncate text-slate-500">{empName.split(' ')[0]}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
           <div className="space-y-1.5 max-h-[540px] overflow-y-auto pr-1">
             {/* Special quick entries */}
@@ -821,9 +879,9 @@ export const RosterView: React.FC<RosterViewProps> = ({
                         if (monthSlice === '11-20') return dayNumInt >= 11 && dayNumInt <= 20;
                         return dayNumInt >= 21;
                       }).map(day => {
-                        const dayShifts = shifts.filter(
-                          s => s.employeeId === emp.id && s.date === day.dateStr
-                        );
+                        const dayShifts = shifts
+                          .filter(s => s.employeeId === emp.id && s.date === day.dateStr)
+                          .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
 
                         return (
                           <td
@@ -1272,20 +1330,84 @@ export const RosterView: React.FC<RosterViewProps> = ({
               </div>
             </div>
 
-            <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
-              {editingShiftId ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onDeleteShift(editingShiftId);
-                    closeModal();
-                  }}
-                  className="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold rounded-xl flex items-center gap-1.5 text-xs"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Löschen
-                </button>
-              ) : (
+            <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+              {editingShiftId ? (() => {
+                const currentShift = shifts.find(s => s.id === editingShiftId);
+                const seriesShifts = currentShift && currentShift.type === 'D' && (currentShift.clientId || currentShift.clientName)
+                  ? shifts.filter(
+                      s =>
+                        s.employeeId === currentShift.employeeId &&
+                        s.type === 'D' &&
+                        s.date >= currentShift.date &&
+                        (currentShift.clientId
+                          ? s.clientId === currentShift.clientId
+                          : s.clientName === currentShift.clientName)
+                    )
+                  : [];
+                const dateLabelShort = currentShift
+                  ? new Date(`${currentShift.date}T12:00:00`).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })
+                  : '';
+
+                if (confirmDeleteSeries && seriesShifts.length > 1) {
+                  return (
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                      <span className="font-bold text-rose-800 mr-1">Was löschen?</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onDeleteShift(editingShiftId);
+                          setConfirmDeleteSeries(false);
+                          closeModal();
+                        }}
+                        className="px-2.5 py-1.5 bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 font-bold rounded-xl"
+                      >
+                        Nur {dateLabelShort}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const ids = seriesShifts.map(s => s.id);
+                          if (onDeleteShifts) {
+                            onDeleteShifts(ids);
+                          } else {
+                            ids.forEach(id => onDeleteShift(id));
+                          }
+                          setConfirmDeleteSeries(false);
+                          closeModal();
+                        }}
+                        className="px-2.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl"
+                      >
+                        Alle {seriesShifts.length} ab {dateLabelShort}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteSeries(false)}
+                        className="px-2 py-1.5 text-slate-500 hover:text-slate-800 font-bold"
+                      >
+                        Abbrechen
+                      </button>
+                    </div>
+                  );
+                }
+
+                return (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (seriesShifts.length > 1) {
+                        setConfirmDeleteSeries(true);
+                      } else {
+                        onDeleteShift(editingShiftId);
+                        closeModal();
+                      }
+                    }}
+                    className="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold rounded-xl flex items-center gap-1.5 text-xs"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    {seriesShifts.length > 1 ? `Löschen (${seriesShifts.length} in Serie)` : 'Löschen'}
+                  </button>
+                );
+              })() : (
                 <div />
               )}
 
