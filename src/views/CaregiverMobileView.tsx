@@ -581,7 +581,7 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
             Mitarbeiter-App (Mobil)
           </h1>
           <p className="text-xs text-slate-500">
-            Tages-, Wochen- & Monatsplan, Stundenkonto, Urlaub & Krankmeldung.
+            Tages-, Wochen- & Monatsplan, Urlaub & Krankmeldung.
           </p>
         </div>
 
@@ -719,7 +719,7 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                   { id: 'week', label: 'Woche' },
                   { id: 'month', label: 'Monat' },
                   { id: 'clients', label: `Klienten (${myClients.length})` },
-                  { id: 'hours_leave', label: 'Stunden/Lohn' }
+                  { id: 'hours_leave', label: 'Urlaub/Lohn' }
                 ] as const
               ).map(t => (
                 <button
@@ -1508,8 +1508,8 @@ export const CaregiverMobileView: React.FC<CaregiverMobileViewProps> = ({
                   </div>
                 )}
 
-                {/* Arbeitszeitkonto */}
-                {myTimeAccount && (
+                {/* Arbeitszeitkonto vorerst ausgeblendet (Wunsch Mehtap 27.12.2026) */}
+                {false && myTimeAccount && (
                   <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-1.5">
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-slate-900 flex items-center gap-1.5">
