@@ -89,6 +89,7 @@ export interface ClientDocuments {
   abtretungserklaerung: boolean;
   agb: boolean;
   vollmacht: boolean;
+  lastschriftmandat?: boolean;
 }
 
 export interface Client {

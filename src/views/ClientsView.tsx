@@ -116,7 +116,8 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     betreuungsvereinbarung: 'Beratungs- & Betreuungsvereinbarung',
     abtretungserklaerung: 'Abtretungserklärung (§ 45b SGB XI)',
     agb: 'AGBs & Dokumentenerhalt',
-    vollmacht: 'Vollmacht'
+    vollmacht: 'Vollmacht',
+    lastschriftmandat: 'SEPA-Lastschriftmandat'
   };
 
   const printClientContract = (client: Client) => {
@@ -1447,9 +1448,13 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                 { key: 'betreuungsvereinbarung', label: 'Betreuungsvereinbarung' },
                 { key: 'abtretungserklaerung', label: 'Abtretungserklärung (Kasse)' },
                 { key: 'agb', label: 'AGBs & Dokumentenerhalt' },
-                { key: 'vollmacht', label: 'Vollmacht' }
+                { key: 'vollmacht', label: 'Vollmacht' },
+                { key: 'lastschriftmandat', label: 'SEPA-Lastschriftmandat' }
               ];
-              const count = docLabels.filter(d => cDocs[d.key]).length;
+              const totalDocCount = docLabels.length + 1;
+              const count =
+                docLabels.filter(d => cDocs[d.key]).length +
+                (selectedClient.priceAdjustment2027 ? 1 : 0);
               const toggleClientDoc = (key: keyof ClientDocuments) => {
                 onUpdateClient({
                   ...selectedClient,
@@ -1465,7 +1470,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                     </span>
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-[11px] text-slate-500 font-semibold">
-                          {count}/{docLabels.length} vorhanden
+                          {count}/{totalDocCount} vorhanden
                         </span>
                         <button
                           type="button"
@@ -1512,6 +1517,22 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                         </button>
                       );
                     })}
+                    <button
+                      type="button"
+                      onClick={() => openPriceAdjustmentModal(selectedClient)}
+                      className={`text-[11px] font-medium px-2.5 py-1 rounded-lg border flex items-center gap-1.5 transition ${
+                        selectedClient.priceAdjustment2027
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                          : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                      }`}
+                    >
+                      <Check
+                        className={`w-3 h-3 ${
+                          selectedClient.priceAdjustment2027 ? 'text-emerald-600' : 'text-rose-300'
+                        }`}
+                      />
+                      Preisanpassung 2027
+                    </button>
                   </div>
                   {selectedClient.priceAdjustment2027 && (
                     <div className="mt-2 pt-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-emerald-50/60 p-2.5 rounded-xl border border-emerald-200">
@@ -1624,7 +1645,8 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                           { key: 'pflegebescheid', label: 'Pflegegradbescheid' },
                           { key: 'krankenkassenkarte', label: 'Krankenkassenkarte' },
                           { key: 'vollmacht', label: 'Vollmacht' },
-                          { key: 'betreuungsvereinbarung', label: 'Beratungsvereinbarung' }
+                          { key: 'betreuungsvereinbarung', label: 'Beratungsvereinbarung' },
+                          { key: 'lastschriftmandat', label: 'SEPA-Lastschriftmandat' }
                         ] as const
                       ).map(item => {
                         const file = selectedClient.documentPhotos?.[item.key];
@@ -1647,8 +1669,15 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                                 const f = e.target.files?.[0];
                                 if (!f) return;
                                 readAndCompressFile(f, (dataUrl, fileName) => {
+                                  const isDocFlag =
+                                    item.key === 'vollmacht' ||
+                                    item.key === 'betreuungsvereinbarung' ||
+                                    item.key === 'lastschriftmandat';
                                   onUpdateClient({
                                     ...selectedClient,
+                                    documents: isDocFlag
+                                      ? { ...cDocs, [item.key]: true }
+                                      : selectedClient.documents,
                                     documentPhotos: {
                                       ...(selectedClient.documentPhotos || {}),
                                       [item.key]: {
@@ -2515,7 +2544,8 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                       { key: 'betreuungsvereinbarung', label: 'Beratungs- & Betreuungsvereinbarung' },
                       { key: 'abtretungserklaerung', label: 'Abtretungserklärung (§ 45b)' },
                       { key: 'agb', label: 'AGBs & Dokumentenerhalt' },
-                      { key: 'vollmacht', label: 'Vollmacht' }
+                      { key: 'vollmacht', label: 'Vollmacht' },
+                      { key: 'lastschriftmandat', label: 'SEPA-Lastschriftmandat' }
                     ] as const
                   ).map(item => {
                     const checked = signDocs.includes(item.key);
