@@ -63,69 +63,67 @@ export function App() {
   );
   const [messages, setMessages] = useState<ChatMessage[]>(() => StorageService.getMessages());
   const [settings, setSettings] = useState<AppSettings>(() => StorageService.getSettings());
-  const isRemoteSyncRef = useRef(false);
+  const lastRemoteJsonRef = useRef<Record<string, string>>({});
   const lastLocalMutationRef = useRef<number>(0);
   const hasMountedRef = useRef(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
+
+  const saveIfLocal = <T,>(key: string, value: T, saveFn: (val: T) => void) => {
+    if (!hasMountedRef.current) return;
+    const serialized = JSON.stringify(value);
+    if (lastRemoteJsonRef.current[key] === serialized) return;
+    lastRemoteJsonRef.current[key] = serialized;
+    lastLocalMutationRef.current = Date.now();
+    saveFn(value);
+  };
 
   useEffect(() => {
     return subscribeSyncStatus(status => setSyncStatus(status));
   }, []);
 
   useEffect(() => {
-    if (!hasMountedRef.current) return;
-    if (!isRemoteSyncRef.current) {
-      lastLocalMutationRef.current = Date.now();
-      StorageService.saveNotifications(notifications);
-    }
+    saveIfLocal('notifications', notifications, StorageService.saveNotifications);
   }, [notifications]);
 
   useEffect(() => {
-    if (!hasMountedRef.current) return;
-    if (!isRemoteSyncRef.current) {
-      lastLocalMutationRef.current = Date.now();
-      StorageService.saveMessages(messages);
-    }
+    saveIfLocal('messages', messages, StorageService.saveMessages);
   }, [messages]);
 
   useEffect(() => {
-    if (!hasMountedRef.current) return;
-    if (!isRemoteSyncRef.current) {
-      lastLocalMutationRef.current = Date.now();
-      StorageService.saveSettings(settings);
-    }
+    saveIfLocal('settings', settings, StorageService.saveSettings);
   }, [settings]);
 
   // Hydrate live data from Online DB (Cloudflare KV / Supabase) + 15s background sync
   useEffect(() => {
     const applyIfChanged = <T,>(
+      key: string,
       setter: React.Dispatch<React.SetStateAction<T>>,
       nextVal?: T
     ) => {
       if (!nextVal) return;
-      setter(prev => (JSON.stringify(prev) === JSON.stringify(nextVal) ? prev : nextVal));
+      const nextJson = JSON.stringify(nextVal);
+      lastRemoteJsonRef.current[key] = nextJson;
+      setter(prev => (JSON.stringify(prev) === nextJson ? prev : nextVal));
     };
 
     const pullRemote = (force = false) => {
       if (getPendingSyncCount() > 0) return;
       if (!force && Date.now() - lastLocalMutationRef.current < 15000) return;
+      const startedAtMutation = lastLocalMutationRef.current;
       StorageService.loadFromSupabase().then(remote => {
         if (!remote) return;
         if (getPendingSyncCount() > 0) return;
-        if (!force && Date.now() - lastLocalMutationRef.current < 15000) return;
-        isRemoteSyncRef.current = true;
-        applyIfChanged(setEmployees, remote.employees);
-        applyIfChanged(setClients, remote.clients);
-        applyIfChanged(setTours, remote.tours);
-        applyIfChanged(setShifts, remote.shifts);
-        applyIfChanged(setAbsences, remote.absences);
-        applyIfChanged(setPayroll, remote.payroll);
-        applyIfChanged(setNotifications, remote.notifications);
-        applyIfChanged(setMessages, remote.messages);
-        applyIfChanged(setSettings, remote.settings);
-        window.setTimeout(() => {
-          isRemoteSyncRef.current = false;
-        }, 50);
+        // Skip applying stale remote snapshot if the user mutated state while fetching
+        if (lastLocalMutationRef.current !== startedAtMutation) return;
+        applyIfChanged('employees', setEmployees, remote.employees);
+        applyIfChanged('clients', setClients, remote.clients);
+        applyIfChanged('tours', setTours, remote.tours);
+        applyIfChanged('shifts', setShifts, remote.shifts);
+        applyIfChanged('absences', setAbsences, remote.absences);
+        applyIfChanged('payroll', setPayroll, remote.payroll);
+        applyIfChanged('notifications', setNotifications, remote.notifications);
+        applyIfChanged('messages', setMessages, remote.messages);
+        applyIfChanged('settings', setSettings, remote.settings);
       });
     };
     pullRemote(true);
@@ -293,51 +291,27 @@ export function App() {
 
   // Sync to storage
   useEffect(() => {
-    if (!hasMountedRef.current) return;
-    if (!isRemoteSyncRef.current) {
-      lastLocalMutationRef.current = Date.now();
-      StorageService.saveEmployees(employees);
-    }
+    saveIfLocal('employees', employees, StorageService.saveEmployees);
   }, [employees]);
 
   useEffect(() => {
-    if (!hasMountedRef.current) return;
-    if (!isRemoteSyncRef.current) {
-      lastLocalMutationRef.current = Date.now();
-      StorageService.saveClients(clients);
-    }
+    saveIfLocal('clients', clients, StorageService.saveClients);
   }, [clients]);
 
   useEffect(() => {
-    if (!hasMountedRef.current) return;
-    if (!isRemoteSyncRef.current) {
-      lastLocalMutationRef.current = Date.now();
-      StorageService.saveTours(tours);
-    }
+    saveIfLocal('tours', tours, StorageService.saveTours);
   }, [tours]);
 
   useEffect(() => {
-    if (!hasMountedRef.current) return;
-    if (!isRemoteSyncRef.current) {
-      lastLocalMutationRef.current = Date.now();
-      StorageService.saveShifts(shifts);
-    }
+    saveIfLocal('shifts', shifts, StorageService.saveShifts);
   }, [shifts]);
 
   useEffect(() => {
-    if (!hasMountedRef.current) return;
-    if (!isRemoteSyncRef.current) {
-      lastLocalMutationRef.current = Date.now();
-      StorageService.saveAbsences(absences);
-    }
+    saveIfLocal('absences', absences, StorageService.saveAbsences);
   }, [absences]);
 
   useEffect(() => {
-    if (!hasMountedRef.current) return;
-    if (!isRemoteSyncRef.current) {
-      lastLocalMutationRef.current = Date.now();
-      StorageService.savePayroll(payroll);
-    }
+    saveIfLocal('payroll', payroll, StorageService.savePayroll);
   }, [payroll]);
 
   // Reset to initial Wetzlar demo data

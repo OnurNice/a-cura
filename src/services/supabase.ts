@@ -27,7 +27,7 @@ export async function fetchCollectionFromSupabase<T extends { id: string }>(
     });
     if (!res.ok) return null;
     const json = (await res.json()) as { data?: T[] | null };
-    return Array.isArray(json.data) ? json.data : null;
+    return Array.isArray(json.data) ? json.data : [];
   } catch {
     return null;
   }
@@ -39,10 +39,69 @@ let pendingSyncCount = 0;
 let lastSyncStatus: SyncStatus = 'idle';
 const statusListeners = new Set<(status: SyncStatus, pending: number) => void>();
 let savedResetTimer: number | undefined;
+const writeQueues = new Map<string, Promise<unknown>>();
+const recentlyDeleted = new Map<string, Map<string, number>>();
+const DELETE_TOMBSTONE_TTL_MS = 60_000;
+
+function pruneDeleted(tableName: string): Map<string, number> {
+  const now = Date.now();
+  let map = recentlyDeleted.get(tableName);
+  if (!map) {
+    map = new Map<string, number>();
+    recentlyDeleted.set(tableName, map);
+  }
+  for (const [id, ts] of map) {
+    if (now - ts > DELETE_TOMBSTONE_TTL_MS) map.delete(id);
+  }
+  return map;
+}
+
+function enqueueWrite<R>(tableName: string, task: () => Promise<R>): Promise<R> {
+  const prev = writeQueues.get(tableName) ?? Promise.resolve();
+  const next = prev.catch(() => undefined).then(task);
+  writeQueues.set(
+    tableName,
+    next.finally(() => {
+      if (writeQueues.get(tableName) === next) writeQueues.delete(tableName);
+    })
+  );
+  return next;
+}
 
 function emitSyncStatus(status: SyncStatus) {
   lastSyncStatus = status;
   statusListeners.forEach(fn => fn(status, pendingSyncCount));
+}
+
+function markSyncFinished(succeeded: boolean) {
+  pendingSyncCount = Math.max(0, pendingSyncCount - 1);
+  if (!succeeded) {
+    emitSyncStatus('error');
+    return;
+  }
+  if (pendingSyncCount === 0) {
+    emitSyncStatus('saved');
+    savedResetTimer = window.setTimeout(() => {
+      if (pendingSyncCount === 0 && lastSyncStatus === 'saved') emitSyncStatus('idle');
+    }, 2500);
+  }
+}
+
+async function postWithRetry(url: string, body: string): Promise<boolean> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body
+      });
+      if (res.ok) return true;
+    } catch {
+      // retry once below
+    }
+    if (attempt === 0) await new Promise(r => window.setTimeout(r, 400));
+  }
+  return false;
 }
 
 export function getPendingSyncCount(): number {
@@ -65,89 +124,64 @@ export async function syncCollectionToSupabase<T extends { id: string }>(
   if (savedResetTimer) window.clearTimeout(savedResetTimer);
   emitSyncStatus('saving');
 
+  let ok = false;
   try {
-    if (supabase) {
-      if (items.length === 0) return true;
-      const rows = items.map(item => ({
-        id: item.id,
-        data: item,
-        updated_at: new Date().toISOString()
-      }));
-      const { error } = await supabase.from(tableName).upsert(rows, { onConflict: 'id' });
-      if (error) throw error;
-      return true;
-    }
+    ok = await enqueueWrite(tableName, async () => {
+      const deletedMap = pruneDeleted(tableName);
+      const filteredItems = deletedMap.size > 0 ? items.filter(item => !deletedMap.has(String(item.id))) : items;
 
-    const body = JSON.stringify({ data: items, mode: 'merge' });
-    let ok = false;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        const res = await fetch(`${CLOUDFLARE_API_BASE}/${encodeURIComponent(tableName)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body
-        });
-        if (res.ok) {
-          ok = true;
-          break;
-        }
-      } catch {
-        // retry once below
+      if (supabase) {
+        if (filteredItems.length === 0) return true;
+        const rows = filteredItems.map(item => ({
+          id: item.id,
+          data: item,
+          updated_at: new Date().toISOString()
+        }));
+        const { error } = await supabase.from(tableName).upsert(rows, { onConflict: 'id' });
+        if (error) throw error;
+        return true;
       }
-      if (attempt === 0) await new Promise(r => window.setTimeout(r, 400));
-    }
-    if (!ok) {
-      emitSyncStatus('error');
-      return false;
-    }
-    return true;
+
+      if (filteredItems.length === 0 && items.length > 0) return true;
+      const body = JSON.stringify({ data: filteredItems, mode: 'merge' });
+      return postWithRetry(`${CLOUDFLARE_API_BASE}/${encodeURIComponent(tableName)}`, body);
+    });
+    return ok;
   } catch {
-    emitSyncStatus('error');
+    ok = false;
     return false;
   } finally {
-    pendingSyncCount = Math.max(0, pendingSyncCount - 1);
-    if (pendingSyncCount === 0 && lastSyncStatus !== 'error') {
-      emitSyncStatus('saved');
-      savedResetTimer = window.setTimeout(() => {
-        if (pendingSyncCount === 0 && lastSyncStatus === 'saved') emitSyncStatus('idle');
-      }, 2500);
-    }
+    markSyncFinished(ok);
   }
 }
 
 export async function deleteIdsFromSupabase(tableName: string, ids: string[]): Promise<boolean> {
   if (ids.length === 0) return true;
+  const deletedMap = pruneDeleted(tableName);
+  const now = Date.now();
+  for (const id of ids) deletedMap.set(String(id), now);
+
   pendingSyncCount += 1;
   if (savedResetTimer) window.clearTimeout(savedResetTimer);
   emitSyncStatus('saving');
 
+  let ok = false;
   try {
-    if (supabase) {
-      const { error } = await supabase.from(tableName).delete().in('id', ids);
-      if (error) throw error;
-      return true;
-    }
+    ok = await enqueueWrite(tableName, async () => {
+      if (supabase) {
+        const { error } = await supabase.from(tableName).delete().in('id', ids);
+        if (error) throw error;
+        return true;
+      }
 
-    const res = await fetch(`${CLOUDFLARE_API_BASE}/${encodeURIComponent(tableName)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'delete', ids })
+      const body = JSON.stringify({ action: 'delete', ids });
+      return postWithRetry(`${CLOUDFLARE_API_BASE}/${encodeURIComponent(tableName)}`, body);
     });
-    if (!res.ok) {
-      emitSyncStatus('error');
-      return false;
-    }
-    return true;
+    return ok;
   } catch {
-    emitSyncStatus('error');
+    ok = false;
     return false;
   } finally {
-    pendingSyncCount = Math.max(0, pendingSyncCount - 1);
-    if (pendingSyncCount === 0 && lastSyncStatus !== 'error') {
-      emitSyncStatus('saved');
-      savedResetTimer = window.setTimeout(() => {
-        if (pendingSyncCount === 0 && lastSyncStatus === 'saved') emitSyncStatus('idle');
-      }, 2500);
-    }
+    markSyncFinished(ok);
   }
 }
