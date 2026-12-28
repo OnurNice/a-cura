@@ -434,15 +434,15 @@ export const AbsenceView: React.FC<AbsenceViewProps> = ({
                         <span className="text-[11px] text-slate-500">
                           {empClients.length} zugeteilte Klienten
                         </span>
-                        {onSyncToRoster && coveredCount > 0 && (
+                        {onSyncToRoster && absence.status === 'genehmigt' && (
                           <button
                             type="button"
                             onClick={() => {
                               const count = onSyncToRoster(absence);
                               setSyncNotice(
                                 count > 0
-                                  ? `${count} Einsätze im Dienstplan auf Vertretung umgetragen!`
-                                  : 'Keine passenden Einsätze im Dienstplan-Zeitraum gefunden.'
+                                  ? `${count} Einsätze im Dienstplan auf Vertretung umgetragen & Abwesenheit eingetragen!`
+                                  : 'Abwesenheit im Dienstplan aktualisiert!'
                               );
                               setTimeout(() => setSyncNotice(null), 4000);
                             }}

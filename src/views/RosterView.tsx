@@ -17,7 +17,7 @@ import {
   Navigation,
   CalendarDays
 } from 'lucide-react';
-import { Client, Employee, Shift } from '../types';
+import { Absence, Client, Employee, Shift } from '../types';
 import { calculateDistanceKm, getDriverStartPoint } from '../services/routeOptimizer';
 import { getHessenHolidayName } from '../lib/holidays';
 
@@ -25,6 +25,7 @@ interface RosterViewProps {
   employees: Employee[];
   clients: Client[];
   shifts: Shift[];
+  absences?: Absence[];
   onUpdateShift: (shift: Shift) => void;
   onAddShift: (shift: Shift) => void;
   onAddShifts: (shifts: Shift[]) => void;
@@ -111,6 +112,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
   employees,
   clients,
   shifts,
+  absences = [],
   onUpdateShift,
   onAddShift,
   onAddShifts,
@@ -978,6 +980,16 @@ export const RosterView: React.FC<RosterViewProps> = ({
                         const dayShifts = shifts
                           .filter(s => s.employeeId === emp.id && s.date === day.dateStr)
                           .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
+                        const hasAbsenceShift = dayShifts.some(s => s.type === 'U' || s.type === 'K');
+                        const overlayAbsences = hasAbsenceShift
+                          ? []
+                          : absences.filter(
+                              a =>
+                                a.employeeId === emp.id &&
+                                a.status === 'genehmigt' &&
+                                a.startDate <= day.dateStr &&
+                                a.endDate >= day.dateStr
+                            );
 
                         return (
                           <td
@@ -1058,6 +1070,24 @@ export const RosterView: React.FC<RosterViewProps> = ({
                                 );
                               })}
 
+                              {overlayAbsences.map(abs => {
+                                const isVac = abs.type === 'Urlaub' || abs.type === 'Sonderurlaub';
+                                const absStyle = isVac
+                                  ? 'bg-amber-100 text-amber-900 border-amber-200'
+                                  : abs.type === 'Fortbildung'
+                                    ? 'bg-indigo-100 text-indigo-900 border-indigo-200'
+                                    : 'bg-rose-100 text-rose-900 border-rose-200';
+                                return (
+                                  <div
+                                    key={`abs-overlay-${abs.id}-${day.dateStr}`}
+                                    title={abs.reason ? `${abs.type}: ${abs.reason}` : abs.type}
+                                    className={`w-full px-2 py-1.5 rounded-lg border font-bold text-[11px] text-center ${absStyle}`}
+                                  >
+                                    {abs.type === 'Sonderurlaub' ? 'Urlaub' : abs.type === 'Krankheit' ? 'Krank' : abs.type}
+                                  </div>
+                                );
+                              })}
+
                               <button
                                 type="button"
                                 onClick={() => openNewModal(emp.id, day.dateStr)}
@@ -1065,7 +1095,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
                                 title="Klient / Einsatz eintragen"
                               >
                                 <Plus className="w-3 h-3" />
-                                {dayShifts.length === 0 && <span>Eintragen</span>}
+                                {dayShifts.length === 0 && overlayAbsences.length === 0 && <span>Eintragen</span>}
                               </button>
                             </div>
                           </td>

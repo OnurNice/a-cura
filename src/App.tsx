@@ -670,11 +670,26 @@ export function App() {
         message: `${empName} hat ${abs.type} vom ${abs.startDate} bis ${abs.endDate} gemeldet.`
       });
     }
-    // Also update employee status if sick & approved
-    if (abs.type === 'Krankheit' && abs.status === 'genehmigt') {
-      setEmployees(prev =>
-        prev.map(e => (e.id === abs.employeeId ? { ...e, status: 'sick' } : e))
-      );
+    // Also update employee status if sick & approved, and sync approved absences straight into the roster
+    if (abs.status === 'genehmigt') {
+      if (abs.type === 'Krankheit') {
+        setEmployees(prev =>
+          prev.map(e => (e.id === abs.employeeId ? { ...e, status: 'sick' } : e))
+        );
+      }
+      applyAbsenceSubstitutionsToRoster(abs);
+      if (abs.type === 'Urlaub' || abs.type === 'Sonderurlaub') {
+        const d1 = new Date(abs.startDate + 'T12:00:00');
+        const d2 = new Date(abs.endDate + 'T12:00:00');
+        const days = Math.max(1, Math.round((d2.getTime() - d1.getTime()) / 86400000) + 1);
+        setEmployees(prev =>
+          prev.map(e =>
+            e.id === abs.employeeId
+              ? { ...e, remainingVacationDays: Math.max(0, e.remainingVacationDays - days) }
+              : e
+          )
+        );
+      }
     }
   };
   const applyAbsenceSubstitutionsToRoster = (abs: Absence): number => {
@@ -682,7 +697,7 @@ export function App() {
     const affected = abs.affectedClientIds;
     let movedCount = 0;
 
-    const shiftType: 'U' | 'K' = abs.type === 'Urlaub' ? 'U' : 'K';
+    const shiftType: 'U' | 'K' = abs.type === 'Urlaub' || abs.type === 'Sonderurlaub' ? 'U' : 'K';
 
     setShifts(prev => {
       const updated = prev.map(s => {
@@ -710,6 +725,7 @@ export function App() {
       });
 
       // Sicherstellen, dass jeder genehmigte Urlaubs-/Krankheitstag sichtbar als U/K im Dienstplan steht
+      if (abs.type === 'Fortbildung') return updated;
       const existingAbsenceDays = new Set(
         updated
           .filter(s => s.employeeId === abs.employeeId && (s.type === 'U' || s.type === 'K'))
@@ -984,6 +1000,7 @@ export function App() {
                 employees={employees}
                 clients={clients}
                 shifts={shifts}
+                absences={absences}
                 onUpdateShift={handleUpdateShift}
                 onAddShift={handleAddShift}
                 onAddShifts={handleAddShifts}
