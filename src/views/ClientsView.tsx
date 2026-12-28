@@ -1008,6 +1008,11 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                         ✓ Preis 2027
                       </span>
                     )}
+                    {client.notifiedMonths?.includes(apptMonth) && (
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-600 text-white">
+                        ✓ Info
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -1316,6 +1321,25 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                             {apptCopied ? '✓ Kopiert' : 'Text kopieren'}
                           </button>
                         )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const prev = selectedClient.notifiedMonths || [];
+                            const next = prev.includes(apptMonth)
+                              ? prev.filter(mk => mk !== apptMonth)
+                              : [...prev, apptMonth];
+                            onUpdateClient({ ...selectedClient, notifiedMonths: next });
+                          }}
+                          className={`ml-1 px-2 py-1 rounded-md border font-bold text-[10px] transition ${
+                            selectedClient.notifiedMonths?.includes(apptMonth)
+                              ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700'
+                              : 'bg-white text-slate-700 border-brand-200 hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-800'
+                          }`}
+                        >
+                          {selectedClient.notifiedMonths?.includes(apptMonth)
+                            ? '✓ Mitgeteilt'
+                            : 'Termine mitgeteilt'}
+                        </button>
                       </div>
                     </div>
                     {clientAppts.length === 0 ? (

@@ -135,6 +135,7 @@ export interface Client {
     details?: string;
   };
   vitalHistory: VitalRecord[];
+  notifiedMonths?: string[]; // e.g. ['2027-01'] - Monate, für die Termine mitgeteilt wurden
   documents?: ClientDocuments;
   erstgespraechDone?: boolean;
   erstgespraechPhoto?: string; // Base64 Data-URL

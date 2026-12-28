@@ -989,6 +989,7 @@ export function App() {
                 onAddShifts={handleAddShifts}
                 onDeleteShift={handleDeleteShift}
                 onDeleteShifts={handleDeleteShifts}
+                onUpdateClient={handleUpdateClient}
               />
             )}
 

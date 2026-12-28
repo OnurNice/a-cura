@@ -30,6 +30,7 @@ interface RosterViewProps {
   onAddShifts: (shifts: Shift[]) => void;
   onDeleteShift: (shiftId: string) => void;
   onDeleteShifts?: (shiftIds: string[]) => void;
+  onUpdateClient?: (client: Client) => void;
 }
 
 const WEEKDAY_LABELS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'] as const;
@@ -114,12 +115,14 @@ export const RosterView: React.FC<RosterViewProps> = ({
   onAddShift,
   onAddShifts,
   onDeleteShift,
-  onDeleteShifts
+  onDeleteShifts,
+  onUpdateClient
 }) => {
   const [viewMode, setViewMode] = useState<'day' | 'week' | 'month'>('week');
   const [anchorDate, setAnchorDate] = useState<Date>(() => new Date());
   const [clientSearch, setClientSearch] = useState('');
   const [clientCityFilter, setClientCityFilter] = useState<string>('all');
+  const [clientPlanFilter, setClientPlanFilter] = useState<'all' | 'planned' | 'unplanned' | 'unnotified'>('all');
   const [clientSortMode, setClientSortMode] = useState<'name' | 'city' | 'distance'>('name');
   const [sortEmpId, setSortEmpId] = useState<string>(
     () => employees.find(e => e.id !== 'emp-1')?.id || employees[0]?.id || ''
@@ -220,6 +223,37 @@ export const RosterView: React.FC<RosterViewProps> = ({
     return calculateDistanceKm(sortStartPoint.lat, sortStartPoint.lng, client.lat, client.lng);
   };
 
+  const currentMonthPrefix = `${anchorDate.getFullYear()}-${String(anchorDate.getMonth() + 1).padStart(2, '0')}`;
+  const currentMonthName = anchorDate.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+  const monthShiftsD = shifts.filter(
+    s => s.type === 'D' && s.date.startsWith(currentMonthPrefix)
+  );
+  const monthShiftCounts = new Map<string, number>();
+  clients.forEach(c => {
+    monthShiftCounts.set(
+      c.id,
+      monthShiftsD.filter(s => s.clientId === c.id || s.clientName === c.name).length
+    );
+  });
+
+  const toggleClientNotified = (client: Client, monthKey: string) => {
+    if (!onUpdateClient) return;
+    const prev = client.notifiedMonths || [];
+    const next = prev.includes(monthKey)
+      ? prev.filter(m => m !== monthKey)
+      : [...prev, monthKey];
+    onUpdateClient({ ...client, notifiedMonths: next });
+  };
+
+  const planFilterCounts = {
+    all: clients.length,
+    planned: clients.filter(c => (monthShiftCounts.get(c.id) || 0) > 0).length,
+    unplanned: clients.filter(c => (monthShiftCounts.get(c.id) || 0) === 0).length,
+    unnotified: clients.filter(
+      c => (monthShiftCounts.get(c.id) || 0) > 0 && !c.notifiedMonths?.includes(currentMonthPrefix)
+    ).length
+  };
+
   const filteredSidebarClients = clients
     .filter(c => {
       const q = clientSearch.trim().toLowerCase();
@@ -230,6 +264,11 @@ export const RosterView: React.FC<RosterViewProps> = ({
           ? city.startsWith('Wetzlar')
           : city === clientCityFilter);
       if (!matchesCity) return false;
+      const count = monthShiftCounts.get(c.id) || 0;
+      const isNotified = Boolean(c.notifiedMonths?.includes(currentMonthPrefix));
+      if (clientPlanFilter === 'planned' && count === 0) return false;
+      if (clientPlanFilter === 'unplanned' && count > 0) return false;
+      if (clientPlanFilter === 'unnotified' && (count === 0 || isNotified)) return false;
       if (!q) return true;
       return (
         c.name.toLowerCase().includes(q) ||
@@ -586,6 +625,31 @@ export const RosterView: React.FC<RosterViewProps> = ({
                 <option value="distance">Sort: Nächste Route</option>
               </select>
             </div>
+            <div className="grid grid-cols-2 gap-1">
+              {(
+                [
+                  { id: 'all', label: `Alle (${planFilterCounts.all})` },
+                  { id: 'planned', label: `Geplant (${planFilterCounts.planned})` },
+                  { id: 'unplanned', label: `Ohne Termin (${planFilterCounts.unplanned})` },
+                  { id: 'unnotified', label: `Info offen (${planFilterCounts.unnotified})` }
+                ] as const
+              ).map(f => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setClientPlanFilter(f.id)}
+                  className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition text-center truncate ${
+                    clientPlanFilter === f.id
+                      ? f.id === 'unnotified'
+                        ? 'bg-amber-500 text-white border-amber-500'
+                        : 'bg-brand-600 text-white border-brand-600'
+                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
             {clientSortMode === 'distance' && employees.length > 0 && (
               <div className="flex items-center gap-1.5 bg-brand-50/70 border border-brand-200 rounded-xl px-2 py-1">
                 <Navigation className="w-3 h-3 text-brand-600 shrink-0" />
@@ -610,14 +674,10 @@ export const RosterView: React.FC<RosterViewProps> = ({
             selectedSidebarClientId !== '__fahrzeit__' && (() => {
               const selClient = clients.find(c => c.id === selectedSidebarClientId);
               if (!selClient) return null;
-              const monthPrefix = `${anchorDate.getFullYear()}-${String(anchorDate.getMonth() + 1).padStart(2, '0')}`;
-              const monthName = anchorDate.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
-              const clientMonthShifts = shifts
+              const isSelNotified = Boolean(selClient.notifiedMonths?.includes(currentMonthPrefix));
+              const clientMonthShifts = monthShiftsD
                 .filter(
-                  s =>
-                    s.type === 'D' &&
-                    s.date.startsWith(monthPrefix) &&
-                    (s.clientId === selClient.id || s.clientName === selClient.name)
+                  s => s.clientId === selClient.id || s.clientName === selClient.name
                 )
                 .sort((a, b) => a.date.localeCompare(b.date) || (a.startTime || '').localeCompare(b.startTime || ''));
               return (
@@ -625,11 +685,25 @@ export const RosterView: React.FC<RosterViewProps> = ({
                   <div className="font-bold text-brand-900 flex items-center justify-between gap-1">
                     <span className="truncate">Termine: {selClient.name}</span>
                     <span className="shrink-0 text-[10px] bg-white px-1.5 py-0.5 rounded-md border border-brand-200">
-                      {clientMonthShifts.length}× im {monthName.split(' ')[0]}
+                      {clientMonthShifts.length}× im {currentMonthName.split(' ')[0]}
                     </span>
                   </div>
+                  {onUpdateClient && (
+                    <button
+                      type="button"
+                      onClick={() => toggleClientNotified(selClient, currentMonthPrefix)}
+                      className={`w-full px-2 py-1 rounded-lg border text-[10px] font-bold flex items-center justify-center gap-1 transition ${
+                        isSelNotified
+                          ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700'
+                          : 'bg-white text-slate-700 border-brand-200 hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-800'
+                      }`}
+                    >
+                      <CheckCircle2 className="w-3 h-3 shrink-0" />
+                      <span>{isSelNotified ? 'Mitgeteilt' : 'Termine mitgeteilt'}</span>
+                    </button>
+                  )}
                   {clientMonthShifts.length === 0 ? (
-                    <div className="text-brand-700/80">Keine Termine in {monthName}.</div>
+                    <div className="text-brand-700/80">Keine Termine in {currentMonthName}.</div>
                   ) : (
                     <div className="space-y-1 max-h-36 overflow-y-auto pr-0.5">
                       {clientMonthShifts.map(sh => {
@@ -678,6 +752,8 @@ export const RosterView: React.FC<RosterViewProps> = ({
               const isSelected = selectedSidebarClientId === client.id;
               const city = extractClientCity(client);
               const distKm = clientSortMode === 'distance' ? getClientDistanceKm(client) : null;
+              const plannedCount = monthShiftCounts.get(client.id) || 0;
+              const isNotified = Boolean(client.notifiedMonths?.includes(currentMonthPrefix));
               return (
                 <div
                   key={client.id}
@@ -694,7 +770,27 @@ export const RosterView: React.FC<RosterViewProps> = ({
                 >
                   <div className="flex items-center justify-between gap-1">
                     <span className="font-bold truncate">{client.name}</span>
-                    <span className="font-semibold text-[10px] shrink-0">PG {client.careLevel}</span>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {isNotified && (
+                        <span
+                          className="text-[9px] font-bold px-1 py-0.5 rounded bg-emerald-600 text-white"
+                          title={`Termine für ${currentMonthName} mitgeteilt`}
+                        >
+                          ✓ Info
+                        </span>
+                      )}
+                      <span
+                        className={`text-[9px] font-bold px-1 py-0.5 rounded font-mono ${
+                          plannedCount > 0
+                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                            : 'bg-slate-100 text-slate-500 border border-slate-200'
+                        }`}
+                        title={`${plannedCount}× geplant in ${currentMonthName}`}
+                      >
+                        {plannedCount}×
+                      </span>
+                      <span className="font-semibold text-[10px]">PG {client.careLevel}</span>
+                    </div>
                   </div>
                   <div className="text-[10px] text-emerald-800/80 flex items-center justify-between gap-1 mt-0.5">
                     <span className="truncate flex items-center gap-0.5">
