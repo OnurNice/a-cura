@@ -47,6 +47,7 @@ import {
   EmailDocumentModal,
   EmailDocumentPayload
 } from '../components/EmailDocumentModal';
+import { buildOnboardingContractHtml } from '../lib/onboardingContracts';
 
 interface ClientsViewProps {
   clients: Client[];
@@ -109,14 +110,16 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
   ]);
   const [signedByName, setSignedByName] = useState('');
   const [signClientEmail, setSignClientEmail] = useState('');
+  const [signHourlyRate, setSignHourlyRate] = useState<number>(37.5);
   const [hasDrawnSignature, setHasDrawnSignature] = useState(false);
   const signCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const isDrawingRef = useRef(false);
 
   const openSignModal = (client: Client) => {
     setSelectedClientId(client.id);
-    setSignedByName(client.name);
+    setSignedByName(client.digitalSignature?.signedBy || client.name);
     setSignClientEmail(client.email || '');
+    setSignHourlyRate(client.digitalSignature?.hourlyRate || 37.5);
     setHasDrawnSignature(false);
     setSignDocs([
       'kundenfragebogen',
@@ -140,49 +143,29 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
   };
 
   const buildClientContractHtml = (client: Client): string => {
-    const company = settings?.companyName || 'A-CURA Ambulanter Betreuungsdienst';
-    const addr = `${settings?.address || 'Lahnstraße 45'}, ${settings?.zip || '35606'} ${settings?.city || 'Solms'}`;
-    const docNames = (client.digitalSignature?.docs || signDocs).map(k => DOC_LABEL_MAP[k] || k);
-    return `<div class="header">
-        <div>
-          <div class="brand">${escapeHtml(company)}</div>
-          <div class="muted">${escapeHtml(addr)} · IK: ${escapeHtml(settings?.ikNumber || '460616286')} · Tel: ${escapeHtml(settings?.phone || '0157 / 54150233')}</div>
-        </div>
-        <div style="text-align:right">
-          <strong>Beratungs- &amp; Betreuungsvereinbarung</strong><br/>
-          <span class="muted">Datum: ${new Date().toLocaleDateString('de-DE')}</span>
-        </div>
-      </div>
-      <div class="box">
-        <h3>Klientendaten</h3>
-        <table>
-          <tr><th>Name</th><td><strong>${escapeHtml(client.name)}</strong>${client.birthDate ? ` (geb. ${new Date(client.birthDate + 'T12:00:00').toLocaleDateString('de-DE')})` : ''}</td></tr>
-          <tr><th>Anschrift</th><td>${escapeHtml(`${client.address}, ${client.zip} ${client.city}`)}</td></tr>
-          <tr><th>Pflegegrad / Kasse</th><td>Pflegegrad ${client.careLevel} · ${escapeHtml(client.healthInsurance)} (${escapeHtml(client.insuranceNumber || '—')})</td></tr>
-          <tr><th>Telefon / E-Mail</th><td>${escapeHtml(client.phone || '—')} · ${escapeHtml(client.email || signClientEmail || '—')}</td></tr>
-          <tr><th>Vereinbarte Leistungen</th><td>${escapeHtml(client.sgbXI_Services.join(', '))}</td></tr>
-          <tr><th>Besuchszeiten</th><td>${escapeHtml(client.visitDays.join(', '))} · ${escapeHtml(client.preferredTime)} (${client.durationMinutes} Min.)</td></tr>
-        </table>
-      </div>
-      <div class="box">
-        <h3>Unterzeichnete Vertragsunterlagen</h3>
-        <ul>${docNames.map(n => `<li>✓ ${escapeHtml(n)}</li>`).join('')}</ul>
-        <p class="muted">Entlastungsbudget nach § 45b SGB XI: ${settings?.budget45bEuro ?? 131} € / Monat.</p>
-      </div>
-      ${
-        client.digitalSignature
-          ? `<div class="sig-box">
-              <strong>Digitale Unterschrift (vor Ort am Laptop / Gerät erfasst):</strong><br/>
-              <span class="muted">Unterzeichnet von ${escapeHtml(client.digitalSignature.signedBy)} am ${new Date(client.digitalSignature.signedAt).toLocaleString('de-DE')}</span>
-              <img class="sig-img" src="${client.digitalSignature.dataUrl}" alt="Unterschrift" />
-            </div>`
-          : ''
-      }`;
+    const saved = client.digitalSignature;
+    const docs = saved?.docs || signDocs;
+    const sigUrl =
+      isSignModalOpen && hasDrawnSignature
+        ? signCanvasRef.current?.toDataURL('image/png')
+        : saved?.dataUrl;
+    const sigAt =
+      isSignModalOpen && hasDrawnSignature
+        ? new Date().toISOString()
+        : saved?.signedAt;
+    const rate = isSignModalOpen ? signHourlyRate : saved?.hourlyRate || 37.5;
+    return buildOnboardingContractHtml(client, settings, {
+      docs,
+      hourlyRate: rate,
+      signedBy: saved?.signedBy || signedByName || client.name,
+      signatureDataUrl: sigUrl,
+      signedAt: sigAt
+    });
   };
 
   const printClientContract = (client: Client) => {
     openPrintableDocument(
-      `Beratungs- & Betreuungsvereinbarung - ${client.name}`,
+      `Aufnahmeunterlagen (Betreuungsvereinbarung, Abtretung, AGB, Datenschutz) - ${client.name}`,
       buildClientContractHtml(client)
     );
   };
@@ -195,11 +178,11 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     setEmailModalPayload({
       client,
       defaultTo: recipient,
-      docLabel: 'Betreuungsvereinbarung',
-      pdfFilename: `Betreuungsvereinbarung_${client.name}.pdf`,
+      docLabel: 'Aufnahmeunterlagen (6 Seiten)',
+      pdfFilename: `Aufnahmeunterlagen_${client.name}.pdf`,
       pdfHtml: buildClientContractHtml(client),
-      subject: `Ihre Beratungs- & Betreuungsvereinbarung – ${settings?.companyName || 'A-CURA'}`,
-      text: `Guten Tag ${client.name},\n\nvielen Dank für das heutige Beratungsgespräch.\n\nIm Anhang erhalten Sie Ihre digital unterzeichneten Unterlagen als PDF:\n${docNames.map(d => `- ${d}`).join('\n')}\n\nVereinbarte Leistungen: ${client.sgbXI_Services.join(', ')}\nBesuchstage: ${client.visitDays.join(', ')} (${client.preferredTime})\nPflegekasse: ${client.healthInsurance} (Pflegegrad ${client.careLevel})\n\nMit freundlichen Grüßen\n${settings?.ownerName || 'Mehtap Sarac'}\n${settings?.companyName || 'A-CURA Ambulanter Betreuungsdienst'}\n${settings?.address || 'Lahnstraße 45'}, ${settings?.zip || '35606'} ${settings?.city || 'Solms'}\nTel: ${settings?.phone || '0157 / 54150233'}`
+      subject: `Ihre Aufnahmeunterlagen – ${settings?.companyName || 'A-CURA'}`,
+      text: `Guten Tag ${client.name},\n\nvielen Dank für Ihr Vertrauen und das heutige Aufnahmegespräch.\n\nIm Anhang erhalten Sie Ihre vollständigen Aufnahmeunterlagen als PDF:\n- Betreuungs- und Entlastungsvereinbarung gem. § 45b SGB XI (2 Seiten)\n- Abtretungserklärung gem. § 45b SGB XI (1 Seite)\n- Allgemeine Geschäftsbedingungen (AGB 04/2023, 2 Seiten)\n- Datenschutzinformation für Kundinnen und Kunden (Art. 13 DSGVO, 1 Seite)\n\nUnterzeichnete Unterlagen: ${docNames.join(', ')}\nPflegekasse: ${client.healthInsurance} (Pflegegrad ${client.careLevel})\n\nMit freundlichen Grüßen\n${settings?.ownerName || 'Mehtap Sarac'}\n${settings?.companyName || 'A-CURA Ambulanter Betreuungsdienst'}\n${settings?.address || 'Lahnstraße 45'}, ${settings?.zip || '35606'} ${settings?.city || 'Solms'}\nMobil: ${settings?.mobile || settings?.phone || '0157 / 54150233'}`
     });
   };
 
@@ -275,7 +258,8 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
         dataUrl,
         signedAt: new Date().toISOString(),
         signedBy: signedByName.trim() || selectedClient.name,
-        docs: signDocs
+        docs: signDocs,
+        hourlyRate: signHourlyRate
       }
     };
     onUpdateClient(updatedClient);
@@ -2090,7 +2074,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                             className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[10px] inline-flex items-center gap-1"
                           >
                             <Printer className="w-3 h-3 text-brand-600" />
-                            <span>Vertrag PDF / Drucken</span>
+                            <span>Aufnahmeunterlagen PDF (6 S.)</span>
                           </button>
                           <button
                             type="button"
@@ -3008,6 +2992,35 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                 </div>
               </div>
 
+              <div className="p-3 rounded-xl bg-brand-50/70 border border-brand-200 space-y-2 text-[11px]">
+                <div className="font-bold text-brand-950">
+                  Komplettes 6-seitiges A-CURA-Aufnahmepaket (Originaltexte):
+                </div>
+                <div className="text-brand-900/90 leading-relaxed">
+                  • <strong>Betreuungs- &amp; Entlastungsvereinbarung § 45b</strong> (2 Seiten)<br />
+                  • <strong>Abtretungserklärung § 45b SGB XI</strong> (1 Seite)<br />
+                  • <strong>AGB 04/2023</strong> (2 Seiten)<br />
+                  • <strong>Datenschutzinformation (Art. 13 DSGVO)</strong> (1 Seite)
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                  <span className="font-bold text-slate-700 mr-1">Stundensatz:</span>
+                  {[37.5, 25].map(rate => (
+                    <button
+                      key={rate}
+                      type="button"
+                      onClick={() => setSignHourlyRate(rate)}
+                      className={`px-2.5 py-1 rounded-lg border font-bold text-[10px] transition ${
+                        signHourlyRate === rate
+                          ? 'bg-brand-700 text-white border-brand-700'
+                          : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                      }`}
+                    >
+                      {rate === 37.5 ? '37,50 €/Std. (ab 01.01.2027)' : '25,00 €/Std. (bisher)'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div>
                 <label className="font-bold text-slate-700 block mb-1.5">
                   Welche Unterlagen werden jetzt digital unterschrieben?
@@ -3109,8 +3122,8 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   onPointerMove={drawMove}
                   onPointerUp={stopDrawing}
                   onPointerCancel={stopDrawing}
-                  style={{ touchAction: 'none' }}
-                  className="w-full h-56 bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl cursor-crosshair"
+                  style={{ touchAction: 'none', colorScheme: 'light' }}
+                  className="w-full h-56 bg-white border-2 border-dashed border-slate-300 rounded-2xl cursor-crosshair block"
                 />
               </div>
 
@@ -3126,7 +3139,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                       className="px-3 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-900 font-bold text-[11px] inline-flex items-center gap-1"
                     >
                       <Printer className="w-3.5 h-3.5" />
-                      <span>Beratungsvereinbarung PDF</span>
+                      <span>Aufnahmeunterlagen PDF (6 S.)</span>
                     </button>
                     <button
                       type="button"
@@ -3156,7 +3169,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                     className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl inline-flex items-center gap-1.5"
                   >
                     <Mail className="w-3.5 h-3.5" />
-                    <span>E-Mail öffnen</span>
+                    <span>Per E-Mail (inkl. PDF)</span>
                   </button>
                 </div>
                 <div className="flex items-center gap-2">

@@ -145,6 +145,7 @@ export interface Client {
     signedAt: string;
     signedBy: string;
     docs: (keyof ClientDocuments)[];
+    hourlyRate?: number;
   };
   priceAdjustment2027?: {
     dataUrl: string;
