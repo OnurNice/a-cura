@@ -8,7 +8,13 @@ import {
   Plus,
   Trash2,
   CheckCircle2,
-  RotateCcw
+  RotateCcw,
+  Mail,
+  ExternalLink,
+  AlertCircle,
+  Loader2,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { AppSettings, Employee } from '../types';
 import { DEFAULT_APP_SETTINGS } from '../services/storage';
@@ -30,6 +36,78 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [newActivity, setNewActivity] = useState('');
   const [newQuickNote, setNewQuickNote] = useState('');
   const [savedBanner, setSavedBanner] = useState(false);
+
+  // E-Mail-Versand (Google Workspace SMTP)
+  const [smtpUser, setSmtpUser] = useState(settings.email || 'sarac@a-cura.de');
+  const [smtpFromName, setSmtpFromName] = useState(`A-CURA – ${settings.ownerName || 'Mehtap Sarac'}`);
+  const [smtpAppPassword, setSmtpAppPassword] = useState('');
+  const [showSmtpPw, setShowSmtpPw] = useState(false);
+  const [smtpStatus, setSmtpStatus] = useState<{
+    configured: boolean;
+    user: string;
+    fromName: string;
+  } | null>(null);
+  const [smtpSaving, setSmtpSaving] = useState(false);
+  const [smtpFeedback, setSmtpFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
+
+  useEffect(() => {
+    fetch('/api/email/status', { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (!data) return;
+        const st = data as { configured: boolean; user: string; fromName: string };
+        setSmtpStatus(st);
+        if (st.user) setSmtpUser(st.user);
+        if (st.fromName) setSmtpFromName(st.fromName);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  const handleSaveSmtp = async () => {
+    setSmtpSaving(true);
+    setSmtpFeedback(null);
+    try {
+      const res = await fetch('/api/email/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user: smtpUser.trim() || 'sarac@a-cura.de',
+          fromName: smtpFromName.trim() || `A-CURA – ${settings.ownerName || 'Mehtap Sarac'}`,
+          appPassword: smtpAppPassword
+        })
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        user?: string;
+        fromName?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        setSmtpFeedback({
+          ok: false,
+          msg: data.error || 'Verbindungstest fehlgeschlagen.'
+        });
+        return;
+      }
+      setSmtpStatus({
+        configured: true,
+        user: data.user || smtpUser,
+        fromName: data.fromName || smtpFromName
+      });
+      setSmtpAppPassword('');
+      setSmtpFeedback({
+        ok: true,
+        msg: `✓ Verbunden mit ${data.user || smtpUser}! E-Mails inkl. PDF werden ab sofort automatisch versendet.`
+      });
+    } catch {
+      setSmtpFeedback({
+        ok: false,
+        msg: 'Netzwerkfehler beim Testen der Verbindung.'
+      });
+    } finally {
+      setSmtpSaving(false);
+    }
+  };
 
   useEffect(() => {
     setDraft(prev => (JSON.stringify(prev) === JSON.stringify(settings) ? prev : settings));
@@ -404,6 +482,146 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </div>
               ))}
           </div>
+        </div>
+
+        {/* 5. E-Mail-Versand (sarac@a-cura.de) */}
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Mail className="w-4 h-4 text-brand-600" />
+              <h2 className="text-sm font-bold text-slate-900">
+                Automatischer E-Mail-Versand (mit PDF-Anhang)
+              </h2>
+            </div>
+            <span
+              className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                smtpStatus?.configured
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                  : 'bg-amber-50 text-amber-800 border-amber-200'
+              }`}
+            >
+              {smtpStatus?.configured
+                ? `✓ Verbunden (${smtpStatus.user})`
+                : 'Noch nicht eingerichtet'}
+            </span>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-brand-50/70 border border-brand-200 text-xs text-slate-700 space-y-1.5 leading-relaxed">
+            <div className="font-bold text-brand-950">
+              Einmalige Einrichtung (ca. 2 Minuten):
+            </div>
+            <ol className="list-decimal list-inside space-y-1 text-[11px]">
+              <li>
+                Öffne dein Google-Konto für <strong>sarac@a-cura.de</strong> unter{' '}
+                <a
+                  href="https://myaccount.google.com/apppasswords"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-brand-700 font-bold underline inline-flex items-center gap-0.5"
+                >
+                  myaccount.google.com/apppasswords
+                  <ExternalLink className="w-3 h-3" />
+                </a>{' '}
+                (falls nicht sichtbar: zuerst 2-Faktor-Authentifizierung aktivieren).
+              </li>
+              <li>
+                Vergib als Namen z. B. <strong>A-CURA App</strong> und klicke auf{' '}
+                <strong>Erstellen</strong>.
+              </li>
+              <li>
+                Kopiere den <strong>16-stelligen Code</strong> unten rein und klicke auf{' '}
+                <strong>Speichern &amp; Verbindung testen</strong>. Das Passwort wird verschlüsselt gespeichert und nie wieder angezeigt.
+              </li>
+            </ol>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <div>
+              <label className="font-bold text-slate-600 block mb-1">Absender-E-Mail</label>
+              <input
+                type="email"
+                value={smtpUser}
+                onChange={e => setSmtpUser(e.target.value)}
+                placeholder="sarac@a-cura.de"
+                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+              />
+            </div>
+            <div>
+              <label className="font-bold text-slate-600 block mb-1">Absender-Name</label>
+              <input
+                type="text"
+                value={smtpFromName}
+                onChange={e => setSmtpFromName(e.target.value)}
+                placeholder="A-CURA – Mehtap Sarac"
+                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+              />
+            </div>
+            <div>
+              <label className="font-bold text-slate-600 block mb-1">
+                Google App-Passwort (16 Zeichen)
+              </label>
+              <div className="relative">
+                <input
+                  type={showSmtpPw ? 'text' : 'password'}
+                  value={smtpAppPassword}
+                  onChange={e => setSmtpAppPassword(e.target.value)}
+                  placeholder="abcd efgh ijkl mnop"
+                  className="w-full p-2.5 pr-9 bg-slate-50 border border-slate-200 rounded-xl font-mono"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowSmtpPw(prev => !prev)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                  title={showSmtpPw ? 'Verbergen' : 'Anzeigen'}
+                >
+                  {showSmtpPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              disabled={smtpSaving || smtpAppPassword.replace(/\s+/g, '').length < 12}
+              onClick={handleSaveSmtp}
+              className="px-4 py-2.5 bg-brand-700 hover:bg-brand-800 disabled:opacity-45 text-white font-bold text-xs rounded-xl inline-flex items-center gap-2 shadow-sm transition"
+            >
+              {smtpSaving ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Prüfe Verbindung…</span>
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Speichern &amp; Verbindung testen</span>
+                </>
+              )}
+            </button>
+            {smtpStatus?.configured && (
+              <span className="text-[11px] text-slate-500">
+                Gesendet-Kopien landen automatisch im Ordner „Gesendet“ von {smtpStatus.user}.
+              </span>
+            )}
+          </div>
+
+          {smtpFeedback && (
+            <div
+              className={`p-3 rounded-xl border text-xs font-bold flex items-center gap-2 ${
+                smtpFeedback.ok
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                  : 'bg-rose-50 border-rose-200 text-rose-800'
+              }`}
+            >
+              {smtpFeedback.ok ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              ) : (
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              )}
+              <span>{smtpFeedback.msg}</span>
+            </div>
+          )}
         </div>
       </div>
     </div>

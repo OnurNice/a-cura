@@ -33,11 +33,20 @@ import { AppSettings, Client, ClientDocuments, Employee, Shift, StoredDocumentFi
 import { INITIAL_PFLEGEKASSEN } from '../data/pflegekassen';
 import { calculateEmployeeAssignedHours, suggestBestDriversForClient } from '../services/routeOptimizer';
 import { escapeHtml, openPrintableDocument, readAndCompressFile } from '../lib/imageUtils';
-import { printPriceAdjustment2027 } from '../lib/priceAdjustment2027';
 import {
+  buildPriceAdjustment2027Html,
+  printPriceAdjustment2027
+} from '../lib/priceAdjustment2027';
+import {
+  buildUmwandlungsanspruch45aHtml,
+  buildVerhinderungspflege39Html,
   printUmwandlungsanspruch45a,
   printVerhinderungspflege39
 } from '../lib/extraAgreements';
+import {
+  EmailDocumentModal,
+  EmailDocumentPayload
+} from '../components/EmailDocumentModal';
 
 interface ClientsViewProps {
   clients: Client[];
@@ -130,13 +139,11 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     lastschriftmandat: 'SEPA-Lastschriftmandat'
   };
 
-  const printClientContract = (client: Client) => {
+  const buildClientContractHtml = (client: Client): string => {
     const company = settings?.companyName || 'A-CURA Ambulanter Betreuungsdienst';
     const addr = `${settings?.address || 'Lahnstraße 45'}, ${settings?.zip || '35606'} ${settings?.city || 'Solms'}`;
     const docNames = (client.digitalSignature?.docs || signDocs).map(k => DOC_LABEL_MAP[k] || k);
-    openPrintableDocument(
-      `Beratungs- & Betreuungsvereinbarung - ${client.name}`,
-      `<div class="header">
+    return `<div class="header">
         <div>
           <div class="brand">${escapeHtml(company)}</div>
           <div class="muted">${escapeHtml(addr)} · IK: ${escapeHtml(settings?.ikNumber || '460616286')} · Tel: ${escapeHtml(settings?.phone || '0157 / 54150233')}</div>
@@ -170,20 +177,30 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
               <img class="sig-img" src="${client.digitalSignature.dataUrl}" alt="Unterschrift" />
             </div>`
           : ''
-      }`
+      }`;
+  };
+
+  const printClientContract = (client: Client) => {
+    openPrintableDocument(
+      `Beratungs- & Betreuungsvereinbarung - ${client.name}`,
+      buildClientContractHtml(client)
     );
   };
+
+  const [emailModalPayload, setEmailModalPayload] = useState<EmailDocumentPayload | null>(null);
 
   const sendContractByEmail = (client: Client) => {
     const recipient = (signClientEmail || client.email || '').trim();
     const docNames = (client.digitalSignature?.docs || signDocs).map(k => DOC_LABEL_MAP[k] || k);
-    const subject = encodeURIComponent(
-      `Ihre Beratungs- & Betreuungsvereinbarung – ${settings?.companyName || 'A-CURA'}`
-    );
-    const body = encodeURIComponent(
-      `Guten Tag ${client.name},\n\nvielen Dank für das heutige Beratungsgespräch.\n\nHiermit bestätigen wir Ihre digital unterzeichneten Unterlagen:\n${docNames.map(d => `- ${d}`).join('\n')}\n\nVereinbarte Leistungen: ${client.sgbXI_Services.join(', ')}\nBesuchstage: ${client.visitDays.join(', ')} (${client.preferredTime})\nPflegekasse: ${client.healthInsurance} (Pflegegrad ${client.careLevel})\n\n(Das unterschriebene PDF-Dokument können wir Ihnen direkt anhängen.)\n\nMit freundlichen Grüßen\n${settings?.ownerName || 'Mehtap Sarac'}\n${settings?.companyName || 'A-CURA Ambulanter Betreuungsdienst'}\nTel: ${settings?.phone || '0157 / 54150233'}`
-    );
-    window.location.href = `mailto:${encodeURIComponent(recipient)}?subject=${subject}&body=${body}`;
+    setEmailModalPayload({
+      client,
+      defaultTo: recipient,
+      docLabel: 'Betreuungsvereinbarung',
+      pdfFilename: `Betreuungsvereinbarung_${client.name}.pdf`,
+      pdfHtml: buildClientContractHtml(client),
+      subject: `Ihre Beratungs- & Betreuungsvereinbarung – ${settings?.companyName || 'A-CURA'}`,
+      text: `Guten Tag ${client.name},\n\nvielen Dank für das heutige Beratungsgespräch.\n\nIm Anhang erhalten Sie Ihre digital unterzeichneten Unterlagen als PDF:\n${docNames.map(d => `- ${d}`).join('\n')}\n\nVereinbarte Leistungen: ${client.sgbXI_Services.join(', ')}\nBesuchstage: ${client.visitDays.join(', ')} (${client.preferredTime})\nPflegekasse: ${client.healthInsurance} (Pflegegrad ${client.careLevel})\n\nMit freundlichen Grüßen\n${settings?.ownerName || 'Mehtap Sarac'}\n${settings?.companyName || 'A-CURA Ambulanter Betreuungsdienst'}\n${settings?.address || 'Lahnstraße 45'}, ${settings?.zip || '35606'} ${settings?.city || 'Solms'}\nTel: ${settings?.phone || '0157 / 54150233'}`
+    });
   };
 
   const getCanvasPoint = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -357,15 +374,29 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
 
   const sendPriceAdjustmentEmail = (client: Client) => {
     const recipient = (client.email || '').trim();
-    const offerDate = client.priceAdjustment2027?.offerDate || paOfferDate;
-    const contractDate = client.priceAdjustment2027?.contractDate || paContractDate || '[Vertragsdatum]';
-    const subject = encodeURIComponent(
-      `Preisanpassung ab 01.01.2027 – A-Cura ${settings?.ownerName || 'Mehtap Sarac'}`
-    );
-    const body = encodeURIComponent(
-      `Guten Tag ${client.name},\n\nanbei erhalten Sie unser Angebot zur Preisanpassung ab dem 01.01.2027 (Betreuungs- und Entlastungsleistungen: 37,50 EUR/Std., Hausbesuchspauschale unverändert 8,50 EUR).\n\nAngebotsdatum: ${offerDate}\nBetreuungsvereinbarung vom: ${contractDate}\n\n(Das 4-seitige PDF inkl. Zustimmungserklärung, Widerrufsbelehrung und Muster-Widerrufsformular kann hier direkt angehängt werden.)\n\nMit freundlichen Grüßen\n${settings?.ownerName || 'Mehtap Sarac'}\n${settings?.address || 'Lahnstraße 45'}, ${settings?.zip || '35606'} ${settings?.city || 'Solms'}\nTel: ${settings?.mobile || '01575 4150233'}`
-    );
-    window.location.href = `mailto:${encodeURIComponent(recipient)}?subject=${subject}&body=${body}`;
+    const saved = client.priceAdjustment2027;
+    const offerDate = saved?.offerDate || paOfferDate;
+    const contractDate = saved?.contractDate || paContractDate || '—';
+    const pdfHtml = buildPriceAdjustment2027Html(client, settings, {
+      offerDate,
+      contractDate: saved?.contractDate || paContractDate,
+      signedBy: saved?.signedBy || paSignedBy || client.name,
+      representativeRole: saved?.representativeRole || paRepRole,
+      earlyStartRequested: saved ? saved.earlyStartRequested : paEarlyStart,
+      signatureDataUrl: paHasDrawn
+        ? paCanvasRef.current?.toDataURL('image/png')
+        : saved?.dataUrl,
+      signedAt: paHasDrawn ? new Date().toISOString() : saved?.signedAt
+    });
+    setEmailModalPayload({
+      client,
+      defaultTo: recipient,
+      docLabel: 'Preisanpassung 2027 (4 Seiten)',
+      pdfFilename: `Preisanpassung-2027_${client.name}.pdf`,
+      pdfHtml,
+      subject: `Preisanpassung ab 01.01.2027 – A-Cura ${settings?.ownerName || 'Mehtap Sarac'}`,
+      text: `Guten Tag ${client.name},\n\nim Anhang erhalten Sie das 4-seitige Dokument zur Preisanpassung ab dem 01.01.2027 (Betreuungs- und Entlastungsleistungen: 37,50 EUR/Std., Hausbesuchspauschale unverändert 8,50 EUR) inkl. Zustimmungserklärung, Widerrufsbelehrung und Muster-Widerrufsformular als PDF.\n\nAngebotsdatum: ${offerDate}\nBetreuungsvereinbarung vom: ${contractDate}\n\nMit freundlichen Grüßen\n${settings?.ownerName || 'Mehtap Sarac'}\n${settings?.address || 'Lahnstraße 45'}, ${settings?.zip || '35606'} ${settings?.city || 'Solms'}\nTel: ${settings?.mobile || '0157 / 54150233'}`
+    });
   };
 
   // Optional Extra Agreements (§ 39 Verhinderungspflege & § 45a Umwandlungsanspruch)
@@ -476,15 +507,51 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
   const sendExtraDocEmail = (client: Client, type: 'v39' | 'u45a') => {
     const recipient = (client.email || '').trim();
     const isV39 = type === 'v39';
-    const subject = encodeURIComponent(
-      isV39
+    const sigUrl =
+      extraDocType === type && extraHasDrawn
+        ? extraCanvasRef.current?.toDataURL('image/png')
+        : isV39
+          ? client.verhinderungspflege39?.dataUrl
+          : client.umwandlungsanspruch45a?.dataUrl;
+    const sigAt =
+      extraDocType === type && extraHasDrawn
+        ? new Date().toISOString()
+        : isV39
+          ? client.verhinderungspflege39?.signedAt
+          : client.umwandlungsanspruch45a?.signedAt;
+
+    const pdfHtml = isV39
+      ? buildVerhinderungspflege39Html(client, settings, {
+          signedBy: client.verhinderungspflege39?.signedBy || extraSignedBy || client.name,
+          representativeRole: client.verhinderungspflege39?.representativeRole || extraRepRole,
+          signatureDataUrl: sigUrl,
+          signedAt: sigAt
+        })
+      : buildUmwandlungsanspruch45aHtml(client, settings, {
+          signedBy: client.umwandlungsanspruch45a?.signedBy || extraSignedBy || client.name,
+          representativeRole: client.umwandlungsanspruch45a?.representativeRole || extraRepRole,
+          startDate: client.umwandlungsanspruch45a?.startDate || extraStartDate,
+          mode: client.umwandlungsanspruch45a?.mode || extraU45aMode,
+          customAmountEuro: client.umwandlungsanspruch45a?.customAmountEuro || extraU45aAmount,
+          signatureDataUrl: sigUrl,
+          signedAt: sigAt
+        });
+
+    setEmailModalPayload({
+      client,
+      defaultTo: recipient,
+      docLabel: isV39
+        ? 'Verhinderungspflege § 39 (3 Seiten)'
+        : 'Umwandlungsanspruch § 45a (2 Seiten)',
+      pdfFilename: isV39
+        ? `Verhinderungspflege-39_${client.name}.pdf`
+        : `Umwandlungsanspruch-45a_${client.name}.pdf`,
+      pdfHtml,
+      subject: isV39
         ? `Verhinderungspflegevereinbarung § 39 SGB XI – A-Cura ${settings?.ownerName || 'Mehtap Sarac'}`
-        : `Zusatzvereinbarung Umwandlungsanspruch § 45a SGB XI – A-Cura ${settings?.ownerName || 'Mehtap Sarac'}`
-    );
-    const body = encodeURIComponent(
-      `Guten Tag ${client.name},\n\nanbei erhalten Sie Ihre ${isV39 ? 'Verhinderungspflegevereinbarung gem. § 39 SGB XI (3 Seiten)' : 'Zusatzvereinbarung zum Umwandlungsanspruch gem. § 45a SGB XI (bis zu 40%, 2 Seiten)'}.\n\n(Das unterschriebene PDF können wir hier direkt anhängen.)\n\nMit freundlichen Grüßen\n${settings?.ownerName || 'Mehtap Sarac'}\n${settings?.address || 'Lahnstraße 45'}, ${settings?.zip || '35606'} ${settings?.city || 'Solms'}\nTel: ${settings?.mobile || '0157-54150233'}`
-    );
-    window.location.href = `mailto:${encodeURIComponent(recipient)}?subject=${subject}&body=${body}`;
+        : `Zusatzvereinbarung Umwandlungsanspruch § 45a SGB XI – A-Cura ${settings?.ownerName || 'Mehtap Sarac'}`,
+      text: `Guten Tag ${client.name},\n\nim Anhang erhalten Sie Ihre ${isV39 ? 'Verhinderungspflegevereinbarung gem. § 39 SGB XI (3 Seiten)' : 'Zusatzvereinbarung zum Umwandlungsanspruch gem. § 45a SGB XI (bis zu 40%, 2 Seiten)'} als PDF.\n\nMit freundlichen Grüßen\n${settings?.ownerName || 'Mehtap Sarac'}\n${settings?.address || 'Lahnstraße 45'}, ${settings?.zip || '35606'} ${settings?.city || 'Solms'}\nTel: ${settings?.mobile || '0157 / 54150233'}`
+    });
   };
 
   // Client wizard form state
@@ -3551,6 +3618,12 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
           </div>
         </div>
       )}
+      <EmailDocumentModal
+        payload={emailModalPayload}
+        settings={settings}
+        onClose={() => setEmailModalPayload(null)}
+        onSaveClientEmail={(client, email) => onUpdateClient({ ...client, email })}
+      />
     </div>
   );
 };

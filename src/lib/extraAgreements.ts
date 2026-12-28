@@ -93,13 +93,13 @@ function buildSignatureArea(city: string, opts: ExtraAgreementSignOptions) {
   `;
 }
 
-export function printVerhinderungspflege39(
+export function buildVerhinderungspflege39Html(
   client: Client,
   settings: AppSettings | undefined,
   opts: ExtraAgreementSignOptions
-): void {
+): string {
   const { header, footer, city } = buildHeaderAndFooter(settings);
-  const html = `
+  return `
     <style>
       .ex-page { font-size: 12px; line-height: 1.5; color: #0f172a; }
       .ex-break { page-break-before: always; break-before: page; }
@@ -204,21 +204,30 @@ export function printVerhinderungspflege39(
       ${footer}
     </div>
   `;
-
-  openPrintableDocument(`Verhinderungspflegevereinbarung § 39 - ${client.name}`, html);
 }
 
-export function printUmwandlungsanspruch45a(
+export function printVerhinderungspflege39(
+  client: Client,
+  settings: AppSettings | undefined,
+  opts: ExtraAgreementSignOptions
+): void {
+  openPrintableDocument(
+    `Verhinderungspflegevereinbarung § 39 - ${client.name}`,
+    buildVerhinderungspflege39Html(client, settings, opts)
+  );
+}
+
+export function buildUmwandlungsanspruch45aHtml(
   client: Client,
   settings: AppSettings | undefined,
   opts: UmwandlungSignOptions
-): void {
+): string {
   const { header, footer, city } = buildHeaderAndFooter(settings);
   const startDateText = opts.startDate?.trim() ? escapeHtml(opts.startDate.trim()) : '______________';
   const isMax = (opts.mode || 'max') === 'max';
   const customAmt = opts.customAmountEuro?.trim() ? escapeHtml(opts.customAmountEuro.trim()) : '__________';
 
-  const html = `
+  return `
     <style>
       .ex-page { font-size: 12px; line-height: 1.5; color: #0f172a; }
       .ex-break { page-break-before: always; break-before: page; }
@@ -286,6 +295,15 @@ export function printUmwandlungsanspruch45a(
       ${footer}
     </div>
   `;
+}
 
-  openPrintableDocument(`Zusatzvereinbarung Umwandlungsanspruch § 45a - ${client.name}`, html);
+export function printUmwandlungsanspruch45a(
+  client: Client,
+  settings: AppSettings | undefined,
+  opts: UmwandlungSignOptions
+): void {
+  openPrintableDocument(
+    `Zusatzvereinbarung Umwandlungsanspruch § 45a - ${client.name}`,
+    buildUmwandlungsanspruch45aHtml(client, settings, opts)
+  );
 }
