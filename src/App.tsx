@@ -903,6 +903,7 @@ export function App() {
                 clients={clients}
                 employees={employees}
                 absences={absences}
+                shifts={shifts}
                 onNavigateTab={setCurrentTab}
                 onOpenMobileCaregiver={handleOpenMobileCaregiver}
               />
