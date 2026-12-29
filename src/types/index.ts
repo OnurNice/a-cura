@@ -184,7 +184,7 @@ export interface Client {
     signedBy: string;
     representativeRole?: string;
     startDate?: string;
-    mode: 'max' | 'custom';
+    mode: 'max' | '20' | 'custom';
     customAmountEuro?: string;
   };
 }

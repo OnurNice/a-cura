@@ -10,7 +10,7 @@ export interface ExtraAgreementSignOptions {
 
 export interface UmwandlungSignOptions extends ExtraAgreementSignOptions {
   startDate?: string;
-  mode?: 'max' | 'custom';
+  mode?: 'max' | '20' | 'custom';
   customAmountEuro?: string;
 }
 
@@ -217,7 +217,10 @@ export function buildUmwandlungsanspruch45aHtml(
 ): string {
   const { header, footer, city } = buildHeaderAndFooter(settings);
   const startDateText = opts.startDate?.trim() ? escapeHtml(opts.startDate.trim()) : '______________';
-  const isMax = (opts.mode || 'max') === 'max';
+  const mode = opts.mode || 'max';
+  const is20 = mode === '20';
+  const isMax = mode === 'max';
+  const isCustom = mode === 'custom';
   const customAmt = opts.customAmountEuro?.trim() ? escapeHtml(opts.customAmountEuro.trim()) : '__________';
 
   return `
@@ -233,35 +236,43 @@ export function buildUmwandlungsanspruch45aHtml(
     <!-- Seite 1 -->
     <div class="ex-page">
       ${header}
-      <h1 style="font-size:16px;text-decoration:underline;margin:0 0 14px;">Zusatzvereinbarung zum Umwandlungsanspruch gemäß § 45a SGB XI (bis zu 40%)</h1>
+      <h1 style="font-size:16px;text-decoration:underline;margin:0 0 14px;">Zusatzvereinbarung zum Umwandlungsanspruch gemäß § 45a SGB XI</h1>
       ${buildClientBlock(client)}
 
       <div class="ex-h">1. Gegenstand der Vereinbarung</div>
       <p>Der Kunde erklärt sich damit einverstanden, Leistungen von A-CURA im Rahmen des gesetzlichen Umwandlungsanspruchs gemäß § 45a SGB XI in Anspruch zu nehmen.</p>
       <p>Pflegebedürftige der Pflegegrade 2 bis 5 können bis zu 40 % ihrer monatlichen Pflegesachleistungen für anerkannte Angebote zur Unterstützung im Alltag verwenden, sofern das entsprechende Sachleistungsbudget noch verfügbar ist.</p>
 
-      <div class="ex-h">2. Monatliche Höchstbeträge</div>
+      <div class="ex-h">2. Monatliche Beträge (${is20 ? '20 %' : 'bis zu 40 %'})</div>
       <table class="ex-table" style="max-width:480px;">
         <thead>
           <tr>
             <th>Pflegegrad</th>
             <th style="text-align:right;">Pflegesachleistung</th>
-            <th style="text-align:right;">Umwandlungsanspruch bis zu 40 %</th>
+            <th style="text-align:right;">${is20 ? 'Umwandlung 20 %' : 'Umwandlungsanspruch bis zu 40 %'}</th>
           </tr>
         </thead>
         <tbody>
-          <tr><td>2</td><td style="text-align:right;">796,00 €</td><td style="text-align:right;"><strong>318,40 €</strong></td></tr>
-          <tr><td>3</td><td style="text-align:right;">1.497,00 €</td><td style="text-align:right;"><strong>598,80 €</strong></td></tr>
-          <tr><td>4</td><td style="text-align:right;">1.859,00 €</td><td style="text-align:right;"><strong>743,60 €</strong></td></tr>
-          <tr><td>5</td><td style="text-align:right;">2.299,00 €</td><td style="text-align:right;"><strong>919,60 €</strong></td></tr>
+          ${
+            is20
+              ? `<tr><td>2</td><td style="text-align:right;">796,00 €</td><td style="text-align:right;"><strong>159,20 €</strong></td></tr>
+                 <tr><td>3</td><td style="text-align:right;">1.497,00 €</td><td style="text-align:right;"><strong>299,40 €</strong></td></tr>
+                 <tr><td>4</td><td style="text-align:right;">1.859,00 €</td><td style="text-align:right;"><strong>371,80 €</strong></td></tr>
+                 <tr><td>5</td><td style="text-align:right;">2.299,00 €</td><td style="text-align:right;"><strong>459,80 €</strong></td></tr>`
+              : `<tr><td>2</td><td style="text-align:right;">796,00 €</td><td style="text-align:right;"><strong>318,40 €</strong></td></tr>
+                 <tr><td>3</td><td style="text-align:right;">1.497,00 €</td><td style="text-align:right;"><strong>598,80 €</strong></td></tr>
+                 <tr><td>4</td><td style="text-align:right;">1.859,00 €</td><td style="text-align:right;"><strong>743,60 €</strong></td></tr>
+                 <tr><td>5</td><td style="text-align:right;">2.299,00 €</td><td style="text-align:right;"><strong>919,60 €</strong></td></tr>`
+          }
         </tbody>
       </table>
       <p>Bei gesetzlichen Änderungen gelten die jeweils aktuellen Leistungsbeträge.</p>
 
       <div class="ex-h">3. Gewünschter Leistungsumfang</div>
       <p>Der Kunde wünscht ab dem: <strong>${startDateText}</strong></p>
-      <p><span style="font-size:14px;margin-right:6px;">${isMax ? '☑' : '☐'}</span>Nutzung des verfügbaren Umwandlungsanspruchs bis zur gesetzlichen Höchstgrenze entsprechend dem tatsächlichen Leistungsbedarf.</p>
-      <p><span style="font-size:14px;margin-right:6px;">${!isMax ? '☑' : '☐'}</span>Nutzung eines individuellen monatlichen Höchstbetrags von <strong>${customAmt} €</strong>.</p>
+      <p><span style="font-size:14px;margin-right:6px;">${is20 ? '☑' : '☐'}</span>Nutzung von <strong>20 %</strong> der monatlichen Pflegesachleistung entsprechend dem tatsächlichen Leistungsbedarf.</p>
+      <p><span style="font-size:14px;margin-right:6px;">${isMax ? '☑' : '☐'}</span>Nutzung des verfügbaren Umwandlungsanspruchs <strong>bis zur gesetzlichen Höchstgrenze (bis zu 40 %)</strong> entsprechend dem tatsächlichen Leistungsbedarf.</p>
+      <p><span style="font-size:14px;margin-right:6px;">${isCustom ? '☑' : '☐'}</span>Nutzung eines individuellen monatlichen Höchstbetrags von <strong>${customAmt} €</strong>.</p>
       ${footer}
     </div>
 
@@ -269,7 +280,11 @@ export function buildUmwandlungsanspruch45aHtml(
     <div class="ex-page ex-break">
       <div class="ex-h">4. Auswirkungen auf das Pflegegeld</div>
       <p>Der Kunde wurde darüber informiert, dass die Inanspruchnahme des Umwandlungsanspruchs auf die Pflegesachleistungen angerechnet wird und eine anteilige Kürzung des Pflegegeldes zur Folge haben kann.</p>
-      <p>Bei vollständiger Ausschöpfung des 40-prozentigen Umwandlungsanspruchs verbleiben grundsätzlich 60 % des Pflegegeldes, sofern keine weiteren Pflegesachleistungen in Anspruch genommen werden.</p>
+      <p>${
+        is20
+          ? 'Bei Ausschöpfung von 20 % des Umwandlungsanspruchs verbleiben grundsätzlich <strong>80 %</strong> des Pflegegeldes, sofern keine weiteren Pflegesachleistungen in Anspruch genommen werden.'
+          : 'Bei vollständiger Ausschöpfung des 40-prozentigen Umwandlungsanspruchs verbleiben grundsätzlich <strong>60 %</strong> des Pflegegeldes, sofern keine weiteren Pflegesachleistungen in Anspruch genommen werden.'
+      }</p>
       <p>Die endgültige Berechnung erfolgt durch die zuständige Pflegekasse.</p>
 
       <div class="ex-h">5. Vergütung und Abrechnung</div>

@@ -456,7 +456,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
   const [extraSignedBy, setExtraSignedBy] = useState('');
   const [extraRepRole, setExtraRepRole] = useState('');
   const [extraStartDate, setExtraStartDate] = useState(() => new Date().toLocaleDateString('de-DE'));
-  const [extraU45aMode, setExtraU45aMode] = useState<'max' | 'custom'>('max');
+  const [extraU45aMode, setExtraU45aMode] = useState<'max' | '20' | 'custom'>('max');
   const [extraU45aAmount, setExtraU45aAmount] = useState('');
   const [extraHasDrawn, setExtraHasDrawn] = useState(false);
   const extraCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -602,7 +602,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
       subject: isV39
         ? `Verhinderungspflegevereinbarung § 39 SGB XI – A-Cura ${settings?.ownerName || 'Mehtap Sarac'}`
         : `Zusatzvereinbarung Umwandlungsanspruch § 45a SGB XI – A-Cura ${settings?.ownerName || 'Mehtap Sarac'}`,
-      text: `Guten Tag ${client.name},\n\nim Anhang erhalten Sie Ihre ${isV39 ? 'Verhinderungspflegevereinbarung gem. § 39 SGB XI (3 Seiten)' : 'Zusatzvereinbarung zum Umwandlungsanspruch gem. § 45a SGB XI (bis zu 40%, 2 Seiten)'} als PDF.\n\nMit freundlichen Grüßen\n${settings?.ownerName || 'Mehtap Sarac'}\n${settings?.address || 'Lahnstraße 45'}, ${settings?.zip || '35606'} ${settings?.city || 'Solms'}\nTel: ${settings?.mobile || '0157 / 54150233'}`
+      text: `Guten Tag ${client.name},\n\nim Anhang erhalten Sie Ihre ${isV39 ? 'Verhinderungspflegevereinbarung gem. § 39 SGB XI (3 Seiten)' : 'Zusatzvereinbarung zum Umwandlungsanspruch gem. § 45a SGB XI (2 Seiten)'} als PDF.\n\nMit freundlichen Grüßen\n${settings?.ownerName || 'Mehtap Sarac'}\n${settings?.address || 'Lahnstraße 45'}, ${settings?.zip || '35606'} ${settings?.city || 'Solms'}\nTel: ${settings?.mobile || '0157 / 54150233'}`
     });
   };
 
@@ -1964,8 +1964,8 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                         <PenLine className="w-3 h-3" />
                         <span>
                           {selectedClient.umwandlungsanspruch45a
-                            ? '§ 45a Umwandlung (40%) ✓'
-                            : '§ 45a Umwandlung (40%) unterschreiben'}
+                            ? '§ 45a Umwandlung ✓'
+                            : '§ 45a Umwandlung unterschreiben'}
                         </span>
                       </button>
                     </div>
@@ -2018,13 +2018,15 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                     <div className="mt-2 pt-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-emerald-50/50 p-2.5 rounded-xl border border-emerald-200">
                       <div className="text-[11px]">
                         <div className="font-bold text-emerald-900">
-                          ✓ § 45a Umwandlung (40%) unterschrieben von {selectedClient.umwandlungsanspruch45a.signedBy}
+                          ✓ § 45a Umwandlung unterschrieben von {selectedClient.umwandlungsanspruch45a.signedBy}
                         </div>
                         <div className="text-emerald-800/80 text-[10px]">
                           Am {new Date(selectedClient.umwandlungsanspruch45a.signedAt).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                           {selectedClient.umwandlungsanspruch45a.mode === 'custom' && selectedClient.umwandlungsanspruch45a.customAmountEuro
                             ? ` · Individuell: ${selectedClient.umwandlungsanspruch45a.customAmountEuro} €/Monat`
-                            : ' · Bis zur gesetzlichen Höchstgrenze (40%)'}
+                            : selectedClient.umwandlungsanspruch45a.mode === '20'
+                              ? ' · 20 % der Pflegesachleistung'
+                              : ' · Bis zur gesetzlichen Höchstgrenze (40 %)'}
                         </div>
                         <div className="flex flex-wrap gap-1.5 mt-1.5">
                           <button
@@ -3637,7 +3639,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                 <h2 className="text-base font-bold text-slate-900">
                   {extraDocType === 'v39'
                     ? `Verhinderungspflegevereinbarung § 39 – ${selectedClient.name}`
-                    : `Umwandlungsanspruch § 45a (bis 40%) – ${selectedClient.name}`}
+                    : `Umwandlungsanspruch § 45a – ${selectedClient.name}`}
                 </h2>
                 <p className="text-[11px] text-slate-500">
                   {extraDocType === 'v39' ? 'Separates Dokument (3 Seiten)' : 'Separates Dokument (2 Seiten)'} · Direkt per Touchpad, Maus oder Finger unterschreiben
@@ -3700,10 +3702,18 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                       <label className="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
                         <input
                           type="radio"
+                          checked={extraU45aMode === '20'}
+                          onChange={() => setExtraU45aMode('20')}
+                        />
+                        <span>Nutzung von <strong>20 %</strong> der monatlichen Pflegesachleistung (80 % Pflegegeld verbleiben)</span>
+                      </label>
+                      <label className="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+                        <input
+                          type="radio"
                           checked={extraU45aMode === 'max'}
                           onChange={() => setExtraU45aMode('max')}
                         />
-                        <span>Nutzung des verfügbaren Umwandlungsanspruchs <strong>bis zur gesetzlichen Höchstgrenze (40%)</strong></span>
+                        <span>Nutzung des verfügbaren Umwandlungsanspruchs <strong>bis zur gesetzlichen Höchstgrenze (bis zu 40 %)</strong></span>
                       </label>
                       <label className="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
                         <input
@@ -3722,20 +3732,36 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                 <div className="border border-slate-200 rounded-2xl p-4 space-y-2 bg-white text-[11px] text-slate-700">
                   <div className="font-bold text-sm text-slate-900">Kurzübersicht § 39 Verhinderungspflege</div>
                   <div><strong>Vergütung:</strong> 40,00 €/Std. · Hausbesuchspauschale 8,50 € · Zusatzfahrten 0,50 €/km (privat)</div>
-                  <div><strong>Höchstbeträge ab 01.01.2027:</strong> PG 1: 1.100 € · PG 2/3: 1.650 € · PG 4: 2.375 € · PG 5: 3.000 €</div>
+                  <div><strong>Erstaufnahme:</strong> Organisatorischer Aufwand wird mit 2 Stunden Leistungszeit berücksichtigt.</div>
                   <div><strong>Kündigung / Absage:</strong> 14 Tage Frist beidseitig · Absage &lt;24h: 50,00 € Ausfallersatz</div>
                   <div className="text-slate-500">Der vollständige 3-seitige Vertragstext mit Abtretungserklärung &amp; Unterschriftszeile wird im PDF ausgegeben.</div>
                 </div>
               ) : (
                 <div className="border border-slate-200 rounded-2xl p-4 space-y-2 bg-white text-[11px] text-slate-700">
-                  <div className="font-bold text-sm text-slate-900">Monatliche Höchstbeträge (40% Umwandlungsanspruch)</div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    <div className="p-2 rounded-lg bg-slate-50 border border-slate-200"><strong>PG 2:</strong> 318,40 €<div className="text-[10px] text-slate-400">von 796,00 €</div></div>
-                    <div className="p-2 rounded-lg bg-slate-50 border border-slate-200"><strong>PG 3:</strong> 598,80 €<div className="text-[10px] text-slate-400">von 1.497,00 €</div></div>
-                    <div className="p-2 rounded-lg bg-slate-50 border border-slate-200"><strong>PG 4:</strong> 743,60 €<div className="text-[10px] text-slate-400">von 1.859,00 €</div></div>
-                    <div className="p-2 rounded-lg bg-slate-50 border border-slate-200"><strong>PG 5:</strong> 919,60 €<div className="text-[10px] text-slate-400">von 2.299,00 €</div></div>
+                  <div className="font-bold text-sm text-slate-900">
+                    Monatliche Beträge ({extraU45aMode === '20' ? '20 %' : 'bis zu 40 %'} Umwandlungsanspruch)
                   </div>
-                  <div className="text-slate-500">Hinweis: Bei voller Nutzung (40%) verbleiben i. d. R. 60% des Pflegegeldes. Der vollständige 2-seitige Text wird im PDF ausgegeben.</div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                      <strong>PG 2:</strong> {extraU45aMode === '20' ? '159,20 €' : '318,40 €'}
+                      <div className="text-[10px] text-slate-400">von 796,00 €</div>
+                    </div>
+                    <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                      <strong>PG 3:</strong> {extraU45aMode === '20' ? '299,40 €' : '598,80 €'}
+                      <div className="text-[10px] text-slate-400">von 1.497,00 €</div>
+                    </div>
+                    <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                      <strong>PG 4:</strong> {extraU45aMode === '20' ? '371,80 €' : '743,60 €'}
+                      <div className="text-[10px] text-slate-400">von 1.859,00 €</div>
+                    </div>
+                    <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                      <strong>PG 5:</strong> {extraU45aMode === '20' ? '459,80 €' : '919,60 €'}
+                      <div className="text-[10px] text-slate-400">von 2.299,00 €</div>
+                    </div>
+                  </div>
+                  <div className="text-slate-500">
+                    Hinweis: {extraU45aMode === '20' ? 'Bei Nutzung von 20 % verbleiben i. d. R. 80 % des Pflegegeldes.' : 'Bei voller Nutzung (40 %) verbleiben i. d. R. 60 % des Pflegegeldes.'} Der vollständige 2-seitige Text wird im PDF ausgegeben.
+                  </div>
                 </div>
               )}
 
