@@ -240,7 +240,21 @@ export const StorageService = {
     if (remoteHydrated) void syncCollectionToSupabase('acura_settings', [settings]);
   },
 
-  async loadFromSupabase(): Promise<{
+  async loadFromSupabase(
+    onCollectionLoaded?: (
+      key:
+        | 'employees'
+        | 'clients'
+        | 'tours'
+        | 'shifts'
+        | 'absences'
+        | 'payroll'
+        | 'notifications'
+        | 'messages'
+        | 'settings',
+      value: unknown
+    ) => void
+  ): Promise<{
     employees?: Employee[];
     clients?: Client[];
     tours?: Tour[];
@@ -252,17 +266,45 @@ export const StorageService = {
     settings?: AppSettings;
   } | null> {
     if (!isSupabaseConfigured) return null;
+
+    const loadAndCache = async <T,>(
+      remoteKey: string,
+      storageKey: string,
+      stateKey:
+        | 'employees'
+        | 'clients'
+        | 'tours'
+        | 'shifts'
+        | 'absences'
+        | 'payroll'
+        | 'notifications'
+        | 'messages'
+        | 'settings',
+      transform?: (raw: T[]) => unknown
+    ): Promise<T[] | null> => {
+      const data = await fetchCollectionFromSupabase<T>(remoteKey);
+      if (data && data.length > 0) {
+        const valueToStore = transform ? transform(data) : data;
+        safeSetItem(storageKey, JSON.stringify(valueToStore));
+        onCollectionLoaded?.(stateKey, valueToStore);
+      }
+      return data;
+    };
+
     const [employees, clients, tours, shifts, absences, payroll, notifications, messages, settingsList] =
       await Promise.all([
-        fetchCollectionFromSupabase<Employee>('acura_employees'),
-        fetchCollectionFromSupabase<Client>('acura_clients'),
-        fetchCollectionFromSupabase<Tour>('acura_tours'),
-        fetchCollectionFromSupabase<Shift>('acura_shifts'),
-        fetchCollectionFromSupabase<Absence>('acura_absences'),
-        fetchCollectionFromSupabase<PayrollRecord>('acura_payroll'),
-        fetchCollectionFromSupabase<AppNotification>('acura_notifications'),
-        fetchCollectionFromSupabase<ChatMessage>('acura_messages'),
-        fetchCollectionFromSupabase<AppSettings>('acura_settings')
+        loadAndCache<Employee>('acura_employees', STORAGE_KEYS.EMPLOYEES, 'employees'),
+        loadAndCache<Client>('acura_clients', STORAGE_KEYS.CLIENTS, 'clients'),
+        loadAndCache<Tour>('acura_tours', STORAGE_KEYS.TOURS, 'tours'),
+        loadAndCache<Shift>('acura_shifts', STORAGE_KEYS.SHIFTS, 'shifts'),
+        loadAndCache<Absence>('acura_absences', STORAGE_KEYS.ABSENCES, 'absences'),
+        loadAndCache<PayrollRecord>('acura_payroll', STORAGE_KEYS.PAYROLL, 'payroll'),
+        loadAndCache<AppNotification>('acura_notifications', STORAGE_KEYS.NOTIFICATIONS, 'notifications'),
+        loadAndCache<ChatMessage>('acura_messages', STORAGE_KEYS.MESSAGES, 'messages'),
+        loadAndCache<AppSettings>('acura_settings', STORAGE_KEYS.SETTINGS, 'settings', list => ({
+          ...DEFAULT_APP_SETTINGS,
+          ...list[0]
+        }))
       ]);
     const allResults = [employees, clients, tours, shifts, absences, payroll, notifications, messages, settingsList];
     const reachable = allResults.some(r => r !== null);

@@ -106,14 +106,39 @@ export function App() {
       setter(prev => (JSON.stringify(prev) === nextJson ? prev : nextVal));
     };
 
+    const setterMap: Record<string, (val: any) => void> = {
+      employees: v => applyIfChanged('employees', setEmployees, v),
+      clients: v => applyIfChanged('clients', setClients, v),
+      tours: v => applyIfChanged('tours', setTours, v),
+      shifts: v => applyIfChanged('shifts', setShifts, v),
+      absences: v => applyIfChanged('absences', setAbsences, v),
+      payroll: v => applyIfChanged('payroll', setPayroll, v),
+      notifications: v => applyIfChanged('notifications', setNotifications, v),
+      messages: v => applyIfChanged('messages', setMessages, v),
+      settings: v => applyIfChanged('settings', setSettings, v)
+    };
+
+    let retryTimer: number | undefined;
+    let unmounted = false;
+
     const pullRemote = (force = false) => {
       if (getPendingSyncCount() > 0) return;
       if (!force && Date.now() - lastLocalMutationRef.current < 15000) return;
       const startedAtMutation = lastLocalMutationRef.current;
-      StorageService.loadFromSupabase().then(remote => {
-        if (!remote) return;
+      StorageService.loadFromSupabase((key, value) => {
+        if (unmounted) return;
         if (getPendingSyncCount() > 0) return;
-        // Skip applying stale remote snapshot if the user mutated state while fetching
+        if (lastLocalMutationRef.current !== startedAtMutation) return;
+        setterMap[key]?.(value);
+      }).then(remote => {
+        if (unmounted) return;
+        if (!remote) {
+          if (force) {
+            retryTimer = window.setTimeout(() => pullRemote(true), 2500);
+          }
+          return;
+        }
+        if (getPendingSyncCount() > 0) return;
         if (lastLocalMutationRef.current !== startedAtMutation) return;
         applyIfChanged('employees', setEmployees, remote.employees);
         applyIfChanged('clients', setClients, remote.clients);
@@ -129,7 +154,11 @@ export function App() {
     pullRemote(true);
     hasMountedRef.current = true;
     const timer = window.setInterval(() => pullRemote(false), 15000);
-    return () => window.clearInterval(timer);
+    return () => {
+      unmounted = true;
+      window.clearInterval(timer);
+      if (retryTimer) window.clearTimeout(retryTimer);
+    };
   }, []);
 
   // Zero-Touch Auto-Update für Web, PWA & native Capacitor-App: bei jedem Start/Fokus/Deploy automatisch aktualisieren
