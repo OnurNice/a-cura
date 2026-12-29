@@ -146,6 +146,22 @@ export interface Client {
     signedBy: string;
     docs: (keyof ClientDocuments)[];
     hourlyRate?: number;
+    includeWiderruf?: boolean;
+    servicePlan?: {
+      conversationDate?: string;
+      startDate?: string;
+      interval?: 'weekly' | 'biweekly' | 'monthly' | 'multi_monthly' | 'custom';
+      visitsPerMonth?: string;
+      durationHours?: string;
+      scope?: string[];
+      rooms?: string[];
+      otherRooms?: string;
+      specialWishes?: string;
+      funding?: string[];
+      otherFunding?: string;
+      fundingOrder?: string;
+      earlyStartRequested?: boolean;
+    };
   };
   priceAdjustment2027?: {
     dataUrl: string;

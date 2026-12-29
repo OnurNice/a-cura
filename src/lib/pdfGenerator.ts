@@ -88,14 +88,14 @@ export async function generatePdfFromHtml(html: string, filename: string): Promi
     for (const node of targets) {
       // Ensure each logical page gets full clean padding inside its own snapshot
       const canvas = await html2canvas(node, {
-        scale: 1.75,
+        scale: 1.5,
         backgroundColor: '#ffffff',
         useCORS: true,
         logging: false,
         windowWidth: 794
       });
 
-      const imgData = canvas.toDataURL('image/jpeg', 0.86);
+      const imgData = canvas.toDataURL('image/jpeg', 0.78);
       const ratio = usableWidthMm / canvas.width;
       const renderedHeightMm = canvas.height * ratio;
 

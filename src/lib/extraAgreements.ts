@@ -99,30 +99,33 @@ export function buildVerhinderungspflege39Html(
   opts: ExtraAgreementSignOptions
 ): string {
   const { header, footer, city } = buildHeaderAndFooter(settings);
+  const dateStr = opts.signedAt
+    ? new Date(opts.signedAt).toLocaleDateString('de-DE')
+    : new Date().toLocaleDateString('de-DE');
   return `
     <style>
-      .ex-page { font-size: 12px; line-height: 1.5; color: #0f172a; }
+      .ex-page { font-size: 12px; line-height: 1.48; color: #0f172a; }
       .ex-break { page-break-before: always; break-before: page; }
-      .ex-table { width: 100%; border-collapse: collapse; margin: 10px 0 14px; }
-      .ex-table th, .ex-table td { border-bottom: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
-      .ex-table th { font-weight: 700; border-bottom: 2px solid #0f172a; }
-      .ex-h { font-size: 13px; font-weight: 700; text-decoration: underline; margin: 14px 0 6px; }
+      .ex-table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; }
+      .ex-table td { border-bottom: 1px solid #cbd5e1; padding: 5px 8px; text-align: left; }
+      .ex-h { font-size: 12.5px; font-weight: 700; text-decoration: underline; margin: 12px 0 5px; }
     </style>
 
     <!-- Seite 1 -->
     <div class="ex-page">
       ${header}
-      <h1 style="font-size:16px;text-decoration:underline;margin:0 0 14px;">Verhinderungspflegevereinbarung gem. § 39 SGB XI</h1>
+      <div style="text-align:right;font-size:11px;color:#334155;margin-bottom:6px;">${dateStr}</div>
+      <h1 style="font-size:15.5px;text-decoration:underline;margin:0 0 12px;">Verhinderungspflegevereinbarung gem. § 39 SGB XI</h1>
       ${buildClientBlock(client)}
 
       <p>Sehr geehrte/r ${escapeHtml(client.name)},</p>
-      <p>Im Rahmen der Verhinderungspflege gemäß § 39 SGB XI übernimmt A-Cura im Einzelfall Betreuungs- und Unterstützungsleistungen für die pflegebedürftige Person, sofern die reguläre Pflegeperson zeitweise verhindert ist.</p>
-      <p>Der Kunde bestätigt, dass die Leistungen ausschließlich im Rahmen einer tatsächlichen Verhinderung der regulären Pflegeperson in Anspruch genommen werden.</p>
-      <p>Die Prüfung und Bewilligung der Verhinderungspflege erfolgt durch die zuständige Pflegekasse.</p>
-      <p>Voraussetzung für Leistungen der Verhinderungspflege ist, dass die pflegebedürftige Person mindestens Pflegegrad 2 hat und eine tatsächliche Verhinderung der regulären Pflegeperson vorliegt.</p>
+      <p>Im Rahmen der Verhinderungspflege gemäß § 39 SGB XI übernimmt A-Cura im Einzelfall Betreuungs- und Unterstützungsleistungen für die pflegebedürftige Person, sofern die reguläre Pflegeperson zeitweise verhindert ist.<br/>
+      Der Kunde bestätigt, dass die Leistungen ausschließlich im Rahmen einer tatsächlichen Verhinderung der regulären Pflegeperson in Anspruch genommen werden.<br/>
+      Die Prüfung und Bewilligung der Verhinderungspflege erfolgt durch die zuständige Pflegekasse.<br/>
+      Voraussetzung für Leistungen der Verhinderungspflege ist, dass die pflegebedürftige Person mindestens Pflegegrad 2 hat und eine tatsächliche Verhinderung der regulären Pflegeperson vorliegt.</p>
 
-      <div style="font-weight:700;margin-top:12px;">Die Leistungen dienen insbesondere:</div>
-      <ul style="margin:4px 0 10px 18px;padding:0;">
+      <div style="font-weight:700;margin-top:10px;">Die Leistungen dienen insbesondere:</div>
+      <ul style="margin:4px 0 8px 18px;padding:0;">
         <li>der Betreuung und Beaufsichtigung</li>
         <li>der Unterstützung im Alltag</li>
         <li>der Aktivierung und soziale Betreuung</li>
@@ -130,8 +133,8 @@ export function buildVerhinderungspflege39Html(
       </ul>
       <p>Medizinische Behandlungspflege sowie körperbezogene Pflegemaßnahmen nach SGB XI sind nicht Bestandteil dieser Vereinbarung.</p>
 
-      <div style="font-weight:700;margin-top:12px;">Unsere Leistungen:</div>
-      <ul style="margin:4px 0 10px 18px;padding:0;">
+      <div style="font-weight:700;margin-top:10px;">Unsere Leistungen:</div>
+      <ul style="margin:4px 0 8px 18px;padding:0;">
         <li>Gespräche und soziale Betreuung</li>
         <li>Begleitung bei Spaziergängen</li>
         <li>Begleitung zu Arzt- oder Behörden Terminen</li>
@@ -139,11 +142,7 @@ export function buildVerhinderungspflege39Html(
         <li>Unterstützung bei alltäglichen Haushaltsaufgaben</li>
         <li>Aktivierung und Beschäftigung</li>
       </ul>
-      ${footer}
-    </div>
 
-    <!-- Seite 2 -->
-    <div class="ex-page ex-break">
       <div class="ex-h">Vergütung</div>
       <table class="ex-table" style="max-width:440px;">
         <tbody>
@@ -151,54 +150,48 @@ export function buildVerhinderungspflege39Html(
           <tr><td>zzgl. Hausbesuchspauschale pro Haushalt:</td><td style="text-align:right;font-weight:700;">8,50 €</td></tr>
         </tbody>
       </table>
+      ${footer}
+    </div>
+
+    <!-- Seite 2 -->
+    <div class="ex-page ex-break">
+      ${header}
       <p>Zusätzliche Fahrten (z. B. Einkäufe, Arztbesuche) werden mit <strong>0,50 € pro gefahrenen Kilometer</strong> berechnet. Diese Kosten sind privat zu begleichen.</p>
 
       <div class="ex-h">Erstaufnahme / Organisation der Verhinderungspflege</div>
       <p>Vor erstmaliger Durchführung der Verhinderungspflege erfolgt ein Ersttermin zur Abstimmung der konkreten Verhinderungssituation, zur Feststellung des Unterstützungsbedarfs und zur Besprechung des möglichen Leistungsumfangs.</p>
       <p>Der Ersttermin wird nach dem tatsächlich erforderlichen Zeitaufwand abgerechnet. Rein interne Verwaltungs-, Vorbereitungs- und Dokumentationstätigkeiten, die ohne Anwesenheit des Kunden erfolgen, werden nicht als Leistungszeit gegenüber der Pflegekasse abgerechnet.</p>
-
-      <div class="ex-h">Leistungsanspruch und jährliche Höchstbeträge</div>
-      <p>Im Rahmen der Verhinderungspflege stehen Pflegebedürftigen ab dem 01.01.2027 nach der beschlossenen Neuregelung abhängig vom jeweiligen Pflegegrad folgende jährliche Höchstbeträge zur Verfügung:</p>
-      <table class="ex-table" style="max-width:420px;">
-        <thead>
-          <tr><th>Pflegegrad</th><th style="text-align:right;">Jährlicher Höchstbetrag</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>Pflegegrad 1</td><td style="text-align:right;">1.100,00 €</td></tr>
-          <tr><td>Pflegegrad 2</td><td style="text-align:right;">1.650,00 €</td></tr>
-          <tr><td>Pflegegrad 3</td><td style="text-align:right;">1.650,00 €</td></tr>
-          <tr><td>Pflegegrad 4</td><td style="text-align:right;">2.375,00 €</td></tr>
-          <tr><td>Pflegegrad 5</td><td style="text-align:right;">3.000,00 €</td></tr>
-        </tbody>
-      </table>
-      <p>Die Kostenübernahme richtet sich nach den jeweils geltenden gesetzlichen Bestimmungen und dem individuell noch verfügbaren Leistungsbudget bei der zuständigen Pflegekasse.</p>
-      <p>Bei gesetzlichen Änderungen gelten die jeweils aktuellen Leistungsbeträge.</p>
-      <p>Der Kunde verpflichtet sich, A-Cura über bereits anderweitig in Anspruch genommene sowie über Änderungen des verfügbaren Leistungsbudgets zu informieren.</p>
-      <p>Eine Garantie für Kostenübernahme durch die zuständige Pflegekasse wird seitens A-Cura nicht übernommen.</p>
+      <ul style="margin:4px 0 6px 18px;padding:0;">
+        <li>Soweit Kosten des Ersttermins nicht von der Pflegekasse übernommen werden, erfolgt eine private Abrechnung nur nach gesonderter Vereinbarung.</li>
+      </ul>
+      <p>Der hierbei entstehende organisatorische Aufwand der erstmaligen Leistungsaufnahme wird mit 2 Stunden Leistungszeit berücksichtigt.</p>
 
       <div class="ex-h">Abrechnung</div>
-      <p>Die Abrechnung erfolgt monatlich nach Ablauf des Leistungsmonats auf Grundlage der tatsächlich erbrachten Leistungen im Rahmen der Verhinderungspflege.</p>
-      <p>Die erbrachten Leistungen sowie Einsatzzeiten werden in einem Leistungsnachweis dokumentiert und vom Kunden bzw. der vertretungsberechtigten Person durch Unterschrift bestätigt.</p>
-      <p>Voraussetzung für eine direkte Abrechnung mit der Pflegekasse ist die vorherige Beantragung und Bewilligung der Verhinderungspflege durch den Kunden bei der zuständigen Pflegekasse. Hierbei ist A-Cura als Leistungserbringer anzugeben.</p>
+      <p>Die Abrechnung erfolgt monatlich nach Ablauf des Leistungsmonats auf Grundlage der tatsächlich erbrachten Leistungen im Rahmen der Verhinderungspflege.<br/>
+      Die erbrachten Leistungen sowie Einsatzzeiten werden in einem Leistungsnachweis dokumentiert und vom Kunden bzw. der vertretungsberechtigten Person durch Unterschrift bestätigt.<br/>
+      Voraussetzung für eine direkte Abrechnung mit der Pflegekasse ist die vorherige Beantragung und Bewilligung der Verhinderungspflege durch den Kunden bei der zuständigen Pflegekasse. Hierbei ist A-Cura als Leistungserbringer anzugeben.</p>
       <p>Sofern eine entsprechende Genehmigung sowie eine Abtretungserklärung vorliegen, kann die Abrechnung der Leistungen direkt zwischen A-Cura und der zuständigen Pflegekasse erfolgen.</p>
+      <p>Der Kunde tritt hiermit den Anspruch auf Kostenerstattung im Rahmen der bewilligten Verhinderungspflege gegenüber der zuständigen Pflegekasse in Höhe der durch A-Cura erbrachten Leistungen an das Unternehmen A-Cura ab.<br/>
+      Die Pflegekasse wird damit ermächtigt, die entsprechenden Leistungen direkt an A-Cura auszuzahlen.</p>
+      <p>Liegt keine Bewilligung oder Kostenübernahme durch die Pflegekasse vor, werden die erbrachten Leistungen dem Kunden privat in Rechnung gestellt.<br/>
+      Nicht erstattungsfähige Leistungen werden privat in Rechnung gestellt.</p>
+
+      <div class="ex-h">Datenschutz und Allgemeine Geschäftsbedingungen</div>
+      <p>Die Allgemeinen Geschäftsbedingungen (AGB), Datenschutzerklärung sowie die Widerrufsbelehrung wurden dem Kunden separat zur Verfügung gestellt und sind Bestandteil dieser Vereinbarung.</p>
+      <p>Eine erneute gesonderte Aushändigung ist nicht erforderlich.</p>
+
+      <div class="ex-h">Änderungen / Terminabsagen</div>
+      <p>Änderungen dieser Vereinbarung sind schriftlich zu bestätigen.</p>
+      <p>Vereinbarte Termine sind möglichst frühzeitig abzusagen.<br/>
+      Bei einer Absage weniger als 24 Stunden vor dem vereinbarten Termin kann ein pauschaler Ausfallersatz in Höhe von 50,00 € berechnet werden, sofern der Termin nicht anderweitig vergeben werden kann. Dem Kunden bleibt ausdrücklich der Nachweis vorbehalten, dass kein oder ein wesentlich geringerer Schaden entstanden ist. Dem Dienstleister bleibt der Nachweis eines höheren Schadens vorbehalten.</p>
       ${footer}
     </div>
 
     <!-- Seite 3 -->
     <div class="ex-page ex-break">
-      <p>Der Kunde tritt hiermit den Anspruch auf Kostenerstattung im Rahmen der bewilligten Verhinderungspflege gegenüber der zuständigen Pflegekasse in Höhe der durch A-Cura erbrachten Leistungen an das Unternehmen A-Cura ab.</p>
-      <p>Die Pflegekasse wird damit ermächtigt, die entsprechenden Leistungen direkt an A-Cura auszuzahlen.</p>
-      <p>Liegt keine Bewilligung oder Kostenübernahme durch die Pflegekasse vor, werden die erbrachten Leistungen dem Kunden privat in Rechnung gestellt. Nicht erstattungsfähige Leistungen werden privat in Rechnung gestellt.</p>
-
-      <div class="ex-h">Datenschutz und Allgemeine Geschäftsbedingungen</div>
-      <p>Die Allgemeinen Geschäftsbedingungen (AGB), Datenschutzerklärung sowie die Widerrufsbelehrung wurden dem Kunden separat zur Verfügung gestellt und sind Bestandteil dieser Vereinbarung. Eine erneute gesonderte Aushändigung ist nicht erforderlich.</p>
-
-      <div class="ex-h">Änderungen / Terminabsagen</div>
-      <p>Änderungen dieser Vereinbarung sind schriftlich zu bestätigen.</p>
-      <p>Vereinbarte Termine sind möglichst frühzeitig abzusagen. Bei einer Absage weniger als 24 Stunden vor dem vereinbarten Termin kann ein pauschaler Ausfallersatz in Höhe von 50,00 € berechnet werden, sofern der Termin nicht anderweitig vergeben werden kann. Dem Kunden bleibt ausdrücklich der Nachweis vorbehalten, dass kein oder ein wesentlich geringerer Schaden entstanden ist. Dem Dienstleister bleibt der Nachweis eines höheren Schadens vorbehalten.</p>
-
+      ${header}
       <div class="ex-h">Kündigung</div>
-      <p>Diese Vereinbarung ist <strong>beidseitig schriftlich mit einer Frist von 14 Tagen kündbar</strong>. Das Recht zur außerordentlichen Kündigung bleibt unberührt.</p>
+      <p>Diese Vereinbarung ist <strong>beidseitig schriftlich mit einer Frist von 14 Tagen kündbar.</strong> Das Recht zur außerordentlichen Kündigung bleibt unberührt.</p>
 
       ${buildSignatureArea(city, opts)}
       ${footer}

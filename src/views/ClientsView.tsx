@@ -111,15 +111,51 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
   const [signedByName, setSignedByName] = useState('');
   const [signClientEmail, setSignClientEmail] = useState('');
   const [signHourlyRate, setSignHourlyRate] = useState<number>(37.5);
+  const [signIncludeWiderruf, setSignIncludeWiderruf] = useState<boolean>(true);
+  const [spStartDate, setSpStartDate] = useState<string>('');
+  const [spInterval, setSpInterval] = useState<'weekly' | 'biweekly' | 'monthly' | 'multi_monthly' | 'custom'>('biweekly');
+  const [spVisitsPerMonth, setSpVisitsPerMonth] = useState<string>('');
+  const [spDurationHours, setSpDurationHours] = useState<string>('');
+  const [spRooms, setSpRooms] = useState<string[]>([]);
+  const [spOtherRooms, setSpOtherRooms] = useState<string>('');
+  const [spFunding, setSpFunding] = useState<string[]>(['45b']);
+  const [spSpecialWishes, setSpSpecialWishes] = useState<string>('');
+  const [spEarlyStart, setSpEarlyStart] = useState<boolean>(true);
   const [hasDrawnSignature, setHasDrawnSignature] = useState(false);
   const signCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const isDrawingRef = useRef(false);
 
   const openSignModal = (client: Client) => {
+    const saved = client.digitalSignature;
+    const savedSp = saved?.servicePlan;
     setSelectedClientId(client.id);
-    setSignedByName(client.digitalSignature?.signedBy || client.name);
+    setSignedByName(saved?.signedBy || client.name);
     setSignClientEmail(client.email || '');
-    setSignHourlyRate(client.digitalSignature?.hourlyRate || 37.5);
+    setSignHourlyRate(saved?.hourlyRate || 37.5);
+    setSignIncludeWiderruf(saved?.includeWiderruf !== false);
+    setSpStartDate(savedSp?.startDate || new Date().toLocaleDateString('de-DE'));
+    setSpInterval(
+      savedSp?.interval ||
+        (client.visitInterval === 'weekly'
+          ? 'weekly'
+          : client.visitInterval === 'monthly'
+            ? 'monthly'
+            : client.visitInterval === 'biweekly'
+              ? 'biweekly'
+              : 'custom')
+    );
+    setSpVisitsPerMonth(savedSp?.visitsPerMonth || '');
+    setSpDurationHours(
+      savedSp?.durationHours ||
+        (client.durationMinutes
+          ? (client.durationMinutes / 60).toLocaleString('de-DE', { maximumFractionDigits: 2 })
+          : '')
+    );
+    setSpRooms(savedSp?.rooms || []);
+    setSpOtherRooms(savedSp?.otherRooms || '');
+    setSpFunding(savedSp?.funding && savedSp.funding.length > 0 ? savedSp.funding : ['45b']);
+    setSpSpecialWishes(savedSp?.specialWishes || client.visitNotes || '');
+    setSpEarlyStart(savedSp?.earlyStartRequested !== false);
     setHasDrawnSignature(false);
     setSignDocs([
       'kundenfragebogen',
@@ -154,9 +190,28 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
         ? new Date().toISOString()
         : saved?.signedAt;
     const rate = isSignModalOpen ? signHourlyRate : saved?.hourlyRate || 37.5;
+    const includeWiderruf = isSignModalOpen
+      ? signIncludeWiderruf
+      : saved?.includeWiderruf !== false;
+    const servicePlan = isSignModalOpen
+      ? {
+          conversationDate: new Date().toLocaleDateString('de-DE'),
+          startDate: spStartDate,
+          interval: spInterval,
+          visitsPerMonth: spVisitsPerMonth,
+          durationHours: spDurationHours,
+          rooms: spRooms,
+          otherRooms: spOtherRooms,
+          funding: spFunding,
+          specialWishes: spSpecialWishes,
+          earlyStartRequested: spEarlyStart
+        }
+      : saved?.servicePlan;
     return buildOnboardingContractHtml(client, settings, {
       docs,
       hourlyRate: rate,
+      includeWiderruf,
+      servicePlan,
       signedBy: saved?.signedBy || signedByName || client.name,
       signatureDataUrl: sigUrl,
       signedAt: sigAt
@@ -165,7 +220,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
 
   const printClientContract = (client: Client) => {
     openPrintableDocument(
-      `Aufnahmeunterlagen (Betreuungsvereinbarung, Abtretung, AGB, Datenschutz) - ${client.name}`,
+      `Aufnahmeunterlagen - ${client.name}`,
       buildClientContractHtml(client)
     );
   };
@@ -178,11 +233,11 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     setEmailModalPayload({
       client,
       defaultTo: recipient,
-      docLabel: 'Aufnahmeunterlagen (6 Seiten)',
+      docLabel: 'Komplettes Aufnahmepaket (PDF)',
       pdfFilename: `Aufnahmeunterlagen_${client.name}.pdf`,
       pdfHtml: buildClientContractHtml(client),
       subject: `Ihre Aufnahmeunterlagen – ${settings?.companyName || 'A-CURA'}`,
-      text: `Guten Tag ${client.name},\n\nvielen Dank für Ihr Vertrauen und das heutige Aufnahmegespräch.\n\nIm Anhang erhalten Sie Ihre vollständigen Aufnahmeunterlagen als PDF:\n- Betreuungs- und Entlastungsvereinbarung gem. § 45b SGB XI (2 Seiten)\n- Abtretungserklärung gem. § 45b SGB XI (1 Seite)\n- Allgemeine Geschäftsbedingungen (AGB 04/2023, 2 Seiten)\n- Datenschutzinformation für Kundinnen und Kunden (Art. 13 DSGVO, 1 Seite)\n\nUnterzeichnete Unterlagen: ${docNames.join(', ')}\nPflegekasse: ${client.healthInsurance} (Pflegegrad ${client.careLevel})\n\nMit freundlichen Grüßen\n${settings?.ownerName || 'Mehtap Sarac'}\n${settings?.companyName || 'A-CURA Ambulanter Betreuungsdienst'}\n${settings?.address || 'Lahnstraße 45'}, ${settings?.zip || '35606'} ${settings?.city || 'Solms'}\nMobil: ${settings?.mobile || settings?.phone || '0157 / 54150233'}`
+      text: `Guten Tag ${client.name},\n\nvielen Dank für Ihr Vertrauen und das heutige Aufnahmegespräch.\n\nIm Anhang erhalten Sie Ihre vollständigen Aufnahmeunterlagen als PDF:\n- Betreuungs- und Entlastungsvereinbarung gem. § 45b SGB XI (2 Seiten)\n- Individuelle Leistungsvereinbarung (2 Seiten)\n- Abtretungserklärung gem. § 45b SGB XI (1 Seite)\n- Allgemeine Geschäftsbedingungen (AGB 04/2023, 2 Seiten)\n- Informationen zur Datenerhebung gemäß Art. 13 DSGVO (3 Seiten)\n- Widerrufsbelehrung, Muster-Widerrufsformular & Erklärung zum sofortigen Leistungsbeginn (4 Seiten)\n\nUnterzeichnete Unterlagen: ${docNames.join(', ')}\nPflegekasse: ${client.healthInsurance} (Pflegegrad ${client.careLevel})\n\nMit freundlichen Grüßen\n${settings?.ownerName || 'Mehtap Sarac'}\n${settings?.companyName || 'A-CURA Ambulanter Betreuungsdienst'}\n${settings?.address || 'Lahnstraße 45'}, ${settings?.zip || '35606'} ${settings?.city || 'Solms'}\nMobil: ${settings?.mobile || settings?.phone || '0157 / 54150233'}`
     });
   };
 
@@ -259,7 +314,20 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
         signedAt: new Date().toISOString(),
         signedBy: signedByName.trim() || selectedClient.name,
         docs: signDocs,
-        hourlyRate: signHourlyRate
+        hourlyRate: signHourlyRate,
+        includeWiderruf: signIncludeWiderruf,
+        servicePlan: {
+          conversationDate: new Date().toLocaleDateString('de-DE'),
+          startDate: spStartDate,
+          interval: spInterval,
+          visitsPerMonth: spVisitsPerMonth,
+          durationHours: spDurationHours,
+          rooms: spRooms,
+          otherRooms: spOtherRooms,
+          funding: spFunding,
+          specialWishes: spSpecialWishes,
+          earlyStartRequested: spEarlyStart
+        }
       }
     };
     onUpdateClient(updatedClient);
@@ -2074,7 +2142,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                             className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[10px] inline-flex items-center gap-1"
                           >
                             <Printer className="w-3 h-3 text-brand-600" />
-                            <span>Aufnahmeunterlagen PDF (6 S.)</span>
+                            <span>Aufnahmeunterlagen PDF (14 S.)</span>
                           </button>
                           <button
                             type="button"
@@ -2994,13 +3062,15 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
 
               <div className="p-3 rounded-xl bg-brand-50/70 border border-brand-200 space-y-2 text-[11px]">
                 <div className="font-bold text-brand-950">
-                  Komplettes 6-seitiges A-CURA-Aufnahmepaket (Originaltexte):
+                  Komplettes A-CURA-Aufnahmepaket (Originaltexte, 14 Seiten):
                 </div>
                 <div className="text-brand-900/90 leading-relaxed">
-                  • <strong>Betreuungs- &amp; Entlastungsvereinbarung § 45b</strong> (2 Seiten)<br />
-                  • <strong>Abtretungserklärung § 45b SGB XI</strong> (1 Seite)<br />
-                  • <strong>AGB 04/2023</strong> (2 Seiten)<br />
-                  • <strong>Datenschutzinformation (Art. 13 DSGVO)</strong> (1 Seite)
+                  • <strong>Betreuungs- &amp; Entlastungsvereinbarung § 45b</strong> (2 S.)<br />
+                  • <strong>Individuelle Leistungsvereinbarung</strong> (2 S.)<br />
+                  • <strong>Abtretungserklärung § 45b SGB XI</strong> (1 S.)<br />
+                  • <strong>AGB 04/2023</strong> (2 S.)<br />
+                  • <strong>Informationen zur Datenerhebung Art. 13 DSGVO</strong> (3 S.)<br />
+                  • <strong>Widerrufsbelehrung, Muster-Formular &amp; sofortiger Leistungsbeginn</strong> (4 S.)
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 pt-1">
                   <span className="font-bold text-slate-700 mr-1">Stundensatz:</span>
@@ -3018,6 +3088,145 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                       {rate === 37.5 ? '37,50 €/Std. (ab 01.01.2027)' : '25,00 €/Std. (bisher)'}
                     </button>
                   ))}
+                  <label className="ml-auto inline-flex items-center gap-1.5 text-[10px] font-bold text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={signIncludeWiderruf}
+                      onChange={e => setSignIncludeWiderruf(e.target.checked)}
+                      className="rounded text-brand-600"
+                    />
+                    <span>inkl. Widerruf (4 S.)</span>
+                  </label>
+                </div>
+              </div>
+
+              {/* Schnell-Angaben für die Individuelle Leistungsvereinbarung */}
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 text-[11px]">
+                <div className="font-bold text-slate-900">
+                  Individuelle Leistungsvereinbarung (optional direkt ausfüllen)
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Beginn</label>
+                    <input
+                      type="text"
+                      value={spStartDate}
+                      onChange={e => setSpStartDate(e.target.value)}
+                      placeholder="01.01.2027"
+                      className="w-full p-1.5 bg-white border border-slate-200 rounded-lg text-[11px]"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Rhythmus</label>
+                    <select
+                      value={spInterval}
+                      onChange={e => setSpInterval(e.target.value as any)}
+                      className="w-full p-1.5 bg-white border border-slate-200 rounded-lg text-[11px]"
+                    >
+                      <option value="weekly">Wöchentlich</option>
+                      <option value="biweekly">Alle 2 Wochen</option>
+                      <option value="monthly">1× monatlich</option>
+                      <option value="multi_monthly">Mehrmals mtl.</option>
+                      <option value="custom">Individuell</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Einsätze/Monat</label>
+                    <input
+                      type="text"
+                      value={spVisitsPerMonth}
+                      onChange={e => setSpVisitsPerMonth(e.target.value)}
+                      placeholder="z. B. 2"
+                      className="w-full p-1.5 bg-white border border-slate-200 rounded-lg text-[11px]"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Dauer (Std.)</label>
+                    <input
+                      type="text"
+                      value={spDurationHours}
+                      onChange={e => setSpDurationHours(e.target.value)}
+                      placeholder="z. B. 1,5"
+                      className="w-full p-1.5 bg-white border border-slate-200 rounded-lg text-[11px]"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[10px] font-bold text-slate-600 mb-1">Räumlichkeiten:</div>
+                  <div className="flex flex-wrap gap-1">
+                    {['Küche', 'Wohnzimmer', 'Schlafzimmer', 'Kinderzimmer', 'Gästezimmer', 'Badezimmer', 'WC', 'Flur / Eingangsbereich'].map(room => {
+                      const on = spRooms.includes(room);
+                      return (
+                        <button
+                          key={room}
+                          type="button"
+                          onClick={() =>
+                            setSpRooms(prev => (on ? prev.filter(r => r !== room) : [...prev, room]))
+                          }
+                          className={`px-2 py-0.5 rounded-md border text-[10px] font-semibold transition ${
+                            on
+                              ? 'bg-emerald-100 border-emerald-400 text-emerald-900'
+                              : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
+                          }`}
+                        >
+                          {on ? '✓ ' : ''}{room}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={spOtherRooms}
+                    onChange={e => setSpOtherRooms(e.target.value)}
+                    placeholder="Sonstige Räume (optional)..."
+                    className="w-full p-1.5 bg-white border border-slate-200 rounded-lg text-[11px]"
+                  />
+                  <input
+                    type="text"
+                    value={spSpecialWishes}
+                    onChange={e => setSpSpecialWishes(e.target.value)}
+                    placeholder="Besondere Wünsche / Vereinbarungen..."
+                    className="w-full p-1.5 bg-white border border-slate-200 rounded-lg text-[11px]"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                  <div className="flex flex-wrap gap-1">
+                    {[
+                      { id: '45b', label: '§ 45b' },
+                      { id: '39', label: '§ 39' },
+                      { id: '45a', label: '§ 45a (40%)' },
+                      { id: 'privat', label: 'Privat' }
+                    ].map(f => {
+                      const on = spFunding.includes(f.id);
+                      return (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() =>
+                            setSpFunding(prev => (on ? prev.filter(x => x !== f.id) : [...prev, f.id]))
+                          }
+                          className={`px-2 py-0.5 rounded-md border text-[10px] font-bold transition ${
+                            on
+                              ? 'bg-brand-100 border-brand-400 text-brand-900'
+                              : 'bg-white border-slate-200 text-slate-600'
+                          }`}
+                        >
+                          {on ? '✓ ' : ''}{f.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <label className="inline-flex items-center gap-1.5 text-[10px] font-bold text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={spEarlyStart}
+                      onChange={e => setSpEarlyStart(e.target.checked)}
+                      className="rounded text-emerald-600"
+                    />
+                    <span>Sofortiger Leistungsbeginn (vor Ablauf Widerrufsfrist)</span>
+                  </label>
                 </div>
               </div>
 
@@ -3139,7 +3348,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                       className="px-3 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-900 font-bold text-[11px] inline-flex items-center gap-1"
                     >
                       <Printer className="w-3.5 h-3.5" />
-                      <span>Aufnahmeunterlagen PDF (6 S.)</span>
+                      <span>Aufnahmeunterlagen PDF (14 S.)</span>
                     </button>
                     <button
                       type="button"
