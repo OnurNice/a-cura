@@ -221,7 +221,9 @@ export function buildUmwandlungsanspruch45aHtml(
   const is20 = mode === '20';
   const isMax = mode === 'max';
   const isCustom = mode === 'custom';
-  const customAmt = opts.customAmountEuro?.trim() ? escapeHtml(opts.customAmountEuro.trim()) : '__________';
+  const customAmt = opts.customAmountEuro?.trim()
+    ? escapeHtml(opts.customAmountEuro.trim().replace(/\s*€\s*$/, '').trim())
+    : '__________';
 
   return `
     <style>

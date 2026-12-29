@@ -526,9 +526,20 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
   };
 
   const handleSaveExtraDoc = () => {
-    if (!selectedClient || !extraDocType || !extraCanvasRef.current || !extraHasDrawn) return;
-    const dataUrl = extraCanvasRef.current.toDataURL('image/png');
-    const signedAt = new Date().toISOString();
+    if (!selectedClient || !extraDocType) return;
+    const existing =
+      extraDocType === 'v39'
+        ? selectedClient.verhinderungspflege39
+        : selectedClient.umwandlungsanspruch45a;
+    const dataUrl =
+      extraCanvasRef.current && extraHasDrawn
+        ? extraCanvasRef.current.toDataURL('image/png')
+        : existing?.dataUrl;
+    if (!dataUrl) return;
+    const signedAt = extraHasDrawn
+      ? new Date().toISOString()
+      : existing?.signedAt || new Date().toISOString();
+    const cleanedCustom = extraU45aAmount.trim().replace(/\s*€\s*$/, '').trim();
     if (extraDocType === 'v39') {
       onUpdateClient({
         ...selectedClient,
@@ -549,7 +560,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
           representativeRole: extraRepRole.trim() || undefined,
           startDate: extraStartDate.trim() || undefined,
           mode: extraU45aMode,
-          customAmountEuro: extraU45aMode === 'custom' ? extraU45aAmount.trim() : undefined
+          customAmountEuro: extraU45aMode === 'custom' ? cleanedCustom : undefined
         }
       });
     }
@@ -2023,7 +2034,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                         <div className="text-emerald-800/80 text-[10px]">
                           Am {new Date(selectedClient.umwandlungsanspruch45a.signedAt).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                           {selectedClient.umwandlungsanspruch45a.mode === 'custom' && selectedClient.umwandlungsanspruch45a.customAmountEuro
-                            ? ` · Individuell: ${selectedClient.umwandlungsanspruch45a.customAmountEuro} €/Monat`
+                            ? ` · Individuell: ${selectedClient.umwandlungsanspruch45a.customAmountEuro.replace(/\s*€\s*$/, '').trim()} €/Monat`
                             : selectedClient.umwandlungsanspruch45a.mode === '20'
                               ? ' · 20 % der Pflegesachleistung'
                               : ' · Bis zur gesetzlichen Höchstgrenze (40 %)'}
@@ -3854,12 +3865,24 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                 </button>
                 <button
                   type="button"
-                  disabled={!extraHasDrawn}
+                  disabled={
+                    !extraHasDrawn &&
+                    !(extraDocType === 'v39'
+                      ? selectedClient.verhinderungspflege39
+                      : selectedClient.umwandlungsanspruch45a)
+                  }
                   onClick={handleSaveExtraDoc}
                   className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-bold text-xs rounded-xl inline-flex items-center gap-1.5 shadow-sm"
                 >
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>Vereinbarung speichern</span>
+                  <span>
+                    {extraHasDrawn ||
+                    !(extraDocType === 'v39'
+                      ? selectedClient.verhinderungspflege39
+                      : selectedClient.umwandlungsanspruch45a)
+                      ? 'Vereinbarung speichern'
+                      : 'Änderung speichern'}
+                  </span>
                 </button>
               </div>
             </div>
