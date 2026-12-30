@@ -87,13 +87,14 @@ function markSyncFinished(succeeded: boolean) {
   }
 }
 
-async function postWithRetry(url: string, body: string): Promise<boolean> {
+async function postWithRetry(url: string, body: string, keepalive = false): Promise<boolean> {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body
+        body,
+        ...(keepalive ? { keepalive: true } : {})
       });
       if (res.ok) return true;
     } catch {
@@ -167,16 +168,15 @@ export async function deleteIdsFromSupabase(tableName: string, ids: string[]): P
 
   let ok = false;
   try {
-    ok = await enqueueWrite(tableName, async () => {
-      if (supabase) {
-        const { error } = await supabase.from(tableName).delete().in('id', ids);
-        if (error) throw error;
-        return true;
-      }
+    if (supabase) {
+      const { error } = await supabase.from(tableName).delete().in('id', ids);
+      if (error) throw error;
+      ok = true;
+      return true;
+    }
 
-      const body = JSON.stringify({ action: 'delete', ids });
-      return postWithRetry(`${CLOUDFLARE_API_BASE}/${encodeURIComponent(tableName)}`, body);
-    });
+    const body = JSON.stringify({ action: 'delete', ids });
+    ok = await postWithRetry(`${CLOUDFLARE_API_BASE}/${encodeURIComponent(tableName)}`, body, true);
     return ok;
   } catch {
     ok = false;

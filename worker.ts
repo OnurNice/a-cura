@@ -454,7 +454,17 @@ export default {
 
       if (request.method === 'GET') {
         const raw = await env.ACURA_DB.get(collection);
-        return new Response(JSON.stringify({ data: raw ? JSON.parse(raw) : null }), {
+        let parsed = raw ? JSON.parse(raw) : null;
+        if (Array.isArray(parsed)) {
+          const rawTomb = await env.ACURA_DB.get(`deleted_ids_${collection}`);
+          if (rawTomb) {
+            const tombSet = new Set<string>((JSON.parse(rawTomb) as string[]).map(String));
+            if (tombSet.size > 0) {
+              parsed = parsed.filter((item: { id?: string }) => !item?.id || !tombSet.has(String(item.id)));
+            }
+          }
+        }
+        return new Response(JSON.stringify({ data: parsed }), {
           status: 200,
           headers: {
             ...CORS_HEADERS,
