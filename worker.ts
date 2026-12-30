@@ -476,13 +476,20 @@ export default {
           if (body.action === 'delete' && Array.isArray(body.ids) && body.ids.length > 0) {
             const rawExisting = await env.ACURA_DB.get(collection);
             const existing = rawExisting ? JSON.parse(rawExisting) : [];
+            const delIds = body.ids.map(String);
             if (Array.isArray(existing)) {
-              const delSet = new Set(body.ids.map(String));
+              const delSet = new Set(delIds);
               const next = existing.filter(
                 (item: { id?: string }) => !item?.id || !delSet.has(String(item.id))
               );
               await env.ACURA_DB.put(collection, JSON.stringify(next));
             }
+            // Persist tombstone IDs so stale browser tabs can never resurrect deleted items
+            const tombKey = `deleted_ids_${collection}`;
+            const rawTomb = await env.ACURA_DB.get(tombKey);
+            const prevTomb: string[] = rawTomb ? JSON.parse(rawTomb) : [];
+            const mergedTomb = Array.from(new Set([...prevTomb.map(String), ...delIds])).slice(-500);
+            await env.ACURA_DB.put(tombKey, JSON.stringify(mergedTomb));
             return new Response(JSON.stringify({ ok: true }), {
               status: 200,
               headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }
@@ -491,6 +498,14 @@ export default {
 
           if (body && body.data !== undefined) {
             const isArrayData = Array.isArray(body.data);
+            const rawTomb = isArrayData ? await env.ACURA_DB.get(`deleted_ids_${collection}`) : null;
+            const tombSet = new Set<string>(rawTomb ? (JSON.parse(rawTomb) as string[]).map(String) : []);
+            const filteredIncoming = isArrayData
+              ? (body.data as Array<{ id?: string }>).filter(
+                  item => !item?.id || !tombSet.has(String(item.id))
+                )
+              : body.data;
+
             const shouldMerge =
               isArrayData &&
               body.mode !== 'replace' &&
@@ -503,19 +518,22 @@ export default {
                 const map = new Map<string, unknown>();
                 const noId: unknown[] = [];
                 for (const item of existing as Array<{ id?: string }>) {
-                  if (item && item.id) map.set(String(item.id), item);
-                  else noId.push(item);
+                  if (item && item.id) {
+                    if (!tombSet.has(String(item.id))) map.set(String(item.id), item);
+                  } else {
+                    noId.push(item);
+                  }
                 }
-                for (const item of body.data as Array<{ id?: string }>) {
+                for (const item of filteredIncoming as Array<{ id?: string }>) {
                   if (item && item.id) map.set(String(item.id), item);
                   else noId.push(item);
                 }
                 await env.ACURA_DB.put(collection, JSON.stringify([...map.values(), ...noId]));
               } else {
-                await env.ACURA_DB.put(collection, JSON.stringify(body.data));
+                await env.ACURA_DB.put(collection, JSON.stringify(filteredIncoming));
               }
             } else {
-              await env.ACURA_DB.put(collection, JSON.stringify(body.data));
+              await env.ACURA_DB.put(collection, JSON.stringify(filteredIncoming));
             }
           }
           return new Response(JSON.stringify({ ok: true }), {
